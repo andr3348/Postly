@@ -3,6 +3,7 @@
 > Estado: Autenticación base completada (Login). Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
 > Integración con backend NestJS activa mediante cookies HttpOnly, sesión sincronizada cliente y proxy `/api`.
 > Asistente IA de texto (Gemini) integrado en la creación de publicaciones.
+> Biblioteca de medios (`/dashboard/library`) completada sobre R2/fal.ai (solo lectura).
 
 ## 1. Arquitectura Híbrida: App Router + Feature-Driven
 
@@ -19,7 +20,7 @@ Esta capa pertenece exclusivamente al **Next.js App Router** y sus rutas se nomb
 
 ### B. Capa de Negocio / Módulos (`src/features/`)
 
-Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `dashboard`, `brands`, `publications`, `analytics`):
+Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `dashboard`, `brands`, `publications`, `library`, `analytics`):
 
 - **`src/features/auth`:**
   - Componentes de UI: `LoginForm.tsx`, `ProfileCard.tsx` (vista de perfil en `/dashboard/profile`).
@@ -33,6 +34,9 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
 - **`src/features/ai`:**
   - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (IDEAS/COPY/IMPROVE).
   - `components/AiAssistantPanel.tsx`: panel de ideas/copy, acumulativo con "Más ideas", desarrollo de una idea, mejora con feedback y "Usar este texto".
+- **`src/features/library`:**
+  - `api.ts`: contrato tipado de `GET /publications/media` (solo publicaciones con media fal, paginadas de 24 en 24).
+  - `components/MediaLibrary.tsx`: grid responsive con filtros por tipo, previews, paginación y modal de detalle; solo lectura y copia de URL.
 - **Beneficio (Tesis):** Este enfoque refleja exactamente cómo NestJS divide sus responsabilidades en `apps/api/src/modules/`, permitiendo que frontend y backend evolucionen con el mismo lenguaje de dominio, previniendo el "código espagueti".
 
 ### C. Capa Compartida (`src/shared/`)
@@ -40,7 +44,7 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
 Aquí viven los componentes UI agnósticos, tokens y utilidades puras usadas transversalmente:
 
 - **Componentes y Marca:** `AlmaLogo.tsx` (isotipo y tipografía vectorial oficial de Alma Quinta reactivo a temas mediante `currentColor`).
-- **Iconografía Vectorial:** `src/shared/components/icons/DashboardIcons.tsx` (redes sociales: Facebook, Instagram, LinkedIn; utilitarios: web, analítica, planificación, reportes, sol/luna, chevrons).
+- **Iconografía Vectorial:** `src/shared/components/icons/DashboardIcons.tsx` (redes sociales: Facebook, Instagram, LinkedIn; utilitarios: web, analítica, planificación, biblioteca/galería, reportes, sol/luna, chevrons).
 - **Theming Global:** `src/shared/context/ThemeContext.tsx` (proveedor global de modo claro y oscuro, sincronizado con `localStorage` y `.dark` de Tailwind v4).
 
 ## 2. Flujo de Autenticación e Integración con NestJS
@@ -72,6 +76,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Perfil de usuario                  | `/dashboard/profile`            | Completado UI | `GET /auth/me` — nombre y rol desde sesión activa                                                  |
 | Marcas                             | `/dashboard/brands`             | Completado    | CRUD `/brands` + contexto global (`BrandProvider`, persistido) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
+| Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
 | Crear publicación                  | `/dashboard/publications/new`   | Completado    | `POST /publications` (borrador de la marca activa: título opcional, descripción y media) → redirige al detalle; panel IA con `POST /api/v1/generations/text` (stateless) o `POST /api/v1/generations/agent` (texto + media + DRAFT) |
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
@@ -180,6 +185,25 @@ pantallas pequeñas:
   LinkedIn/TikTok, que no usan OAuth todavía.
 - Los Page tokens nunca llegan al navegador; `authType`/`metaPageId` sí
   permiten mostrar si la cuenta se vinculó con OAuth.
+
+### 4.5 Biblioteca de medios (`/dashboard/library`)
+
+- Vista **solo lectura** de la media generada por fal.ai. Consume
+  `GET /publications/media?brandId=&mediaType=&page=&limit=24` con la marca
+  activa del `BrandSwitcher`; el backend solo devuelve publicaciones con
+  `modelMedia != null`, de la más reciente a la más antigua.
+- Chips **Todos / Imágenes / Videos** sincronizados con
+  `?type=IMAGE|VIDEO`. Sin `type` se listan ambos tipos. El feature fija
+  `limit=24` y **Cargar más** solicita la página siguiente, anexa los
+  resultados y usa `hasMore` para ocultar el botón al final.
+- Las tarjetas usan `next/image` con `unoptimized` para imágenes y
+  `<video preload="metadata">` sin autoplay para videos. El modal muestra la
+  media completa, título, tipo, fecha de creación, **Copiar URL** (Clipboard
+  API, con la URL visible como respaldo) y **Ver publicación**.
+- No hay acciones de subida, borrado ni reutilización. Las URLs agregadas
+  manualmente no aparecen porque la fuente de verdad es la media de una
+  publicación creada en modo Agente. El estado vacío lo explica y enlaza a
+  `/dashboard/publications/new`.
 
 ## 5. Analytics e Insights por IA (requisito de tesis)
 

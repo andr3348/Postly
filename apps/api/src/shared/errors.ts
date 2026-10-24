@@ -218,6 +218,9 @@ export type AiGenerationErrorCode =
   | 'FAL_UNKNOWN'
   | 'MEDIA_DOWNLOAD_FAILED'
   | 'R2_NOT_CONFIGURED'
+  | 'R2_AUTH_FAILED'
+  | 'R2_BUCKET_NOT_FOUND'
+  | 'R2_UPLOAD_TOO_LARGE'
   | 'R2_UPLOAD_FAILED'
   | 'R2_UNKNOWN';
 

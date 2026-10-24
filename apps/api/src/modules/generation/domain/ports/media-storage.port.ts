@@ -13,6 +13,11 @@ export interface MediaUploadInput {
  * depender de la retención o del hosting del proveedor de IA.
  */
 export interface MediaStorage {
+  /**
+   * Valida la configuración sin llamar a la red. El modo agente lo ejecuta
+   * antes de Gemini/fal para no cobrar generación si el storage está mal.
+   */
+  assertConfigured(): void;
   /** Sube el objeto y devuelve la URL pública final. */
   uploadFromUrl(input: MediaUploadInput): Promise<string>;
 }

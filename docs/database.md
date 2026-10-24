@@ -91,9 +91,9 @@ User  1 ──N Publication (como aprobador)
 **Reglas de integridad:** cascadas `Brand → Publication → PublicationTarget →
 TargetMetric`, `Brand → ConnectedAccount` y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra
-lo que aprobó); índice `[userId, status]`
-(bandeja por estado) e índice `[publicationTargetId, capturedAt]` (series
-temporales).
+lo que aprobó); índices `[userId, status]` (bandeja por estado),
+`[brandId, createdAt]` (biblioteca de medios, más recientes primero) e índice
+`[publicationTargetId, capturedAt]` (series temporales).
 
 **Cobertura de requisitos:** roles + credenciales para auth ✓, multi-marca con
 contexto IA por marca ✓, trazabilidad de
@@ -122,6 +122,8 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
   los targets existentes quedan `FEED` por el default).
 + `prisma/migrations/20261021112955_add_publication_title/` (`Publication.title`
   opcional, SQL manual de 1 línea; las filas existentes quedan en NULL).
++ `prisma/migrations/20261024150836_publication_gallery_index/` (índice
+  `[brandId, createdAt]` para la biblioteca de medios; SQL manual de 1 línea).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: único bootstrap
 del rol ADMIN, pues `register` siempre crea MARKETING) + 1 marca + 1 usuario
 marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED
