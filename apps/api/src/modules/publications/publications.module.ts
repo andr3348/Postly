@@ -10,6 +10,7 @@ import { RejectPublicationUseCase } from './application/reject-publication.use-c
 import { RetryPublicationUseCase } from './application/retry-publication.use-case.js';
 import { GetPublicationUseCase } from './application/get-publication.use-case.js';
 import { ListPublicationsUseCase } from './application/list-publications.use-case.js';
+import { ListMediaLibraryUseCase } from './application/list-media-library.use-case.js';
 import { AddTargetUseCase } from './application/add-target.use-case.js';
 import { ListTargetsUseCase } from './application/list-targets.use-case.js';
 import { RemoveTargetUseCase } from './application/remove-target.use-case.js';
@@ -40,6 +41,7 @@ import { PublicationsController } from './presentation/publications.controller.j
     CreatePublicationUseCase,
     GetPublicationUseCase,
     ListPublicationsUseCase,
+    ListMediaLibraryUseCase,
     UpdateDraftUseCase,
     SubmitPublicationUseCase,
     ApprovePublicationUseCase,

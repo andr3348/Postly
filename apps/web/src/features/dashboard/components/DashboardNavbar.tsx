@@ -58,6 +58,7 @@ export function DashboardNavbar({ onOpenMobileMenu }: DashboardNavbarProps) {
             <Link
               key={name}
               href={href}
+              aria-label={name}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 isActive
                   ? "border border-gray-300 dark:border-slate-600 bg-gray-50/80 dark:bg-[#2d374e] text-gray-900 dark:text-white shadow-xs"
@@ -65,7 +66,7 @@ export function DashboardNavbar({ onOpenMobileMenu }: DashboardNavbarProps) {
               }`}
             >
               <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
-              <span>{name}</span>
+              <span className="hidden sm:inline">{name}</span>
             </Link>
           );
         })}

@@ -22,6 +22,7 @@ describe('Generation (e2e)', () => {
   const generate = vi.fn();
   const generateMedia = vi.fn();
   const uploadMedia = vi.fn();
+  const assertStorageConfigured = vi.fn();
 
   const AGENT_VARIANT = {
     title: 'Título del agente',
@@ -39,6 +40,8 @@ describe('Generation (e2e)', () => {
     generate.mockReset();
     generateMedia.mockReset();
     uploadMedia.mockReset();
+    assertStorageConfigured.mockReset();
+    assertStorageConfigured.mockImplementation(() => undefined);
     generate.mockResolvedValue({
       model: 'fake-model',
       tokensUsed: 10,
@@ -69,7 +72,10 @@ describe('Generation (e2e)', () => {
       .overrideProvider(MEDIA_GENERATOR)
       .useValue({ generate: generateMedia })
       .overrideProvider(MEDIA_STORAGE)
-      .useValue({ uploadFromUrl: uploadMedia })
+      .useValue({
+        assertConfigured: assertStorageConfigured,
+        uploadFromUrl: uploadMedia,
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -276,7 +282,11 @@ describe('Generation (e2e)', () => {
     expect(uploadMedia).toHaveBeenCalledWith({
       sourceUrl: 'https://fal.test/video.mp4',
       contentType: 'video/mp4',
-      key: expect.stringMatching(/^publications\/[0-9a-f-]{36}\.mp4$/),
+      key: expect.stringMatching(
+        new RegExp(
+          `^brands/${brandId}/publications/[0-9a-f-]{36}\\.mp4$`,
+        ),
+      ),
     });
 
     const stored = await prisma.client.publication.findUnique({
@@ -340,6 +350,56 @@ describe('Generation (e2e)', () => {
       provider: 'FAL',
       retryable: false,
     });
+    expect(uploadMedia).not.toHaveBeenCalled();
+
+    const count = await prisma.client.publication.count({
+      where: { brandId },
+    });
+    expect(count).toBe(0);
+  });
+
+  it('no llama a Gemini ni fal si R2 no está configurado', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await agent
+      .post('/api/auth/register')
+      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
+      .expect(201);
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    assertStorageConfigured.mockImplementationOnce(() => {
+      throw new AiGenerationUnavailableError({
+        code: 'R2_NOT_CONFIGURED',
+        provider: 'R2',
+        message:
+          'El almacenamiento de media no está configurado. Avisa al administrador.',
+        retryable: false,
+      });
+    });
+
+    const response = await agent
+      .post('/api/v1/generations/agent')
+      .send({
+        brandId,
+        prompt: 'Post de feed',
+        platform: 'FACEBOOK',
+        format: 'FEED',
+      })
+      .expect(503);
+
+    expect(response.body).toMatchObject({
+      statusCode: 503,
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+      retryable: false,
+    });
+    expect(generate).not.toHaveBeenCalled();
+    expect(generateMedia).not.toHaveBeenCalled();
     expect(uploadMedia).not.toHaveBeenCalled();
 
     const count = await prisma.client.publication.count({

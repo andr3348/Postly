@@ -81,6 +81,11 @@ export function stubPublicationsRepository(
   return {
     findById: async () => null,
     findMany: async () => [],
+    findMediaLibrary: async (query) => ({
+      items: [],
+      page: query.page,
+      hasMore: false,
+    }),
     create: async (data) => ({ ...BASE_PUBLICATION, ...data }),
     update: async (id, data) => ({ ...BASE_PUBLICATION, id, ...data }),
     findDueDispatch: async () => [],

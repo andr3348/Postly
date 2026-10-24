@@ -212,6 +212,7 @@ model Publication {
   updatedAt DateTime @updatedAt
 
   @@index([brandId, status])
+  @@index([brandId, createdAt])
   @@index([userId, status])
   @@index([scheduledAt])
 }

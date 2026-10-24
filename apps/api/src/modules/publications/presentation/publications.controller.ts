@@ -23,6 +23,7 @@ import { RejectPublicationUseCase } from '../application/reject-publication.use-
 import { RetryPublicationUseCase } from '../application/retry-publication.use-case.js';
 import { GetPublicationUseCase } from '../application/get-publication.use-case.js';
 import { ListPublicationsUseCase } from '../application/list-publications.use-case.js';
+import { ListMediaLibraryUseCase } from '../application/list-media-library.use-case.js';
 import { AddTargetUseCase } from '../application/add-target.use-case.js';
 import { ListTargetsUseCase } from '../application/list-targets.use-case.js';
 import { RemoveTargetUseCase } from '../application/remove-target.use-case.js';
@@ -39,6 +40,8 @@ import {
   type CreatePublicationDto,
   listPublicationsSchema,
   type ListPublicationsDto,
+  listMediaLibrarySchema,
+  type ListMediaLibraryDto,
   recordMetricSchema,
   type RecordMetricDto,
   retryPublicationSchema,
@@ -62,6 +65,7 @@ export class PublicationsController {
     private readonly createPublication: CreatePublicationUseCase,
     private readonly getPublication: GetPublicationUseCase,
     private readonly listPublications: ListPublicationsUseCase,
+    private readonly listMediaLibrary: ListMediaLibraryUseCase,
     private readonly updateDraftUseCase: UpdateDraftUseCase,
     private readonly submitPublication: SubmitPublicationUseCase,
     private readonly approvePublication: ApprovePublicationUseCase,
@@ -88,6 +92,12 @@ export class PublicationsController {
   @Get()
   list(@Query({ schema: listPublicationsSchema }) query: ListPublicationsDto) {
     return this.listPublications.execute(query);
+  }
+
+  // Antes de `:id`: si no, "media" se interpretaría como un id y respondería 404.
+  @Get('media')
+  listMedia(@Query({ schema: listMediaLibrarySchema }) query: ListMediaLibraryDto) {
+    return this.listMediaLibrary.execute(query);
   }
 
   @Get(':id')
