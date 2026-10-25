@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
+import type { PublicationMediaPage } from '../domain/publication-media.entity.js';
 import type { Publication } from '../domain/publication.entity.js';
 import type {
   CreatePublicationData,
   PublicationFilters,
+  PublicationMediaQuery,
   PublicationsRepository,
   UpdatePublicationData,
 } from '../domain/ports/publications.repository.js';
-import { toDomainPublication } from './prisma-publication-mappers.js';
+import { toDomainMediaItem, toDomainPublication } from './prisma-publication-mappers.js';
 
 /**
  * Adaptador Prisma de `PublicationsRepository`.
@@ -32,6 +34,38 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
       orderBy: { createdAt: 'desc' },
     });
     return rows.map(toDomainPublication);
+  }
+
+  async findMediaLibrary(query: PublicationMediaQuery): Promise<PublicationMediaPage> {
+    const rows = await this.prisma.client.publication.findMany({
+      where: {
+        brandId: query.brandId,
+        mediaType: query.mediaType,
+        modelMedia: { not: null },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (query.page - 1) * query.limit,
+      // Una fila extra evita un COUNT(*) solo para saber si hay otra página.
+      take: query.limit + 1,
+      select: {
+        id: true,
+        title: true,
+        mediaUrl: true,
+        mediaType: true,
+        modelMedia: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+
+    const hasMore = rows.length > query.limit;
+    const visibleRows = hasMore ? rows.slice(0, query.limit) : rows;
+
+    return {
+      items: visibleRows.map(toDomainMediaItem),
+      page: query.page,
+      hasMore,
+    };
   }
 
   async create(data: CreatePublicationData): Promise<Publication> {

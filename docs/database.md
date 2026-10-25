@@ -109,9 +109,9 @@ User  1 ──N AuthSession 1 ──N RefreshToken
 TargetMetric`, `Brand → ConnectedAccount`, `User → AuthSession → RefreshToken`
 y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra
-lo que aprobó); índice `[userId, status]`
-(bandeja por estado) e índice `[publicationTargetId, capturedAt]` (series
-temporales).
+lo que aprobó); índices `[userId, status]` (bandeja por estado),
+`[brandId, createdAt]` (biblioteca de medios, más recientes primero) e índice
+`[publicationTargetId, capturedAt]` (series temporales).
 
 **Cobertura de requisitos:** roles + credenciales para auth ✓, multisesión con
 refresh rotatorio y revocación ✓, multi-marca con
@@ -144,6 +144,8 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261023120000_auth_sessions/` (`AuthSession` +
   `RefreshToken`: multisesión, refresh opaco hasheado y rotación; aplicada con
   `migrate deploy`).
++ `prisma/migrations/20261024150836_publication_gallery_index/` (índice
+  `[brandId, createdAt]` para la biblioteca de medios; SQL manual de 1 línea).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: único bootstrap
 del rol ADMIN, pues `register` siempre crea MARKETING) + 1 marca + 1 usuario
 marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED

@@ -62,6 +62,19 @@ export const listPublicationsSchema = z.object({
 
 export type ListPublicationsDto = z.infer<typeof listPublicationsSchema>;
 
+/**
+ * Galería de medios: `brandId` obligatorio y página/limit acotados. Los
+ * parámetros llegan como strings; `coerce` los convierte antes de la consulta.
+ */
+export const listMediaLibrarySchema = z.object({
+  brandId: z.string().min(1).max(100),
+  mediaType: z.enum(['IMAGE', 'VIDEO']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(24),
+});
+
+export type ListMediaLibraryDto = z.infer<typeof listMediaLibrarySchema>;
+
 export const targetPlatformSchema = z.enum([
   'FACEBOOK',
   'INSTAGRAM',

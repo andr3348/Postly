@@ -1,3 +1,4 @@
+import type { PublicationMediaPage } from '../publication-media.entity.js';
 import type {
   Publication,
   PublicationMediaType,
@@ -8,6 +9,14 @@ export interface PublicationFilters {
   readonly brandId?: string;
   readonly userId?: string;
   readonly status?: PublicationStatus;
+}
+
+/** Consulta de la biblioteca: siempre acotada a una marca. */
+export interface PublicationMediaQuery {
+  readonly brandId: string;
+  readonly mediaType?: PublicationMediaType;
+  readonly page: number;
+  readonly limit: number;
 }
 
 export interface CreatePublicationData {
@@ -44,6 +53,8 @@ export interface UpdatePublicationData {
 export interface PublicationsRepository {
   findById(id: string): Promise<Publication | null>;
   findMany(filters: PublicationFilters): Promise<Publication[]>;
+  /** Galería de medios fal: filas con `modelMedia`, más recientes primero. */
+  findMediaLibrary(query: PublicationMediaQuery): Promise<PublicationMediaPage>;
   create(data: CreatePublicationData): Promise<Publication>;
   update(id: string, data: UpdatePublicationData): Promise<Publication>;
   /** Próximas vencidas para despacho (SCHEDULED + scheduledAt pasado). */

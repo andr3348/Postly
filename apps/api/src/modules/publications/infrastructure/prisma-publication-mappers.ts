@@ -1,5 +1,6 @@
 import { Prisma } from '@postly/database';
 import type { TargetMetric } from '../domain/metric.entity.js';
+import type { PublicationMediaItem } from '../domain/publication-media.entity.js';
 import type {
   Publication,
   PublicationMediaType,
@@ -34,6 +35,17 @@ export interface PublicationRow {
   readonly dispatchAttemptId: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
+}
+
+/** Campos seleccionados por la consulta de la biblioteca (sin copy/prompt). */
+export interface PublicationMediaRow {
+  readonly id: string;
+  readonly title: string | null;
+  readonly mediaUrl: string;
+  readonly mediaType: string;
+  readonly modelMedia: string | null;
+  readonly status: string;
+  readonly createdAt: Date;
 }
 
 export interface TargetRow {
@@ -85,6 +97,21 @@ export function toDomainPublication(row: PublicationRow): Publication {
     dispatchAttemptId: row.dispatchAttemptId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+  };
+}
+
+export function toDomainMediaItem(row: PublicationMediaRow): PublicationMediaItem {
+  if (row.modelMedia === null) {
+    throw new Error(`[publications] Media publication ${row.id} has no modelMedia`);
+  }
+  return {
+    publicationId: row.id,
+    title: row.title,
+    mediaUrl: row.mediaUrl,
+    mediaType: toDomainMediaType(row.mediaType),
+    modelMedia: row.modelMedia,
+    status: toDomainStatus(row.status),
+    createdAt: row.createdAt,
   };
 }
 

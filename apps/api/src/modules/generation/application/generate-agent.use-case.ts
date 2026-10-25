@@ -65,6 +65,9 @@ export class GenerateAgentUseCase {
   ) {}
 
   async execute(input: GenerateAgentInput): Promise<Publication> {
+    // Preflight sin red: no gastar texto ni media si R2 está mal configurado.
+    this.mediaStorage.assertConfigured();
+
     const mediaType =
       input.mediaType ?? (input.format === 'REEL' ? 'VIDEO' : 'IMAGE');
 
@@ -95,7 +98,7 @@ export class GenerateAgentUseCase {
       aspectRatio: input.format === 'REEL' ? '9:16' : '1:1',
     });
 
-    const key = `publications/${randomUUID()}.${extensionFor(
+    const key = `brands/${input.brandId}/publications/${randomUUID()}.${extensionFor(
       media.contentType,
       mediaType,
     )}`;

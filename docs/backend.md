@@ -160,7 +160,8 @@ ceremonia. Revisitar cuando una entidad necesite métodos
    (`gemini-3.5-flash-lite`) viven en `apps/api/.env`; el navegador nunca los
    recibe. La generación usa `fetch` nativo, salida JSON estructurada y Zod,
    sin SDK de Gemini. Con el modo agente, `FAL_*` y `R2_*` también viven solo
-   en el backend (`fetch` para fal.ai y `@aws-sdk/client-s3` para R2).
+   en el backend (`fetch` para fal.ai y `@aws-sdk/client-s3` +
+   `@aws-sdk/lib-storage` para R2).
 
 ## 4. Módulo publications (human-in-the-loop)
 
@@ -170,6 +171,9 @@ via `canTransition`; n8n mueve `SCHEDULED → PROCESSING → PUBLISHED/PARTIAL/F
 ```text
 POST   /publications            → crea DRAFT (verifica la marca: 404 si no existe)
 GET    /publications?brandId=&status= → bandeja (usa índice [brandId, status])
+GET    /publications/media?brandId=&mediaType=IMAGE|VIDEO&page=1&limit=24
+                                → biblioteca de medios fal (solo modelMedia != null;
+                                  orden createdAt DESC; página + hasMore)
 GET    /publications/:id        → detalle (404 si no existe)
 PATCH  /publications/:id        → edita title/copy/media solo en DRAFT (dueño o admin)
 POST   /publications/:id/submit → DRAFT → PENDING_APPROVAL (dueño o admin)
@@ -196,6 +200,16 @@ solo-ADMIN para aprobar/publicar-ahora/rechazar/reintentar. Errores:
 parámetro de título, así que el claim entrega la `caption` de cada target ya
 fusionada con `composeCaption` (título + descripción; ver §7). En la UI `copy`
 se muestra como «Descripción».
+
+**Biblioteca de medios (`GET /publications/media`):** solo lectura y fuente de
+verdad en la tabla `Publication` (`modelMedia != null`), nunca en un listado
+del bucket R2. `brandId` es obligatorio; `mediaType` es opcional; `page` es
+entero ≥ 1 (default 1) y `limit` entero entre 1 y 100 (default 24). La consulta
+usa el índice `[brandId, createdAt]` y devuelve `{ items, page, hasMore }` con
+`publicationId`, `title`, `mediaUrl`, `mediaType`, `modelMedia`, `status` y
+`createdAt`; no expone `copy` ni el prompt. Misma autenticación que la bandeja
+(guard global, visibilidad por marca) y la ruta `/media` se declara antes de
+`/:id` para que no la capture el parámetro.
 
 **Destinos omnicanal (sin módulo propio):** la publicación decide *qué*,
 el target *dónde y cómo*. Anidados bajo la publicación (dueño o admin, solo
@@ -656,6 +670,9 @@ solo aplica a Facebook/Instagram (Zod → 400); `mediaType` default
 
 Etapas dentro del mismo request:
 
+0. **Preflight**: `MediaStorage.assertConfigured()` valida los `R2_*` sin
+   hacer red. Si falta configuración responde 503 `R2_NOT_CONFIGURED` antes
+   de llamar a Gemini o fal, evitando cobrar texto/media.
 1. **Texto**: reusa `GenerateTextUseCase` en modo `COPY` (misma marca,
    contexto y validación Zod). Se toma la variante 0 con su `title`,
    `tokensUsed` y `model`.
@@ -664,12 +681,16 @@ Etapas dentro del mismo request:
    `FAL_POLL_INTERVAL_MS` hasta `COMPLETED` y recién ahí lee el resultado. El
    prompt es el `mediaPrompt` de la variante (o el copy si viene vacío);
    `REEL` → video `9:16`, `FEED` → imagen `1:1`. Defaults:
-   `FAL_IMAGE_MODEL=fal-ai/flux/schnell` y `FAL_VIDEO_MODEL` (Kling
-   text-to-video).
+   `FAL_IMAGE_MODEL=fal-ai/flux/schnell` y
+   `FAL_VIDEO_MODEL=fal-ai/kling-video/v3/turbo/standard/text-to-video`
+   (Kling 3.0 Turbo, text-to-video).
 3. **Storage**: `MediaStorage` (`R2MediaStorage`) descarga la URL temporal de
-   fal.ai y la sube a R2 con `@aws-sdk/client-s3` bajo
-   `publications/{uuid}.{ext}`, devolviendo la URL pública
-   (`R2_PUBLIC_BASE_URL`) que queda en `Publication.mediaUrl`.
+   fal.ai en streaming y la sube a R2 con `@aws-sdk/lib-storage` bajo
+   `brands/{brandId}/publications/{uuid}.{ext}`, devolviendo la URL pública
+   (`R2_PUBLIC_BASE_URL`) que queda en `Publication.mediaUrl`. Guarda el
+   `Content-Type` real, `Cache-Control: public, max-age=31536000, immutable`
+   (la clave es un UUID) y `Content-Disposition: inline`. `lib-storage` activa
+   multipart automáticamente para los videos grandes.
 4. **Alta**: `CreatePublicationUseCase` crea el `DRAFT` con `title`, copy +
    hashtags (misma regla que el panel: texto, línea en blanco, hashtags
    normalizados con `#`), `mediaUrl`, `mediaType`, `modelText`, `modelMedia`
@@ -682,13 +703,18 @@ generada y cobrada. El frontend navega a la edición del borrador creado.
 Variables de entorno (solo backend, nunca llegan al navegador):
 
 - fal.ai: `FAL_KEY`, `FAL_IMAGE_MODEL`, `FAL_VIDEO_MODEL`,
-  `FAL_POLL_INTERVAL_MS` (2000) y `FAL_TIMEOUT_MS` (240000).
+  `FAL_POLL_INTERVAL_MS` (2000) y `FAL_TIMEOUT_MS` (600000).
 - R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-  `R2_BUCKET` y `R2_PUBLIC_BASE_URL` (bucket público de solo lectura).
+  `R2_BUCKET`, `R2_PUBLIC_BASE_URL` (bucket público de solo lectura),
+  `R2_ENDPOINT` opcional (vacío = endpoint global de R2; permite la
+  jurisdicción EU o un endpoint S3 compatible y, si se define, `R2_ACCOUNT_ID`
+  puede omitirse) y `R2_MAX_UPLOAD_BYTES` (default 200 MB / 209715200 bytes).
 
 Sin credenciales no se llama a la red y responde 503 estructurado:
-`FAL_NOT_CONFIGURED` (falta `FAL_KEY`) o `R2_NOT_CONFIGURED` (faltan `R2_*`),
-en ambos casos sin crear nada y con `retryable: false`.
+`FAL_NOT_CONFIGURED` (falta `FAL_KEY`) o `R2_NOT_CONFIGURED` (faltan `R2_*`
+o son inválidos), en ambos casos sin crear nada y con `retryable: false`. El
+preflight de R2 corre primero, así que un storage mal configurado no consume
+texto de Gemini ni media de fal.
 
 Códigos propios del agente (mismo formato que los de Gemini):
 
@@ -698,8 +724,14 @@ Códigos propios del agente (mismo formato que los de Gemini):
   `FAL_UNREACHABLE` y `FAL_UNKNOWN` (503); `FAL_UPSTREAM_ERROR` y
   `FAL_INVALID_RESPONSE` (502); `FAL_TIMEOUT` (504).
 - Storage: `MEDIA_DOWNLOAD_FAILED` (provider `FAL`, reintentable),
-  `R2_UPLOAD_FAILED` (reintentable) y `R2_NOT_CONFIGURED` (no reintentable),
-  todos 503.
+  `R2_NOT_CONFIGURED`, `R2_AUTH_FAILED` (credenciales 401/403) y
+  `R2_BUCKET_NOT_FOUND` (bucket/endpoint 404) no reintentables (503);
+  `R2_UPLOAD_FAILED` reintentable ante 5xx/red (503); y
+  `R2_UPLOAD_TOO_LARGE` (413, no reintentable) si la media supera
+  `R2_MAX_UPLOAD_BYTES`. El límite se comprueba por `Content-Length` y también
+  contando el stream. El adaptador registra `key`, bytes, `Content-Type`,
+  duración y status HTTP/código del error; nunca credenciales ni URLs
+  firmadas.
 
 Límites conocidos: el video tarda minutos (la cola evita sockets abiertos); si
 el servidor se reinicia a mitad de la generación, el job de fal queda huérfano
@@ -717,12 +749,12 @@ pegar información confidencial de la empresa.
 - Unitarios en `test/unit/` como espejo de `src/` (nunca `.spec` junto al código);
   casos de uso con puertos stub tipados, sin DB. E2E en `test/*.e2e-spec.ts`
   (requieren `docker compose up -d`; secretos de prueba en `vitest.config.e2e.ts`).
-- Generación: 38 unitarios en `test/unit/modules/generation/` (prompt, parser,
+- Generación: 48 unitarios en `test/unit/modules/generation/` (prompt, parser,
   casos de uso de texto y del agente, copy + hashtags, adaptadores fal.ai y R2
-  con `fetch` y cliente S3 mockeados) + e2e en
+  con `fetch`, cliente S3 y subida multipart mockeados) + e2e en
   `test/generation.e2e-spec.ts` (stubs de LLM, media y storage: auth, `v1`,
-  validación Zod, errores reintentables/no reintentables, que `text` no crea
-  publicaciones y que `agent` crea el DRAFT con auditoría).
+  validación Zod, preflight de R2, errores reintentables/no reintentables, que
+  `text` no crea publicaciones y que `agent` crea el DRAFT con auditoría).
 
 ```bash
 pnpm --filter api run start:dev     # backend en watch

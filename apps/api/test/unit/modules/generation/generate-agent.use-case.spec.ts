@@ -3,6 +3,7 @@ import { GenerateTextUseCase } from '../../../../src/modules/generation/applicat
 import type { MediaGenerator } from '../../../../src/modules/generation/domain/ports/media-generator.port.js';
 import type { MediaStorage } from '../../../../src/modules/generation/domain/ports/media-storage.port.js';
 import { CreatePublicationUseCase } from '../../../../src/modules/publications/application/create-publication.use-case.js';
+import { AiGenerationUnavailableError } from '../../../../src/shared/errors.js';
 import {
   stubBrandsRepository as stubPublicationBrands,
   stubPublicationsRepository,
@@ -32,28 +33,30 @@ function buildUseCase(variant = VARIANT) {
   );
   const generate = vi.fn().mockResolvedValue({
     url: 'https://fal.test/media.mp4',
-    model: 'fal-ai/kling-video/v1.6/standard/text-to-video',
+    model: 'fal-ai/kling-video/v3/turbo/standard/text-to-video',
     contentType: 'video/mp4',
   });
   const uploadFromUrl = vi
     .fn()
     .mockResolvedValue('https://cdn.test/publications/media.mp4');
+  const assertConfigured = vi.fn();
   const useCase = new GenerateAgentUseCase(
     generateText,
     { generate } as MediaGenerator,
-    { uploadFromUrl } as MediaStorage,
+    { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
     new CreatePublicationUseCase(
       stubPublicationsRepository(),
       stubPublicationBrands(),
     ),
   );
 
-  return { useCase, generate, uploadFromUrl };
+  return { useCase, generate, uploadFromUrl, assertConfigured };
 }
 
 describe('GenerateAgentUseCase', () => {
   it('genera texto y video, copia la media a R2 y crea el borrador', async () => {
-    const { useCase, generate, uploadFromUrl } = buildUseCase();
+    const { useCase, generate, uploadFromUrl, assertConfigured } =
+      buildUseCase();
 
     const publication = await useCase.execute({
       requesterId: 'user-1',
@@ -63,6 +66,7 @@ describe('GenerateAgentUseCase', () => {
       format: 'REEL',
     });
 
+    expect(assertConfigured).toHaveBeenCalledTimes(1);
     expect(generate).toHaveBeenCalledWith({
       prompt: 'Video del lanzamiento',
       mediaType: 'VIDEO',
@@ -71,7 +75,9 @@ describe('GenerateAgentUseCase', () => {
     expect(uploadFromUrl).toHaveBeenCalledWith({
       sourceUrl: 'https://fal.test/media.mp4',
       contentType: 'video/mp4',
-      key: expect.stringMatching(/^publications\/[0-9a-f-]{36}\.mp4$/),
+      key: expect.stringMatching(
+        /^brands\/brand-1\/publications\/[0-9a-f-]{36}\.mp4$/,
+      ),
     });
     expect(publication).toMatchObject({
       status: 'DRAFT',
@@ -81,7 +87,7 @@ describe('GenerateAgentUseCase', () => {
       mediaUrl: 'https://cdn.test/publications/media.mp4',
       mediaType: 'VIDEO',
       modelText: 'gemini-3.8-flash',
-      modelMedia: 'fal-ai/kling-video/v1.6/standard/text-to-video',
+      modelMedia: 'fal-ai/kling-video/v3/turbo/standard/text-to-video',
       tokensUsed: 123,
     });
   });
@@ -140,7 +146,10 @@ describe('GenerateAgentUseCase', () => {
     const useCase = new GenerateAgentUseCase(
       generateText,
       { generate } as unknown as MediaGenerator,
-      { uploadFromUrl } as unknown as MediaStorage,
+      {
+        assertConfigured: vi.fn(),
+        uploadFromUrl,
+      } as unknown as MediaStorage,
       {} as CreatePublicationUseCase,
     );
 
@@ -156,6 +165,45 @@ describe('GenerateAgentUseCase', () => {
       code: 'GEMINI_INVALID_RESPONSE',
       retryable: true,
     });
+    expect(generate).not.toHaveBeenCalled();
+    expect(uploadFromUrl).not.toHaveBeenCalled();
+  });
+
+  it('falla antes de Gemini/fal si R2 no está configurado', async () => {
+    const execute = vi.fn();
+    const generate = vi.fn();
+    const uploadFromUrl = vi.fn();
+    const assertConfigured = vi.fn(() => {
+      throw new AiGenerationUnavailableError({
+        code: 'R2_NOT_CONFIGURED',
+        provider: 'R2',
+        message: 'R2 no configurado',
+        retryable: false,
+      });
+    });
+    const useCase = new GenerateAgentUseCase(
+      { execute } as unknown as GenerateTextUseCase,
+      { generate } as unknown as MediaGenerator,
+      { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+      {} as CreatePublicationUseCase,
+    );
+
+    await expect(
+      useCase.execute({
+        requesterId: 'user-1',
+        brandId: 'brand-1',
+        prompt: 'Brief',
+        platform: 'FACEBOOK',
+        format: 'FEED',
+      }),
+    ).rejects.toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+      retryable: false,
+    });
+
+    expect(assertConfigured).toHaveBeenCalledTimes(1);
+    expect(execute).not.toHaveBeenCalled();
     expect(generate).not.toHaveBeenCalled();
     expect(uploadFromUrl).not.toHaveBeenCalled();
   });
