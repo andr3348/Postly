@@ -3,22 +3,27 @@
 import { Suspense, use, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  completeLinkedInOAuth,
   completeMetaOAuth,
   connectAccount,
   connectInstagramFromFacebook,
   disconnectAccount,
   getAccountsCached,
+  getLinkedInOAuthSession,
   getMetaOAuthSession,
   invalidateAccounts,
+  startLinkedInOAuth,
   startMetaOAuth,
   type AccountPlatform,
   type ConnectedAccount,
   type ConnectAccountPayload,
+  type LinkedInOAuthSession,
   type MetaOAuthSession,
 } from "@/features/connected-accounts/api";
 import { getBrandsCached } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
 import { ConnectAccountForm } from "@/features/connected-accounts/components/ConnectAccountForm";
+import { LinkedInOrgPicker } from "@/features/connected-accounts/components/LinkedInOrgPicker";
 import { MetaPagePicker } from "@/features/connected-accounts/components/MetaPagePicker";
 import { Modal } from "@/shared/components/Modal";
 import {
@@ -74,23 +79,27 @@ function ManagerInner({
   const metaSessionId = searchParams.get("meta_session");
   const metaBrandId = searchParams.get("meta_brand");
   const metaError = searchParams.get("meta_error");
+  const linkedinSessionId = searchParams.get("linkedin_session");
+  const linkedinBrandId = searchParams.get("linkedin_brand");
+  const linkedinError = searchParams.get("linkedin_error");
 
-  // El callback de Meta regresa con la marca que inició el flujo: tiene
-  // prioridad sobre la selección actual para no abrir la sesión en otra marca.
-  const brandFromMeta =
-    metaBrandId !== null && brands.some((brand) => brand.id === metaBrandId)
-      ? metaBrandId
-      : null;
+  // El callback regresa con la marca que inició el flujo: tiene prioridad
+  // sobre la selección actual para no abrir la sesión en otra marca.
+  const brandFromCallback =
+    [metaBrandId, linkedinBrandId].find(
+      (brandId): brandId is string =>
+        brandId !== null && brands.some((brand) => brand.id === brandId),
+    ) ?? null;
   const current =
-    brands.find((brand) => brand.id === (brandFromMeta ?? selectedId)) ??
+    brands.find((brand) => brand.id === (brandFromCallback ?? selectedId)) ??
     brands[0] ??
     null;
 
   useEffect(() => {
-    if (brandFromMeta !== null && brandFromMeta !== selectedId) {
-      select(brandFromMeta);
+    if (brandFromCallback !== null && brandFromCallback !== selectedId) {
+      select(brandFromCallback);
     }
-  }, [brandFromMeta, selectedId, select]);
+  }, [brandFromCallback, selectedId, select]);
 
   if (current === null) {
     return (
@@ -111,6 +120,8 @@ function ManagerInner({
       onChanged={onChanged}
       metaSessionId={metaSessionId}
       metaError={metaError}
+      linkedinSessionId={linkedinSessionId}
+      linkedinError={linkedinError}
     />
   );
 }
@@ -122,6 +133,8 @@ function AccountsGrid({
   onChanged,
   metaSessionId,
   metaError,
+  linkedinSessionId,
+  linkedinError,
 }: {
   brandId: string;
   brandName: string;
@@ -129,6 +142,8 @@ function AccountsGrid({
   onChanged: (brandId: string) => void;
   metaSessionId: string | null;
   metaError: string | null;
+  linkedinSessionId: string | null;
+  linkedinError: string | null;
 }) {
   const accounts = use(getAccountsCached(brandId, version));
   const router = useRouter();
@@ -137,10 +152,17 @@ function AccountsGrid({
   // Si el callback no pudo asociar sesión, el error llega por query; se
   // captura al montar para que persista cuando el effect limpie la URL.
   const [errorMsg, setErrorMsg] = useState(() =>
-    metaError !== null ? metaErrorFromParam(metaError) : "",
+    metaError !== null
+      ? metaErrorFromParam(metaError)
+      : linkedinError !== null
+        ? linkedinErrorFromParam(linkedinError)
+        : "",
   );
   const [metaBusy, setMetaBusy] = useState<AccountPlatform | null>(null);
   const [pagePicker, setPagePicker] = useState<MetaOAuthSession | null>(null);
+  const [linkedinBusy, setLinkedinBusy] = useState(false);
+  const [organizationPicker, setOrganizationPicker] =
+    useState<LinkedInOAuthSession | null>(null);
 
   // Retorno de facebook.com: la sesión llega por query y se resuelve una vez.
   useEffect(() => {
@@ -171,12 +193,43 @@ function AccountsGrid({
     };
   }, [metaSessionId, brandId, router]);
 
+  // Retorno de linkedin.com: la sesión llega por query y se resuelve una vez.
+  useEffect(() => {
+    if (linkedinSessionId === null || linkedinSessionId === "") return;
+    let cancelled = false;
+    getLinkedInOAuthSession(brandId, linkedinSessionId)
+      .then((session) => {
+        if (cancelled) return;
+        if (session.status === "READY") {
+          setOrganizationPicker(session);
+        } else {
+          setErrorMsg(
+            session.errorMessage ?? "No se pudo completar la conexión con LinkedIn.",
+          );
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : "No se pudo completar la conexión con LinkedIn.",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) router.replace(ACCOUNTS_PATH);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [linkedinSessionId, brandId, router]);
+
   // State inválido o vencido: el mensaje ya quedó en estado al montar; el
   // effect solo limpia la query para que un refresh no lo repita.
   useEffect(() => {
-    if (metaError === null) return;
+    if (metaError === null && linkedinError === null) return;
     router.replace(ACCOUNTS_PATH);
-  }, [metaError, router]);
+  }, [metaError, linkedinError, router]);
 
   const closeModal = useCallback(() => setConnecting(null), []);
 
@@ -234,6 +287,30 @@ function AccountsGrid({
     }
   };
 
+  const handleLinkedInOAuth = async () => {
+    setErrorMsg("");
+    setLinkedinBusy(true);
+    try {
+      const { authorizationUrl } = await startLinkedInOAuth(brandId);
+      // Salida completa a linkedin.com: no es una llamada fetch.
+      window.location.assign(authorizationUrl);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "No se pudo iniciar la conexión con LinkedIn",
+      );
+      setLinkedinBusy(false);
+    }
+  };
+
+  const handleCompleteLinkedInOrganization = async (organizationId: string) => {
+    if (organizationPicker === null) return;
+    await completeLinkedInOAuth(brandId, organizationPicker.id, organizationId);
+    setOrganizationPicker(null);
+    onChanged(brandId);
+  };
+
   const handleCompleteMetaPage = async (pageId: string) => {
     if (pagePicker === null) return;
     await completeMetaOAuth(brandId, pagePicker.id, pageId);
@@ -249,7 +326,7 @@ function AccountsGrid({
             Cuentas conectadas
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Marca: {brandName} · Meta con OAuth; LinkedIn y TikTok con token verificado
+            Marca: {brandName} · Meta y LinkedIn con OAuth; TikTok con token verificado
           </p>
         </div>
       </div>
@@ -303,13 +380,28 @@ function AccountsGrid({
         )}
       </Modal>
 
+      <Modal
+        title="Elegir página de LinkedIn"
+        open={organizationPicker !== null}
+        onClose={() => setOrganizationPicker(null)}
+      >
+        {organizationPicker !== null && (
+          <LinkedInOrgPicker
+            session={organizationPicker}
+            onSubmit={handleCompleteLinkedInOrganization}
+            onCancel={() => setOrganizationPicker(null)}
+          />
+        )}
+      </Modal>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {PLATFORMS.map(({ platform, label }) => {
           const account = byPlatform.get(platform);
           const Icon = iconOf(platform);
           const isInstagram = platform === "INSTAGRAM";
+          const isLinkedIn = platform === "LINKEDIN";
           const instagramBlocked = isInstagram && !facebookReady;
-          const busy = metaBusy === platform;
+          const busy = metaBusy === platform || (isLinkedIn && linkedinBusy);
 
           return (
             <article
@@ -347,9 +439,32 @@ function AccountsGrid({
                     : "Meta requiere que la página de Facebook y la cuenta de Instagram estén vinculadas."}
                 </p>
               )}
+              {isLinkedIn && (
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  {account
+                    ? "Reconecta para renovar el acceso o cambiar de página."
+                    : "Inicia sesión con LinkedIn y elige la página que administras (OAuth)."}
+                </p>
+              )}
               {account?.authType === "META_OAUTH" && (
                 <p className="text-[11px] text-gray-400 dark:text-gray-500">
                   Vinculada con OAuth de Meta.
+                </p>
+              )}
+              {account?.authType === "LINKEDIN_OAUTH" && (
+                <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                  Vinculada con OAuth de LinkedIn.
+                </p>
+              )}
+              {isLinkedIn && account?.authType === "LINKEDIN_OAUTH" && (
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  {account.hasRefreshToken
+                    ? account.refreshTokenExpiresAt
+                      ? `Renovación automática activa hasta ${formatDate(account.refreshTokenExpiresAt)}.`
+                      : "Renovación automática activa."
+                    : account.expiresAt
+                      ? `El acceso vence el ${formatDate(account.expiresAt)}; vuelve a conectar para renovarlo.`
+                      : "LinkedIn puede pedir reconexión cada 60 días."}
                 </p>
               )}
 
@@ -389,6 +504,27 @@ function AccountsGrid({
                       className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {busy ? "Detectando…" : account ? "Reconectar" : "Conectar Instagram"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConnecting(platform);
+                        setConfirming(null);
+                      }}
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
+                    >
+                      Token manual
+                    </button>
+                  </>
+                ) : isLinkedIn ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleLinkedInOAuth()}
+                      disabled={busy}
+                      className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {busy ? "Redirigiendo…" : account ? "Reconectar" : "Conectar LinkedIn"}
                     </button>
                     <button
                       type="button"
@@ -524,4 +660,23 @@ function metaErrorFromParam(code: string): string {
     return "La conexión con Meta expiró. Inténtalo de nuevo.";
   }
   return "No se pudo completar la conexión con Meta. Inténtalo de nuevo.";
+}
+
+/** Errores de LinkedIn que no traen sesión (state inválido o vencido). */
+function linkedinErrorFromParam(code: string): string {
+  if (code === "invalid_state") {
+    return "La conexión con LinkedIn no es válida o ya se usó. Inténtalo de nuevo.";
+  }
+  if (code === "expired") {
+    return "La conexión con LinkedIn expiró. Inténtalo de nuevo.";
+  }
+  return "No se pudo completar la conexión con LinkedIn. Inténtalo de nuevo.";
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return new Intl.DateTimeFormat("es-PE", { dateStyle: "medium" }).format(date);
 }
