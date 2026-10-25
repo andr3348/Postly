@@ -7,10 +7,12 @@ import {
   ForbiddenException,
   NotFoundException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
   AiGenerationError,
+  AnalyticsInsightUnavailableError,
   BrandNotFoundError,
   ConnectedAccountNotFoundError,
   EmailAlreadyTakenError,
@@ -58,6 +60,7 @@ import {
   InvalidAccountCredentialsError,
   MetaOAuthError,
   AiGenerationError,
+  AnalyticsInsightUnavailableError,
   StaleDispatchAttemptError,
   TargetAlreadyReportedError,
   InvalidTargetReportError,
@@ -128,6 +131,9 @@ export class DomainExceptionFilter implements ExceptionFilter {
     }
     if (exception instanceof ForbiddenError) {
       throw new ForbiddenException(exception.message);
+    }
+    if (exception instanceof AnalyticsInsightUnavailableError) {
+      throw new UnprocessableEntityException(exception.message);
     }
     throw new UnauthorizedException(exception.message);
   }

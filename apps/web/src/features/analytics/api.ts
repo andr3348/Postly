@@ -24,11 +24,63 @@ export interface AnalyticsSummary {
   readonly byPlatform: PlatformSummary[];
 }
 
+export interface AnalyticsInsightContent {
+  readonly headline: string;
+  readonly summary: string;
+  readonly recommendations: string[];
+}
+
+export interface AnalyticsInsightResponse {
+  readonly insight: AnalyticsInsightContent;
+  readonly model: string;
+  readonly generatedAt: string;
+  readonly cached: boolean;
+  /** Los datos cambiaron después de generar el insight. */
+  readonly stale: boolean;
+}
+
 export async function fetchAnalyticsSummary(
   brandId: string | null,
 ): Promise<AnalyticsSummary> {
   const query = brandId === null ? "" : `?brandId=${encodeURIComponent(brandId)}`;
   return apiJson<AnalyticsSummary>(`/analytics/summary${query}`);
+}
+
+export async function fetchAnalyticsInsight(
+  brandId: string,
+  refresh = false,
+): Promise<AnalyticsInsightResponse> {
+  return apiJson<AnalyticsInsightResponse>("/analytics/insights", {
+    method: "post",
+    data: refresh ? { brandId, refresh: true } : { brandId },
+  });
+}
+
+/**
+ * Deduplica la llamada inicial entre renders/montajes (StrictMode, dos
+ * pestañas): mientras el POST está en vuelo se comparte la misma promesa.
+ * El cache de largo plazo vive en el backend.
+ */
+const insightInFlight = new Map<string, Promise<AnalyticsInsightResponse>>();
+
+export function getAnalyticsInsightCached(
+  brandId: string,
+  refresh = false,
+): Promise<AnalyticsInsightResponse> {
+  if (!refresh) {
+    const hit = insightInFlight.get(brandId);
+    if (hit !== undefined) return hit;
+  }
+
+  const promise = fetchAnalyticsInsight(brandId, refresh).finally(() => {
+    if (insightInFlight.get(brandId) === promise) {
+      insightInFlight.delete(brandId);
+    }
+  });
+  if (!refresh) {
+    insightInFlight.set(brandId, promise);
+  }
+  return promise;
 }
 
 /** Caché versionada para `use()` en Suspense (igual que publications). */

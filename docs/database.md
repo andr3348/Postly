@@ -27,6 +27,7 @@
 ```text
 Brand 1 ──N Publication 1 ──N PublicationTarget 1 ──N TargetMetric
 Brand 1 ──N ConnectedAccount
+Brand 1 ──1 AnalyticsInsight
 User  1 ──N Publication (como creador)
 User  1 ──N Publication (como aprobador)
 User  1 ──N AuthSession 1 ──N RefreshToken
@@ -104,10 +105,16 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   `comments`, `shares`, `clicks`, `capturedAt`). La tasa de engagement se
   **calcula** (`(likes+comments+shares)/impressions*100`), no se almacena. Alimenta la pestaña
   Analytics (ver `docs/frontend.md`).
+- `AnalyticsInsight` — cache del análisis estratégico de Gemini, **uno por
+  marca** (`brandId` único): `headline`, `summary` (Text), `recommendations`
+  (array de exactamente 3), `dataHash` (SHA-256 del resumen + contexto de marca
+  + versión del prompt), `model`, `tokensUsed` y `generatedAt`. Evita llamar a
+  Gemini en cada visita; se regenera cuando cambia el hash y venció la ventana
+  de 6 h, o cada 24 h. Cascada `Brand → AnalyticsInsight`.
 
 **Reglas de integridad:** cascadas `Brand → Publication → PublicationTarget →
-TargetMetric`, `Brand → ConnectedAccount`, `User → AuthSession → RefreshToken`
-y `User → Publication` (creador)
+TargetMetric`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
+`User → AuthSession → RefreshToken` y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra
 lo que aprobó); índices `[userId, status]` (bandeja por estado),
 `[brandId, createdAt]` (biblioteca de medios, más recientes primero) e índice
@@ -120,7 +127,8 @@ prompts/modelos/tokens ✓, flujo de estados para n8n (con aprobación
 `PENDING_APPROVAL` y `dispatchedAt`) ✓, tokens OAuth por marca y plataforma
 con ciclo de vida ✓,
 publicación por canal con reintentos (`status` + `errorMessage`) ✓, formato
-Feed/Reel por destino ✓, auditoría de aprobación ✓, métricas para Analytics ✓.
+Feed/Reel por destino ✓, auditoría de aprobación ✓, métricas para Analytics ✓,
+Insights IA cacheados por marca (`AnalyticsInsight`) ✓.
 
 **Decisión (resuelta):** `copy`/`mediaUrl` son **obligatorios** — el enum lo
 confirma: DRAFT = "creado o generado por IA, editable", es decir, la fila solo
@@ -146,6 +154,9 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
   `migrate deploy`).
 + `prisma/migrations/20261024150836_publication_gallery_index/` (índice
   `[brandId, createdAt]` para la biblioteca de medios; SQL manual de 1 línea).
++ `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
+  cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
+  `dataHash`; aplicada con `migrate deploy`).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: único bootstrap
 del rol ADMIN, pues `register` siempre crea MARKETING) + 1 marca + 1 usuario
 marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED

@@ -6,11 +6,11 @@ import {
   AiGenerationRejectedError,
   AiGenerationUnavailableError,
 } from '../../../shared/errors.js';
-import type { GenerationMode } from '../domain/generated-content.entity.js';
 import type {
   LlmTextGenerator,
   LlmTextGeneratorInput,
   LlmTextGeneratorResult,
+  LlmTextTask,
 } from '../domain/ports/llm-text-generator.port.js';
 
 const GEMINI_BASE_URL =
@@ -115,7 +115,7 @@ export class GeminiTextGenerator implements LlmTextGenerator {
       systemInstruction: { parts: [{ text: input.systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: input.userPrompt }] }],
       generationConfig: {
-        temperature: 0.7,
+        temperature: input.mode === 'INSIGHTS' ? 0.4 : 0.7,
         topP: 0.95,
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         responseMimeType: 'application/json',
@@ -377,7 +377,22 @@ function toDomainError(error: unknown, model: string): Error {
   });
 }
 
-function buildResponseSchema(mode: GenerationMode): Record<string, unknown> {
+function buildResponseSchema(mode: LlmTextTask): Record<string, unknown> {
+  if (mode === 'INSIGHTS') {
+    return {
+      type: 'OBJECT',
+      properties: {
+        headline: { type: 'STRING' },
+        summary: { type: 'STRING' },
+        recommendations: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+        },
+      },
+      required: ['headline', 'summary', 'recommendations'],
+    };
+  }
+
   if (mode === 'IDEAS') {
     return {
       type: 'OBJECT',

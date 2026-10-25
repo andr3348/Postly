@@ -596,14 +596,27 @@ igual responde 202: la pieza queda SCHEDULED vencida y el cron la levanta; el
 webhook acelera, el cron es la garantía. El cron (1 min) debe seguir también
 para el barrido perezoso de leases vencidos.
 
-## 8. Módulo analytics (solo lectura)
+## 8. Módulo analytics (agregados + Insights IA)
 
-Agregados para la pestaña Analytics del dashboard. Sin persistencia propia:
-reutiliza los puertos exportados por Publications.
+Los agregados de la pestaña Analytics son solo lectura y se derivan de los
+puertos exportados por Publications. Los Insights IA sí se persisten en
+`AnalyticsInsight` (cache por marca) para no llamar a Gemini en cada visita.
 
 ```text
 GET /analytics/summary?brandId= → { totalPublications, byStatus,
   totalImpressions, totalInteractions, engagementRate, byPlatform[] }
+
+POST /analytics/insights
+  body: { brandId, refresh?: boolean }
+  → 200 {
+      insight: {
+        headline, summary, recommendations[3]
+      },
+      model, generatedAt,
+      cached: boolean,   // vino del cache, no de Gemini
+      stale: boolean     // los datos cambiaron después de generarlo
+    }
+  // 404 marca inexistente; 422 si no hay métricas publicadas
 ```
 
 Regla CLAVE: por destino solo cuenta su snapshot más reciente (sumar el
@@ -615,6 +628,33 @@ Los snapshots los escribe `Collect Metrics` vía
 Meta en vivo: si el workflow periódico no corrió, Analytics sigue mostrando el
 último snapshot disponible. Los targets sin ningún snapshot no aparecen en
 `byPlatform`.
+
+### 8.1 Política de cache de Insights IA
+
+La generación es **perezosa** (solo al abrir la vista) y no se repite por cada
+consulta ni por cada cambio de datos:
+
+- La huella es SHA-256 de: contexto de marca (`name`, `aiTone`, `aiBrandVoice`,
+  `aiTargetAudience`), resumen agregado (`byStatus`, totales y `byPlatform`) y
+  versión del prompt. Mismo hash → mismo insight.
+- **Mismo hash y menos de 24 h** → se devuelve el cache; cero llamadas a Gemini.
+- **Datos nuevos con cache de menos de 6 h** → se devuelve el insight anterior
+  con `stale: true`; la UI avisa y ofrece actualizar. La recolección de métricas
+  corre cada 6 h, así que se evita regenerar por ráfagas.
+- **Datos nuevos y cache de 6 h o más, o cache de más de 24 h** → se regenera
+  cuando el usuario abre la vista.
+- **`refresh: true`** fuerza el análisis, salvo dentro de los 10 min posteriores
+  a la última generación (cooldown).
+- Un `Map` de promesas en vuelo aplica *single-flight* por marca en la
+  instancia: dos pestañas con cache frío comparten la misma llamada.
+- Sin destinos con métricas se responde `422` sin gastar cuota.
+
+Gemini usa el mismo adaptador de texto (`LlmTextTask = ... | 'INSIGHTS'`) con
+`responseSchema` propio y temperatura 0.4. La respuesta se valida con Zod:
+`headline` (≤160), `summary` (≤1200) y **exactamente 3** recomendaciones
+(≤400 cada una). El prompt prohíbe inventar métricas, tendencias, horarios o
+causas que el agregado no demuestra. Se guardan `model` y `tokensUsed` para
+auditoría.
 
 ## 9. Módulo generation (Gemini + modo agente fal.ai/R2)
 
