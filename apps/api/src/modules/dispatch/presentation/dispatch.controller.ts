@@ -1,10 +1,30 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Post, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { Public } from '../../../shared/decorators.js';
 import { ClaimDispatchUseCase } from '../application/claim-dispatch.use-case.js';
+import { ClaimMetricsUseCase } from '../application/claim-metrics.use-case.js';
+import { RecordTargetMetricsUseCase } from '../application/record-target-metrics.use-case.js';
 import { ReportTargetUseCase } from '../application/report-target.use-case.js';
 import { N8nApiKeyGuard } from '../infrastructure/n8n-api-key.guard.js';
-import { reportTargetSchema, type ReportTargetDto } from './schemas/dispatch.schema.js';
+import {
+  metricsTargetsQuerySchema,
+  recordTargetMetricsSchema,
+  reportTargetSchema,
+  type MetricsTargetsQueryDto,
+  type RecordTargetMetricsDto,
+  type ReportTargetDto,
+} from './schemas/dispatch.schema.js';
 
 /**
  * Superficie máquina-a-máquina para n8n (NO dashboard humano), versionada
@@ -19,6 +39,8 @@ export class DispatchController {
   constructor(
     private readonly claim: ClaimDispatchUseCase,
     private readonly report: ReportTargetUseCase,
+    private readonly claimMetrics: ClaimMetricsUseCase,
+    private readonly recordMetrics: RecordTargetMetricsUseCase,
   ) {}
 
   /**
@@ -47,5 +69,26 @@ export class DispatchController {
     @Body({ schema: reportTargetSchema }) body: ReportTargetDto,
   ) {
     return this.report.execute({ targetId, ...body });
+  }
+
+  /**
+   * Destinos FB/IG publicados que toca refrescar. No bloquea ni reserva nada:
+   * leer insights es idempotente, así que dos ejecuciones simultáneas no
+   * duplican publicaciones (a diferencia del claim de publicación). El
+   * repositorio excluye los que ya tienen un snapshot reciente.
+   */
+  @Get('metrics-targets')
+  metricsTargets(@Query({ schema: metricsTargetsQuerySchema }) query: MetricsTargetsQueryDto) {
+    return this.claimMetrics.execute({ limit: query.limit });
+  }
+
+  /** Registra un snapshot plano para un target ya publicado. */
+  @Post('targets/:targetId/metrics')
+  @HttpCode(HttpStatus.CREATED)
+  recordTargetMetrics(
+    @Param('targetId') targetId: string,
+    @Body({ schema: recordTargetMetricsSchema }) body: RecordTargetMetricsDto,
+  ) {
+    return this.recordMetrics.execute({ targetId, snapshot: body });
   }
 }

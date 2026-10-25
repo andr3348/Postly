@@ -149,6 +149,67 @@ describe('Dispatch (e2e)', () => {
     expect(history.body[0]).toMatchObject({ impressions: 500 });
   });
 
+  it('metrics claim → record snapshot → analytics uses the latest snapshot', async () => {
+    const agent = request.agent(app.getHttpServer());
+    await seedClaimablePublication(agent, ['FACEBOOK']);
+
+    const claim = await n8n('post', '/api/v1/dispatch/claim').expect(200);
+    const targetId = claim.body.targets[0].target.id as string;
+    await n8n('post', `/api/v1/dispatch/targets/${targetId}/report`)
+      .send({
+        dispatchAttemptId: claim.body.publication.dispatchAttemptId,
+        status: 'SUCCESS',
+        externalPostId: 'fb_metrics_e2e',
+      })
+      .expect(200);
+
+    const due = await n8n('get', '/api/v1/dispatch/metrics-targets?limit=100').expect(200);
+    const entry = (due.body.targets as Array<{ target: { id: string }; lastCapturedAt: string | null; credentials: { accessToken: string } }>).find(
+      (candidate) => candidate.target.id === targetId,
+    );
+    expect(entry).toBeDefined();
+    expect(entry?.lastCapturedAt).toBeNull();
+    expect(entry?.credentials.accessToken).toBe('live-token-e2e');
+
+    const recorded = await n8n('post', `/api/v1/dispatch/targets/${targetId}/metrics`)
+      .send({ impressions: 700, likes: 30, comments: 4, shares: 5, clicks: 9 })
+      .expect(201);
+    expect(recorded.body).toMatchObject({
+      publicationTargetId: targetId,
+      impressions: 700,
+      likes: 30,
+      comments: 4,
+      shares: 5,
+      clicks: 9,
+    });
+
+    // Ya tiene snapshot reciente: el siguiente claim de métricas lo excluye.
+    const dueAgain = await n8n('get', '/api/v1/dispatch/metrics-targets?limit=100').expect(200);
+    expect(
+      (dueAgain.body.targets as Array<{ target: { id: string } }>).some(
+        (candidate) => candidate.target.id === targetId,
+      ),
+    ).toBe(false);
+
+    const history = await agent
+      .get(`/api/publications/${publicationId}/targets/FACEBOOK/metrics`)
+      .expect(200);
+    expect(history.body).toHaveLength(1);
+
+    const analytics = await agent
+      .get(`/api/analytics/summary?brandId=${brandId}`)
+      .expect(200);
+    expect(analytics.body.byPlatform).toEqual([
+      {
+        platform: 'FACEBOOK',
+        targets: 1,
+        impressions: 700,
+        interactions: 39,
+        engagementRate: 5.57,
+      },
+    ]);
+  });
+
   it('claim exposes the target format for video reels', async () => {
     const agent = request.agent(app.getHttpServer());
     await seedClaimablePublication(agent, ['FACEBOOK'], 'VIDEO');

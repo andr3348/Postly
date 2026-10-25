@@ -375,7 +375,7 @@
               },
               {
                 "name": "caption",
-                "value": "={{ $json.publication.copy }}"
+                "value": "={{ $json.targets.caption }}"
               },
               {
                 "name": "access_token",
@@ -400,7 +400,7 @@
           "genericAuthType": "httpHeaderAuth",
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ dispatchAttemptId: $('Split Out').item.json.publication.dispatchAttemptId, status: 'SUCCESS', externalPostId: $('Split Out').item.json.publication.mediaType === 'IMAGE' ? $('FB Publish').item.json.id : $('FB Feed Video').item.json.id, externalPostUrl: $json.permalink_url ? ($json.permalink_url.startsWith('http') ? $json.permalink_url : 'https://www.facebook.com' + $json.permalink_url) : ($('Split Out').item.json.publication.mediaType === 'IMAGE' ? ($('FB Publish').item.json.post_id ? 'https://www.facebook.com/' + $('FB Publish').item.json.post_id.replace('_', '/posts/') : 'https://www.facebook.com/' + $('FB Publish').item.json.id) : 'https://www.facebook.com/reel/' + $('FB Feed Video').item.json.id) }) }}",
+          "jsonBody": "={{ JSON.stringify({ dispatchAttemptId: $('Split Out').item.json.publication.dispatchAttemptId, status: 'SUCCESS', externalPostId: $('Split Out').item.json.publication.mediaType === 'IMAGE' ? ($('FB Publish').item.json.post_id ?? $('FB Publish').item.json.id) : $('FB Feed Video').item.json.id, externalPostUrl: $json.permalink_url ? ($json.permalink_url.startsWith('http') ? $json.permalink_url : 'https://www.facebook.com' + $json.permalink_url) : ($('Split Out').item.json.publication.mediaType === 'IMAGE' ? ($('FB Publish').item.json.post_id ? 'https://www.facebook.com/' + $('FB Publish').item.json.post_id.replace('_', '/posts/') : 'https://www.facebook.com/' + $('FB Publish').item.json.id) : 'https://www.facebook.com/reel/' + $('FB Feed Video').item.json.id) }) }}",
           "options": {}
         },
         "type": "n8n-nodes-base.httpRequest",
@@ -475,7 +475,7 @@
               },
               {
                 "name": "caption",
-                "value": "={{ $json.publication.copy }}"
+                "value": "={{ $json.targets.caption }}"
               },
               {
                 "name": "access_token",
@@ -580,7 +580,7 @@
               },
               {
                 "name": "description",
-                "value": "={{ $json.publication.copy }}"
+                "value": "={{ $json.targets.caption }}"
               },
               {
                 "name": "access_token",
@@ -672,7 +672,7 @@
               },
               {
                 "name": "description",
-                "value": "={{ $('Split Out').item.json.publication.copy }}"
+                "value": "={{ $('Split Out').item.json.targets.caption }}"
               },
               {
                 "name": "access_token",
@@ -730,7 +730,7 @@
               },
               {
                 "name": "caption",
-                "value": "={{ $json.publication.copy }}"
+                "value": "={{ $json.targets.caption }}"
               },
               {
                 "name": "share_to_feed",
@@ -769,7 +769,7 @@
               },
               {
                 "name": "caption",
-                "value": "={{ $json.publication.copy }}"
+                "value": "={{ $json.targets.caption }}"
               },
               {
                 "name": "share_to_feed",

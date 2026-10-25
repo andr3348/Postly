@@ -122,6 +122,7 @@ export function stubPublicationMetricsRepository(
       capturedAt: new Date('2026-01-02T00:00:00Z'),
     }),
     history: async () => [],
+    findDueTargets: async () => [],
     ...overrides,
   };
 }
