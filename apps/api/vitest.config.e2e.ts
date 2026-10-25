@@ -21,6 +21,13 @@ process.env['META_APP_SECRET'] ??= 'e2e-meta-app-secret';
 process.env['META_OAUTH_REDIRECT_URI'] ??=
   'http://localhost:3001/api/connected-accounts/meta/oauth/callback';
 process.env['WEB_APP_URL'] ??= 'http://localhost:3000';
+// OAuth de LinkedIn: igual que Meta, el spec que lo prueba reemplaza el
+// cliente real por un fake. Nunca son credenciales reales.
+process.env['LINKEDIN_CLIENT_ID'] ??= 'e2e-linkedin-client-id';
+process.env['LINKEDIN_CLIENT_SECRET'] ??= 'e2e-linkedin-client-secret';
+process.env['LINKEDIN_OAUTH_REDIRECT_URI'] ??=
+  'http://localhost:3001/api/connected-accounts/linkedin/oauth/callback';
+process.env['LINKEDIN_API_VERSION'] ??= '202610';
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
@@ -28,8 +35,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    // Los 6 specs comparten la DB de prueba: en paralelo, el claim de
-    // dispatch puede robar publicaciones SCHEDULED de otro spec (flaky).
+    // Los specs comparten la DB de prueba: en paralelo, el claim de dispatch
+    // puede robar publicaciones SCHEDULED de otro spec (flaky).
     fileParallelism: false,
   },
 });
