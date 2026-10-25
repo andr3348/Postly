@@ -282,7 +282,9 @@ POST   /publications/:id/targets/:platform/metrics → registra snapshot
 ```
 
 Cada POST es una fila (serie temporal, índice `[publicationTargetId,
-capturedAt]`); la tasa de engagement se calcula al leer, nunca se almacena.
+capturedAt]`); la tasa de engagement se calcula al leer, nunca se almacena. El
+dashboard usa esta vía con JWT; n8n usa la superficie de servicio equivalente
+de §7 (`/api/v1/dispatch/targets/:id/metrics`).
 
 ## 5. Módulo brand (Gestión de Marcas)
 
@@ -514,11 +516,24 @@ POST /api/v1/dispatch/claim               → próxima vencida + credenciales,
                                             para publicar y failure/retryCount)
 POST /api/v1/dispatch/targets/:id/report  → dispatchAttemptId + status + stage
                                             + externalPostId/Url o errorMessage/
-                                            error (+ metrics opcional);
+                                            error (+ metrics opcional por
+                                            compatibilidad; el workflow vigente
+                                            no las envía);
                                             recalcula PUBLISHED/PARTIAL/FAILED
                                             cuando no quedan PENDING (200; 409
                                             si el intento es viejo o el target
                                             ya se reportó con otro estado)
+GET  /api/v1/dispatch/metrics-targets?limit=50
+                                          → targets SUCCESS de FB/IG con
+                                            externalPostId que toca refrescar;
+                                            { targets: [{ target, credentials,
+                                            lastCapturedAt }] } (200; sin
+                                            reserva ni lock)
+POST /api/v1/dispatch/targets/:id/metrics → snapshot plano
+                                            { impressions?, likes?, comments?,
+                                            shares?, clicks? } (≥1 métrica;
+                                            201; 404 target inexistente; 400 si
+                                            el target no está SUCCESS)
 ```
 
 Cada elemento de `targets` llega como `{ target, credentials, caption }`;
@@ -546,7 +561,22 @@ si otro worker la tomó, se intenta con la siguiente); sin nada vencido responde
 200 con `{ publication: null, targets: [] }` (nunca 204): el flujo espera una
 señal explícita de "sin trabajo"; sin credenciales para algún canal no se
 reclama (400 visible, la pieza queda SCHEDULED para reintento); el reporte con
-métricas las registra en la misma transacción.
+`metrics` las registra en la misma transacción (compatibilidad), pero el
+workflow de publicación ya no las envía.
+
+**Recolección periódica de métricas:** el workflow `Collect Metrics` llama a
+`metrics-targets` cada 6 horas y luego registra un snapshot por target con
+`targets/:id/metrics`. El claim de métricas no es un lease: leer insights es
+idempotente y no compite con otro worker, así que no cambia estados ni bloquea
+publicaciones. Filtros del repositorio: target `SUCCESS`, plataforma
+`FACEBOOK | INSTAGRAM`, `externalPostId` no nulo, `publishedAt` dentro de los
+últimos 30 días (`METRICS_LOOKBACK_DAYS`) y sin `TargetMetric` en las últimas 6
+horas (`METRICS_REFRESH_HOURS`). Las credenciales se agrupan por marca y
+plataforma; si una cuenta está desconectada o el token no se puede descifrar,
+se omite ese grupo con log y las demás marcas siguen. El endpoint de registro
+solo acepta snapshots de targets ya `SUCCESS`; no se mide lo que no se publicó.
+n8n mapea `views`/`post_media_view` a `impressions`; Analytics usa solo el
+último snapshot por destino.
 
 Lease del reclamo: si n8n reclama y no reporta en 15 min, el siguiente claim
 expira la pieza según lo reportado. Sin ningún reporte (murió antes de
@@ -579,6 +609,12 @@ GET /analytics/summary?brandId= → { totalPublications, byStatus,
 Regla CLAVE: por destino solo cuenta su snapshot más reciente (sumar el
 historial duplicaría impresiones); sin impresiones el engagement es 0
 (nunca división por cero).
+
+Los snapshots los escribe `Collect Metrics` vía
+`POST /api/v1/dispatch/targets/:id/metrics` (ver §7). El resumen no consulta
+Meta en vivo: si el workflow periódico no corrió, Analytics sigue mostrando el
+último snapshot disponible. Los targets sin ningún snapshot no aparecen en
+`byPlatform`.
 
 ## 9. Módulo generation (Gemini + modo agente fal.ai/R2)
 

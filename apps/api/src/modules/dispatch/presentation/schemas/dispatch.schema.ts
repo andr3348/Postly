@@ -56,3 +56,20 @@ export const reportTargetSchema = z
   });
 
 export type ReportTargetDto = z.infer<typeof reportTargetSchema>;
+
+export const metricsTargetsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export type MetricsTargetsQueryDto = z.infer<typeof metricsTargetsQuerySchema>;
+
+/**
+ * Snapshot plano; se exige al menos una métrica para no guardar filas vacías
+ * cuando el workflow no pudo parsear la respuesta de Meta.
+ */
+export const recordTargetMetricsSchema = recordMetricSchema.refine(
+  (snapshot) => Object.values(snapshot).some((value) => value !== undefined),
+  { message: 'Envía al menos una métrica' },
+);
+
+export type RecordTargetMetricsDto = z.infer<typeof recordTargetMetricsSchema>;

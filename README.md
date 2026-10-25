@@ -77,15 +77,22 @@ MARKETING                          ADMIN                              n8n (x-api
    |                                 |                                   |    según target.format)
    |                                 |                                   |-- reporta:
    |                                 |                                   |   POST /api/v1/dispatch/targets/:id/report
-   |                                 |                                   |   --> SUCCESS/FAILED + métricas
+   |                                 |                                   |   --> SUCCESS/FAILED
    |                                 |                                   |   auto: PUBLISHED/PARTIAL/FAILED
+   |                                 |                                   |
+   |                                 |                                   |-- métricas (cron 6 h):
+   |                                 |                                   |   GET /api/v1/dispatch/metrics-targets
+   |                                 |                                   |   POST /api/v1/dispatch/targets/:id/metrics
+   |                                 |                                   |   --> TargetMetric (Analytics)
    |                                 |                                   |
    |-- GET /analytics/summary (ambos roles: totales, engagement, por plataforma)
 ```
 
 El webhook de "publicar ahora" solo despierta a n8n (header `x-webhook-secret`,
 sin body); el worker sigue reclamando con `/dispatch/claim`. Si el webhook falla,
-el cron de n8n (5 min) publica igual: acelera, no reemplaza.
+el cron de n8n (1 min) publica igual: acelera, no reemplaza. Las métricas se
+recolectan aparte cada 6 horas: crecen con el tiempo y no bloquean el reporte de
+publicación.
 
 En Instagram ambos formatos (`FEED` y `REEL`) se publican como `REELS` con
 `share_to_feed=true`, así que aparecen en el feed y en la pestaña Reels. En
@@ -107,7 +114,7 @@ por dispositivo con refresh rotatorio y logout en servidor.
 | Backend         | NestJS 12, `@nestjs/jwt` + `argon2` + `zod`, `vitest`, `oxlint`       |
 | Datos           | Prisma **7.10.0** (NO v8 RC), PostgreSQL **17-alpine**                |
 | Frontend        | Next.js 16.3.5, React 19, Tailwind 4 (Shadcn + Recharts instalados)  |
-| Orquestación/IA | n8n (workflow FB/IG activo) + Gemini texto (IDEAS/COPY/IMPROVE) + fase 2: modo agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados |
+| Orquestación/IA | n8n (publicación FB/IG + recolección de métricas) + Gemini texto (IDEAS/COPY/IMPROVE) + fase 2: modo agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados |
 
 ## 5. Estructura
 
@@ -167,10 +174,19 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
       detalle con flujo DRAFT → … → PUBLICADO y métricas) + vista Analytics —
       contra los contratos reales (`GET /analytics/summary` + CORS con credenciales).
       Falta: Insights por IA (capa b de `docs/frontend.md` §5).
-- [ ] Obj. 5: n8n — workflow `Post Content` activo para Facebook/Instagram
-      (Feed/Reel, cron de 5 min + `publish-now`), con claim atómico, lease de
-      15 min que reencola o cierra despachos abandonados y reporte por target
-      (ver `docs/n8n.md`). Pendientes: LinkedIn/TikTok y despliegue en el VPS.
+- [ ] Obj. 5: n8n — **Facebook/Instagram completo; faltan LinkedIn/TikTok y
+      producción.** Dos workflows: `Post Content` (Facebook/Instagram
+      Feed/Reel, cron de 1 min + `publish-now`, claim atómico, lease de 15 min
+      que reencola o cierra despachos abandonados y reporte por target) y
+      `Collect Metrics` (insights FB/IG cada 6 h → `TargetMetric` → Analytics),
+      ver `docs/n8n.md`.
+      TODO para cerrar n8n (detalle y criterios en `docs/n8n.md` §9):
+      - [ ] LinkedIn/TikTok: ramas de publicación y recolección de insights.
+      - [ ] Validación real con Meta (Page + Instagram profesional, Feed/Reel,
+            permisos, tokens y `appsecret_proof`).
+      - [ ] Despliegue en VPS (HTTPS, proxy, backups, retención de ejecuciones).
+      - [ ] Operación: workflow de error/alertas, monitoreo y rotación de
+            secretos.
 - [ ] Obj. 6: pruebas unitarias/integración/rendimiento.
 - [ ] Obj. 7: medición 45 min → 3–5 min y cálculo B/C.
 

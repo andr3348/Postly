@@ -1,7 +1,9 @@
-# Local dev database for Postly.
-# Host port 5433 on purpose: 5432 is commonly taken by other projects.
+# Local dev stack for Postly.
+# - db:  PostgreSQL on host port 5433 (5432 is commonly taken by other projects).
+# - n8n: workflow runner on http://localhost:5678. The API runs on the host
+#        (port 3001) and n8n reaches it through `host.docker.internal`.
 # Start:  docker compose up -d
-# Stop:   docker compose down      (data survives in the `postly-pgdata` volume)
+# Stop:   docker compose down      (data survives in the named volumes)
 # Reset:  docker compose down -v  (deletes all local data)
 services:
   db:
@@ -21,5 +23,31 @@ services:
       timeout: 3s
       retries: 10
 
+  # n8n local. The workflow snapshots live in docs/n8n/; credentials are
+  # imported manually and never committed. `host.docker.internal` is what the
+  # workflow snapshots use to call the API on the host.
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.45.3
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: America/Lima
+      TZ: America/Lima
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - postly-n8n-data:/home/node/.n8n
+
 volumes:
   postly-pgdata:
+  postly-n8n-data:
