@@ -56,10 +56,11 @@ enum AccountStatus {
 }
 
 // Origen del vínculo: token pegado a mano (respaldo para LinkedIn/TikTok y
-// Meta) u OAuth de Meta (Facebook Login for Business).
+// Meta), OAuth de Meta (Facebook Login for Business) u OAuth de LinkedIn.
 enum AccountAuthType {
   MANUAL
   META_OAUTH
+  LINKEDIN_OAUTH
 }
 
 // Ciclo de vida de una sesión temporal de OAuth de Meta. El payload cifrado
@@ -69,6 +70,15 @@ enum MetaOAuthSessionStatus {
   READY // callback OK: páginas disponibles para elegir
   FAILED // callback con error (denegado, code inválido, sin páginas)
   COMPLETED // página persistida; payload borrado
+}
+
+// Ciclo de vida de una sesión temporal de OAuth de LinkedIn. El payload
+// cifrado (token de miembro + organizaciones) solo vive hasta elegir página.
+enum LinkedInOAuthSessionStatus {
+  PENDING // state emitido, esperando callback
+  READY // callback OK: organizaciones disponibles para elegir
+  FAILED // callback con error (denegado, code inválido, sin organizaciones)
+  COMPLETED // organización persistida; payload borrado
 }
 
 // =========================================================================
@@ -106,6 +116,7 @@ model Brand {
 
   connectedAccounts ConnectedAccount[]
   metaOAuthSessions MetaOAuthSession[]
+  linkedInOAuthSessions LinkedInOAuthSession[]
   publications      Publication[]
 
   createdAt DateTime @default(now())
@@ -132,7 +143,9 @@ model ConnectedAccount {
   // Credenciales directas para n8n (System User Token o OAuth)
   accessToken  String?   @db.Text
   refreshToken String?   @db.Text
-  expiresAt    DateTime?
+  expiresAt    DateTime? // Vencimiento del access token
+  // Vencimiento del refresh token (solo si el proveedor lo entrega).
+  refreshTokenExpiresAt DateTime?
   scope        String?   @db.Text
 
   createdAt DateTime @default(now())
@@ -158,6 +171,32 @@ model MetaOAuthSession {
   encryptedPayload String?                @db.Text
   errorCode        String?
   errorMessage     String?                @db.Text
+
+  stateConsumedAt DateTime?
+  expiresAt       DateTime
+  completedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([brandId, userId])
+  @@index([expiresAt])
+}
+
+// Sesión temporal del OAuth de LinkedIn (authorization code).
+// `stateHash` = SHA-256 del state; el payload cifrado contiene el token de
+// miembro y las organizaciones administradas. Se borra al completar/fallar.
+model LinkedInOAuthSession {
+  id        String @id @default(cuid())
+  brandId   String
+  brand     Brand  @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  userId    String
+  stateHash String @unique
+
+  status           LinkedInOAuthSessionStatus @default(PENDING)
+  encryptedPayload String?                    @db.Text
+  errorCode        String?
+  errorMessage     String?                    @db.Text
 
   stateConsumedAt DateTime?
   expiresAt       DateTime
