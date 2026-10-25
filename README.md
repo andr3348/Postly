@@ -174,11 +174,19 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
       detalle con flujo DRAFT → … → PUBLICADO y métricas) + vista Analytics —
       contra los contratos reales (`GET /analytics/summary` + CORS con credenciales).
       Falta: Insights por IA (capa b de `docs/frontend.md` §5).
-- [ ] Obj. 5: n8n — dos workflows: `Post Content` (Facebook/Instagram
+- [ ] Obj. 5: n8n — **Facebook/Instagram completo; faltan LinkedIn/TikTok y
+      producción.** Dos workflows: `Post Content` (Facebook/Instagram
       Feed/Reel, cron de 1 min + `publish-now`, claim atómico, lease de 15 min
       que reencola o cierra despachos abandonados y reporte por target) y
       `Collect Metrics` (insights FB/IG cada 6 h → `TargetMetric` → Analytics),
-      ver `docs/n8n.md`. Pendientes: LinkedIn/TikTok y despliegue en el VPS.
+      ver `docs/n8n.md`.
+      TODO para cerrar n8n (detalle y criterios en `docs/n8n.md` §9):
+      - [ ] LinkedIn/TikTok: ramas de publicación y recolección de insights.
+      - [ ] Validación real con Meta (Page + Instagram profesional, Feed/Reel,
+            permisos, tokens y `appsecret_proof`).
+      - [ ] Despliegue en VPS (HTTPS, proxy, backups, retención de ejecuciones).
+      - [ ] Operación: workflow de error/alertas, monitoreo y rotación de
+            secretos.
 - [ ] Obj. 6: pruebas unitarias/integración/rendimiento.
 - [ ] Obj. 7: medición 45 min → 3–5 min y cálculo B/C.
 

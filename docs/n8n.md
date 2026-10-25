@@ -398,3 +398,65 @@ guarda `views` en `impressions` para que Analytics tenga una sola columna.
   `1200/42/7/3/11` e Instagram `2600/95/14/6/0` (impresiones, likes,
   comentarios, shares, clicks), y el historial y `GET /analytics/summary`
   reflejaron los snapshots.
+
+## 9. Pendientes para cerrar n8n
+
+n8n cumple hoy el alcance **Facebook/Instagram**. No genera contenido (eso es
+responsabilidad de Gemini/fal.ai y del backend): lo que falta es ampliar la
+publicación y las métricas a las redes restantes y llevar la automatización a
+producción con operación real. Mientras estos puntos sigan abiertos, el Obj. 5
+del README queda pendiente.
+
+### 9.1 LinkedIn y TikTok
+
+- [ ] Agregar ramas de publicación en `Post Content`, con los formatos y
+      límites que permita cada API (texto/imagen/video).
+- [ ] Extender la recolección de métricas: `Switch` del workflow, mapeo de
+      insights y filtros de `findDueTargets` (hoy solo FB/IG).
+- [ ] Habilitar el reintento manual para sus targets fallidos; hoy el backend
+      responde `UnsupportedRetryPlatformError`.
+- [ ] Documentar credenciales, permisos y requisitos de revisión de cada red.
+
+**Dependencia externa:** LinkedIn y TikTok exigen apps y permisos de
+publicación aprobados; sin eso no se puede validar el flujo completo.
+
+**Criterio de cierre:** publicar al menos un target de cada red, reportar
+éxito/fallo correctamente y ver su snapshot reflejado en Analytics.
+
+### 9.2 Validación con Meta real
+
+- [ ] Ejecutar el flujo con una Page y una cuenta de Instagram profesional
+      reales (no el mock), incluidos Feed/Reel e imagen/video.
+- [ ] Verificar permisos de publicación, PPA/2FA y cuentas `EXPIRED`.
+- [ ] Decidir si se exige `appsecret_proof`; si se activa en la app de Meta,
+      implementarlo en los nodos HTTP (hoy la recomendación es desactivarlo).
+- [ ] Probar tokens vencidos, rate limits, timeouts y el caso
+      `UNKNOWN_OUTCOME` antes de confiar en el reintento.
+
+**Criterio de cierre:** al menos una foto y un Reel publicados en Facebook e
+Instagram reales, con URL/ID correctos y métricas recolectadas.
+
+### 9.3 Despliegue en VPS
+
+- [ ] Publicar n8n con dominio y HTTPS detrás de un reverse proxy; no exponer
+      el puerto `5678` en claro.
+- [ ] Definir `N8N_ENCRYPTION_KEY` estable, backups del volumen y una prueba
+      de restauración.
+- [ ] Configurar retención de ejecuciones y política de actualización de la
+      imagen.
+- [ ] Actualizar `N8N_DISPATCH_WEBHOOK_URL` y las credenciales de producción;
+      activar ambos workflows y reiniciar n8n.
+
+**Criterio de cierre:** publicación programada, publicación inmediata y
+recolección de métricas funcionando en el VPS con las URLs públicas.
+
+### 9.4 Operación y robustez
+
+- [ ] Agregar un workflow de error de n8n que avise cuando falle una ejecución.
+- [ ] Monitorear ejecuciones fallidas, claims vacíos y antigüedad de la cola.
+- [ ] Documentar la rotación de `N8N_API_KEY` y `INTERNAL_WEBHOOK_SECRET`.
+- [ ] Mantener una prueba de regresión de los snapshots importados contra el
+      mock (hoy la verificación es manual).
+
+**Criterio de cierre:** una falla de n8n genera una alerta accionable y existe
+un runbook para diagnosticar y recuperar el servicio.
