@@ -27,6 +27,8 @@
 ```text
 Brand 1 ──N Publication 1 ──N PublicationTarget 1 ──N TargetMetric
 Brand 1 ──N ConnectedAccount
+Brand 1 ──N MetaOAuthSession
+Brand 1 ──N LinkedInOAuthSession
 User  1 ──N Publication (como creador)
 User  1 ──N Publication (como aprobador)
 ```
@@ -69,7 +71,16 @@ User  1 ──N Publication (como aprobador)
   indica re-autenticar antes de que n8n publique) y `accountName` visible
   (ej. "almaquintaoficial"). Tokens (`accessToken`, `refreshToken`) ahora
   opcionales en `Text`: permiten vincular la cuenta antes de completar OAuth.
-  Índice `[brandId, status]`.
+  `expiresAt` guarda el vencimiento del access token y `refreshTokenExpiresAt`
+  el del refresh token (LinkedIn, si la app lo entrega). `authType` distingue
+  `MANUAL`, `META_OAUTH` y `LINKEDIN_OAUTH`. Índice `[brandId, status]`.
+- `LinkedInOAuthSession` — sesión temporal del OAuth de LinkedIn:
+  `brandId`, `userId`, `stateHash` único (SHA-256), `status`
+  (`PENDING` | `READY` | `FAILED` | `COMPLETED`), `encryptedPayload`
+  (tokens + organizaciones cifrados con `ENCRYPTION_KEY`), `errorCode`,
+  `errorMessage`, `stateConsumedAt`, `expiresAt` (10 minutos) y
+  `completedAt`. Índices `[brandId, userId]` y `[expiresAt]`; se borra en
+  cascada con la marca y el payload se limpia al completar o fallar.
 - `PublicationTarget` — publicación omnicanal: una fila por plataforma
   (`FACEBOOK` | `INSTAGRAM` | `LINKEDIN` | `TIKTOK`), con estado propio
   (`PENDING` | `SUCCESS` | `FAILED`), `format` (`PublicationFormat`: `FEED` |
@@ -99,7 +110,8 @@ lo que aprobó); índices `[userId, status]` (bandeja por estado),
 contexto IA por marca ✓, trazabilidad de
 prompts/modelos/tokens ✓, flujo de estados para n8n (con aprobación
 `PENDING_APPROVAL` y `dispatchedAt`) ✓, tokens OAuth por marca y plataforma
-con ciclo de vida ✓,
+con ciclo de vida ✓ (Meta y LinkedIn; LinkedIn además con refresh token y
+sesión temporal de organización),
 publicación por canal con reintentos (`status` + `errorMessage`) ✓, formato
 Feed/Reel por destino ✓, auditoría de aprobación ✓, métricas para Analytics ✓.
 
@@ -124,6 +136,10 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
   opcional, SQL manual de 1 línea; las filas existentes quedan en NULL).
 + `prisma/migrations/20261024150836_publication_gallery_index/` (índice
   `[brandId, createdAt]` para la biblioteca de medios; SQL manual de 1 línea).
++ `prisma/migrations/20261025020528_linkedin_oauth_accounts/`
+  (`AccountAuthType.LINKEDIN_OAUTH`, `ConnectedAccount.refreshTokenExpiresAt`
+  y la tabla `LinkedInOAuthSession` con su enum de estado; generada con
+  `migrate dev`).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: único bootstrap
 del rol ADMIN, pues `register` siempre crea MARKETING) + 1 marca + 1 usuario
 marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED

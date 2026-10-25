@@ -292,11 +292,20 @@ GET  /brands/:brandId/accounts/meta/oauth/sessions/:sessionId       → estado d
 POST /brands/:brandId/accounts/meta/oauth/sessions/:sessionId/complete → persiste la página elegida y completa la sesión (201)
 ```
 
+Endpoints del OAuth de LinkedIn (solo páginas de empresa):
+
+```text
+GET  /brands/:brandId/accounts/linkedin/oauth/start                     → URL del diálogo de LinkedIn (200 { authorizationUrl })
+GET  /connected-accounts/linkedin/oauth/callback                        → callback público; siempre 302 al dashboard
+GET  /brands/:brandId/accounts/linkedin/oauth/sessions/:sessionId       → estado de la sesión y organizaciones (sin tokens)
+POST /brands/:brandId/accounts/linkedin/oauth/sessions/:sessionId/complete → persiste la organización elegida (201; body { organizationId })
+```
+
 Semántica: el dominio usa uniones locales (`AccountPlatform`, `AccountStatus`,
 `AccountAuthType`; el adaptador mapea en el borde, sin importar enums de
 `@postly/database`). Cada cuenta guarda `authType` (`MANUAL` default |
-`META_OAUTH`) y `metaPageId`: en FACEBOOK coincide con `externalAccountId`; en
-INSTAGRAM apunta a la Page que presta el token.
+`META_OAUTH` | `LINKEDIN_OAUTH`) y `metaPageId`: en FACEBOOK coincide con
+`externalAccountId`; en INSTAGRAM apunta a la Page que presta el token.
 Upsert con token ya vencido nace `EXPIRED` (la UI debe pedir re-autenticar).
 Desvincular pone `DISCONNECTED` y **borra los tokens**: no se retienen secretos
 de una cuenta suelta; repetir sobre una ya desvinculada es 404. Al desvincular
@@ -338,12 +347,62 @@ Facebook también se desvincula Instagram (regla de dependencia confirmada).
   obligatorias el API arranca y los endpoints responden 503
   `META_OAUTH_NOT_CONFIGURED` (no se tumba el resto del API).
 
+**OAuth de LinkedIn (authorization code)**:
+
+- Flujo: `start` genera un `state` aleatorio (32 bytes) y guarda solo su
+  SHA-256 en `LinkedInOAuthSession` (TTL 10 minutos); el navegador sale a
+  `linkedin.com`. El callback (público, sin JWT) valida y consume el state una
+  sola vez, intercambia el `code` por un token de miembro y lista las
+  organizaciones donde el usuario es `ADMINISTRATOR` (ACL + nombres). El
+  payload con tokens y organizaciones se guarda **cifrado** (misma
+  `ENCRYPTION_KEY`) y se borra al completar o fallar. El dashboard consulta la
+  sesión (`READY`) y muestra **siempre** el selector de página; `complete`
+  revalida la administración de la organización y persiste `LINKEDIN` como
+  `LINKEDIN_OAUTH`.
+- Scopes por defecto: `w_organization_social` (publicar como la página) y
+  `rw_organization_admin` (listar/verificar páginas). La app debe tener
+  aprobado **Community Management API**; si los scopes no están habilitados,
+  LinkedIn rechaza el diálogo antes de volver al callback con
+  `unauthorized_scope_error` (la UI muestra la guía para solicitar el producto).
+- Diagnóstico: el callback registra el `error`/`error_description` de LinkedIn
+  en el log del API (sin tokens) y guarda el código en la sesión; el dashboard
+  muestra el `errorMessage` correspondiente en lugar de asumir cancelación.
+- `LinkedIn-Version` por defecto `202610` (configurable) y
+  `X-Restli-Protocol-Version: 2.0.0` en las llamadas a `api.linkedin.com/rest`.
+- Tokens: el access token dura ~60 días; el refresh token (si la app está
+  aprobada para programmatic refresh) ~365 días. Se guardan cifrados en
+  `ConnectedAccount` (`accessToken`, `refreshToken`, `expiresAt`,
+  `refreshTokenExpiresAt`, `scope`). `refreshTokenExpiresAt` se muestra como
+  fecha; el token nunca sale por HTTP.
+- **Refresh híbrido**: si hay refresh token, `RefreshLinkedInTokenUseCase`
+  renueva el access token de forma perezosa (≤7 días para vencer) antes de
+  listar cuentas o entregar credenciales al dispatch. Si no hay refresh token,
+  al vencer el access se marca `EXPIRED` y la UI pide reconectar cada ~60
+  días. Si el refresh token venció o fue revocado, también se marca `EXPIRED`.
+  No hay cron ni dependencia nueva.
+- Errores del flujo: `LinkedInOAuthError` lleva `code` y `httpStatus` propios;
+  el filtro global los serializa con `{ statusCode, code, message }`. Códigos:
+  `LINKEDIN_OAUTH_NOT_CONFIGURED` (503), `LINKEDIN_OAUTH_INVALID_STATE`,
+  `LINKEDIN_OAUTH_EXPIRED`, `LINKEDIN_OAUTH_EXCHANGE_FAILED`,
+  `LINKEDIN_OAUTH_DENIED`, `LINKEDIN_NO_ORGANIZATIONS`,
+  `LINKEDIN_ORGANIZATION_NOT_FOUND`, `LINKEDIN_TOKEN_EXPIRED`,
+  `LINKEDIN_REFRESH_FAILED` (400); `LINKEDIN_ORGANIZATION_NOT_ADMIN` y
+  `LINKEDIN_SCOPE_MISSING` (403); `LINKEDIN_API_VERSION_UNSUPPORTED` (503) y
+  `LINKEDIN_API_ERROR` (502/503).
+- Variables: `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`,
+  `LINKEDIN_OAUTH_REDIRECT_URI` (HTTPS y exacto al registrado en LinkedIn),
+  `WEB_APP_URL` (destino del redirect final), `LINKEDIN_API_VERSION`
+  (default `202610`) y `LINKEDIN_OAUTH_SCOPES` (default
+  `w_organization_social,rw_organization_admin`). Si faltan las obligatorias,
+  el API arranca y los endpoints responden 503
+  `LINKEDIN_OAUTH_NOT_CONFIGURED`.
+
 Capas (`src/modules/connected-accounts/`):
 
-- `domain/` — entidad `ConnectedAccount` (segura) y `ConnectedAccountWithCredentials` (con tokens); tipos del OAuth de Meta (`MetaOAuthSession`, `MetaPageAsset`). Puertos `CONNECTED_ACCOUNTS_REPOSITORY`, `ACCOUNT_VERIFIER`, `META_OAUTH_CLIENT` y `META_OAUTH_SESSIONS_REPOSITORY` (símbolos, sin importar `@postly/database`).
-- `application/` — casos de uso puramente funcionales: `UpsertAccountUseCase`, `GetAccountsUseCase`, `DisconnectAccountUseCase`, `VerifyAccountUseCase` (verifica marca + delega al verificador, sin persistir), `GetCredentialsUseCase` (expuesto internamente a otros módulos) y el flujo Meta: `StartMetaOAuthUseCase`, `HandleMetaOAuthCallbackUseCase`, `GetMetaOAuthSessionUseCase`, `CompleteMetaOAuthUseCase` y `ConnectInstagramFromFacebookUseCase`.
-- `infrastructure/` — `PrismaConnectedAccountsRepository` que interactúa con Prisma (incluye la transacción de alta de Page + sincronía de IG y la cascada de desconexión). `PrismaMetaOAuthSessionsRepository` cifra/descifra el payload de páginas. `HttpAccountVerifier` (fetch nativo, timeout 8s, sin dependencias nuevas) valida contra las APIs oficiales en solo-lectura. `MetaGraphOAuthClient` encapsula el diálogo, el intercambio de `code` y `debug_token`; `meta-oauth.options.ts` resuelve la configuración (o `null` → 503).
-- `presentation/` — controladores REST delgados (`ConnectedAccountsController`, `MetaOAuthController`, `MetaOAuthCallbackController`), delegando peticiones post-validación (Zod) a los casos de uso. El callback es `@Public()` y responde 302.
+- `domain/` — entidad `ConnectedAccount` (segura, con `expiresAt`, `refreshTokenExpiresAt` y `hasRefreshToken`) y `ConnectedAccountWithCredentials` (con tokens); tipos del OAuth de Meta (`MetaOAuthSession`, `MetaPageAsset`) y de LinkedIn (`LinkedInOAuthSession`, `LinkedInOrganizationAsset`, `LinkedInTokenSet`). Puertos `CONNECTED_ACCOUNTS_REPOSITORY`, `ACCOUNT_VERIFIER`, `META_OAUTH_CLIENT`, `META_OAUTH_SESSIONS_REPOSITORY`, `LINKEDIN_OAUTH_CLIENT` y `LINKEDIN_OAUTH_SESSIONS_REPOSITORY` (símbolos, sin importar `@postly/database`).
+- `application/` — casos de uso puramente funcionales: `UpsertAccountUseCase`, `GetAccountsUseCase`, `DisconnectAccountUseCase`, `VerifyAccountUseCase` (verifica marca + delega al verificador, sin persistir), `GetCredentialsUseCase` (expuesto internamente a otros módulos y con refresh perezoso de LinkedIn), el flujo Meta (`StartMetaOAuthUseCase`, `HandleMetaOAuthCallbackUseCase`, `GetMetaOAuthSessionUseCase`, `CompleteMetaOAuthUseCase`, `ConnectInstagramFromFacebookUseCase`) y el flujo LinkedIn (`StartLinkedInOAuthUseCase`, `HandleLinkedInOAuthCallbackUseCase`, `GetLinkedInOAuthSessionUseCase`, `CompleteLinkedInOAuthUseCase`, `RefreshLinkedInTokenUseCase`).
+- `infrastructure/` — `PrismaConnectedAccountsRepository` que interactúa con Prisma (incluye la transacción de alta de Page + sincronía de IG, la cascada de desconexión y `updateTokens`). `PrismaMetaOAuthSessionsRepository` y `PrismaLinkedInOAuthSessionsRepository` cifran/descifran los payloads temporales. `HttpAccountVerifier` (fetch nativo, timeout 8s, sin dependencias nuevas) valida contra las APIs oficiales en solo-lectura. `MetaGraphOAuthClient` encapsula el diálogo de Meta; `HttpLinkedInOAuthClient` encapsula el diálogo, tokens, ACL de organizaciones y refresh de LinkedIn; los `*.options.ts` resuelven la configuración (o `null` → 503).
+- `presentation/` — controladores REST delgados (`ConnectedAccountsController`, `MetaOAuthController`, `MetaOAuthCallbackController`, `LinkedInOAuthController`, `LinkedInOAuthCallbackController`), delegando peticiones post-validación (Zod) a los casos de uso. Los callbacks son `@Public()` y responden 302.
 
 **Manejo Interno de Credenciales**:
 El caso de uso `GetCredentialsUseCase` está exportado desde `ConnectedAccountsModule` para ser utilizado por `DispatchModule` en el claim de n8n. Si alguna red no está conectada, el caso de uso lanza un `MissingConnectedAccountError`, que el filtro global traduce a 400 Bad Request. Los tokens no son expuestos en las consultas HTTP públicas.
@@ -363,11 +422,12 @@ Solo-lectura, sin publicar nada; el rechazo del proveedor es
   Page ID para Facebook (`?fields=id,name`), IG Professional ID vinculado a
   esa Page para Instagram (`?fields=id,username`), ambos en `graph.facebook.com/v25.0`.
 - **LinkedIn:** `GET api.linkedin.com/v2/userinfo` (Bearer); valida que el
-  token sea válido. El chequeo de pertenencia a la organización queda
-  pendiente (requiere `r_organization_social`).
+  token sea válido. El chequeo de pertenencia a la organización en el alta
+  manual queda pendiente; el flujo OAuth sí revalida la administración con
+  `organizationAcls` al completar la página.
 - **TikTok:** `GET open.tiktokapis.com/v2/user/info/` (Bearer).
 
-**Tests**: 37 unitarios (`test/unit/modules/connected-accounts/`: 12 previos + 25 del OAuth de Meta) y dos flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir) y `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso (start → callback 302 → sesión sin tokens → completar página → conectar IG desde Facebook → cascada de desconexión → 409 sin Facebook → 400 sin IG vinculado; verifica cifrado en reposo y no reuso del state).
+**Tests**: 58 unitarios (`test/unit/modules/connected-accounts/`: 37 previos + 21 del OAuth de LinkedIn) y tres flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir), `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso y `test/linkedin-oauth.e2e-spec.ts` con cliente de LinkedIn falso (start → callback 302 → sesión sin tokens → completar organización → cuenta `LINKEDIN_OAUTH` cifrada → refresh automático → expiración sin refresh token → desconexión; verifica cifrado en reposo y no reuso del state).
 
 ## 7. Módulo dispatch (superficie n8n)
 

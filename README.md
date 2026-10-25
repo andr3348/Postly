@@ -106,7 +106,7 @@ por rol (endurecimiento pendiente).
 | Backend         | NestJS 12, `@nestjs/jwt` + `argon2` + `zod`, `vitest`, `oxlint`       |
 | Datos           | Prisma **7.10.0** (NO v8 RC), PostgreSQL **17-alpine**                |
 | Frontend        | Next.js 16.3.5, React 19, Tailwind 4 (Shadcn + Recharts instalados)  |
-| Orquestación/IA | n8n (workflow FB/IG activo) + Gemini texto (IDEAS/COPY/IMPROVE) + fase 2: modo agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados |
+| Orquestación/IA | n8n (workflow FB/IG activo) + Gemini texto (IDEAS/COPY/IMPROVE) + fase 2: modo agente (fal.ai + Cloudflare R2) — publicación LinkedIn/TikTok pendiente; conexión LinkedIn por OAuth lista |
 
 ## 5. Estructura
 
@@ -169,7 +169,8 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 - [ ] Obj. 5: n8n — workflow `Post Content` activo para Facebook/Instagram
       (Feed/Reel, cron de 5 min + `publish-now`), con claim atómico, lease de
       15 min que reencola o cierra despachos abandonados y reporte por target
-      (ver `docs/n8n.md`). Pendientes: LinkedIn/TikTok y despliegue en el VPS.
+      (ver `docs/n8n.md`). Pendientes: publicación en LinkedIn/TikTok
+      (la conexión de LinkedIn por OAuth ya está lista) y despliegue en el VPS.
 - [ ] Obj. 6: pruebas unitarias/integración/rendimiento.
 - [ ] Obj. 7: medición 45 min → 3–5 min y cálculo B/C.
 
