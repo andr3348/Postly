@@ -4,84 +4,121 @@
 > (`modules/<modulo>/{domain,application,infrastructure,presentation}`),
 > estrenado en `modules/auth` y a replicar en el resto.
 
-## 1. Módulo auth (JWT stateless + argon2id)
+## 1. Módulo auth (JWT + multisesión + argon2id)
 
-Sin revocación ni sesiones en esta fase: access corto + refresh largo, ambos
-stateless (firma + expiración). **No existe tabla de refresh tokens por diseño.**
+Login tradicional email/password (OAuth fuera de alcance por ahora). El
+**access token es un JWT corto** (15 min) que viaja en cookie `HttpOnly`; el
+**refresh token es opaco** (48 bytes aleatorios, no JWT), se guarda **solo
+hasheado (SHA-256)** y se rota en cada refresh. Cada login crea una
+`AuthSession` (una por dispositivo/navegador), lo que habilita multisesión y
+revocación inmediata.
 
 ```text
-POST /auth/register   → Set-Cookie: accessToken, refreshToken + { user }   (201; 409 si el email existe)
-POST /auth/login      → Set-Cookie: accessToken, refreshToken + { user }   (200; 401 credencial inválida)
-POST /auth/refresh    → lee Cookie: refreshToken; rota el par + { user }   (200; 401 refresh inválido/ausente)
-GET  /auth/me         → AccessPayload                                      (protegida; sonda del guard)
+POST   /auth/register              → Set-Cookie access+refresh + { user }        (201; 409 si el email existe)
+POST   /auth/login                 → Set-Cookie access+refresh + { user }        (200; 401 credencial inválida; body: rememberMe?)
+POST   /auth/refresh               → lee Cookie refresh; rota el par + { user }  (200; 401 refresh inválido/reusado/ausente)
+POST   /auth/logout                → revoca la sesión y borra cookies            (204; público e idempotente)
+GET    /auth/me                    → SafeUser                                    (protegida; sonda del guard)
+GET    /auth/sessions              → AuthSessionView[]                           (protegida; marca la actual)
+DELETE /auth/sessions/:sessionId   → revoca una sesión propia                    (204; si es la actual, borra cookies)
+POST   /auth/sessions/revoke-others→ cierra todas menos la actual                (204)
 ```
 
 Capas (`src/modules/auth/`):
 
-- `domain/` — entidad `User` pura (interfaces + `toSafeUser`; sin clases por
-  decisión documentada abajo), errores propios, puertos con `Symbol()`
-  (`USERS_REPOSITORY`, `PASSWORD_HASHER`, `TOKEN_ISSUER`).
-- `application/` — casos de uso `Register` / `Login` / `Refresh`. Puros:
-  dependen solo de puertos. Mensaje único ante email inexistente o password
-  incorrecto.
-- `infrastructure/` — `PrismaUsersRepository` (vía `PrismaService.client`,
-  mapea el rol en el borde), `Argon2PasswordHasher`, `JwtTokenIssuer`
-  (secretos separados + campo `type` anti-confusión), `JwtAuthGuard` global
-  (sin passport, a propósito) con opt-out `@Public()`.
+- `domain/` — entidades puras `User` y `AuthSession` (interfaces +
+  `toSafeUser`; sin clases por decisión documentada abajo), errores propios y
+  puertos con `Symbol()`: `USERS_REPOSITORY`, `PASSWORD_HASHER`,
+  `TOKEN_ISSUER` (access JWT), `REFRESH_TOKEN_SERVICE` (emisión/hash del
+  refresh opaco), `AUTH_SESSIONS_REPOSITORY` y `SESSION_ISSUER`.
+- `application/` — casos de uso puros que dependen solo de puertos:
+  `Register` / `Login` / `Refresh` / `Logout` / `GetMe` /
+  `ListAuthSessions` / `RevokeAuthSession` / `RevokeOtherSessions`, más
+  `AuthSessionIssuer` (crea la sesión y emite el par en login/registro).
+  Mensaje único ante email inexistente o password incorrecto.
+- `infrastructure/` — `PrismaUsersRepository` y
+  `PrismaAuthSessionsRepository` (rotación transaccional, detección de reuso,
+  revocación), `Argon2PasswordHasher`, `JwtTokenIssuer` (firma/verifica el
+  access con `sub`, `email`, `role`, `sid`), `CryptoRefreshTokenService`
+  (random + SHA-256), `JwtAuthGuard` global (sin passport, a propósito) con
+  opt-out `@Public()`.
 - `presentation/` — controller delgado (sin try-catch), schemas Zod
-  (`register` / `login` / `refresh`), `@CurrentUser()`.
+  (`register` / `login` / `refresh`), `@CurrentUser()` y fijado/borrado de
+  cookies.
 
 Traducción dominio→HTTP centralizada en `src/shared/filters.ts`
 (`DomainExceptionFilter`, global vía `APP_FILTER`). Compartidos transversales
 en `src/shared/`: `errors.ts`, `decorators.ts`, `filters.ts`, `env-file-path.ts`.
 Regla de dirección: **`src/shared/` nunca importa de `src/modules/`.**
 
-## 2. Flujo de rotación JWT (stateless, por cookies HttpOnly)
+## 2. Flujo de autenticación (explicación simple)
 
-Decisión de seguridad: los tokens **jamás van en el JSON** (un token en el
-cuerpo queda expuesto a XSS vía JS). Viajan en cookies `HttpOnly` (`Secure`
-solo en producción, `SameSite=Lax`, `Path=/`, `Max-Age` = expiración del JWT),
-fijadas por el controller y leídas por el guard / endpoint de refresh.
-Nombres centralizados en `infrastructure/auth-cookies.ts`.
+**Idea general:** el access JWT es un pase corto que dice “este usuario hizo
+login en esta sesión”. El refresh es una llave larga y opaca que solo sirve
+para pedir un pase nuevo. El servidor guarda la sesión y el hash de la llave,
+así que puede cortar el acceso cuando quiera.
 
 ```text
-1. Registro/login ──→ Set-Cookie: accessToken (15 min) + refreshToken (7 días)
-                      + cuerpo { user } (sin tokens, sin passwordHash)
-2. Navegación ──→ el navegador adjunta Cookie: accessToken solo;
-                  el guard lo verifica y expone request.user
-3. Expira el access ──→ POST /auth/refresh (sin cuerpo: la cookie
-                       refreshToken viaja sola) ──→ verifica firma +
-                       expiración + campo type=refresh ──→ Set-Cookie con
-                       par NUEVO (rotación) + { user }
-4. Refresh inválido/ausente ──→ 401 (mismo error, sin revelar causa)
+1. LOGIN
+   email + password ──→ verifica argon2id
+                     ──→ crea AuthSession (dispositivo, IP, userAgent, expira)
+                     ──→ genera refresh aleatorio y guarda SOLO su SHA-256
+                     ──→ firma access JWT { sub, email, role, sid } (15 min)
+                     ──→ Set-Cookie HttpOnly: accessToken + refreshToken
+                     ──→ responde { user } (los tokens nunca van en el JSON)
+
+2. CADA PETICIÓN
+   navegador ── Cookie accessToken ──→ guard
+                                      ├─ verifica firma y expiración
+                                      ├─ lee `sid`
+                                      └─ comprueba en BD que la sesión siga activa
+   Sesión revocada/vencida ──→ 401 (aunque el JWT aún tenga firma válida)
+
+3. EL ACCESS EXPIRA (15 min)
+   frontend recibe 401 ──→ POST /auth/refresh (cookie refresh viaja sola)
+   servidor:
+     ├─ hashea el refresh recibido y lo busca
+     ├─ valida que no esté usado/vencido y que la sesión siga activa
+     ├─ marca el actual como usado y crea el siguiente (rotación)
+     ├─ actualiza lastUsedAt/expiresAt de la sesión
+     └─ firma un access nuevo ──→ Set-Cookie con el par nuevo
+   El frontend reintenta UNA vez la petición original (single-flight: varias
+   peticiones concurrentes comparten el mismo refresh).
+
+4. REUSO DE REFRESH (posible robo)
+   Llega un refresh ya consumido:
+     ├─ dentro de 15 s → se rechaza sin revocar (pestañas concurrentes)
+     └─ después de 15 s → se asume robo: se revoca la sesión completa
+   Como el guard valida `sid` en cada petición, la revocación es inmediata.
+
+5. LOGOUT
+   POST /auth/logout ──→ hashea el refresh y revoca su sesión en BD
+                     ──→ borra ambas cookies
+   Es público para que funcione aunque el access ya haya expirado.
+
+6. MULTISESIÓN
+   Cada login/dispositivo = una AuthSession independiente.
+   GET /auth/sessions lista las activas (marca la actual con el `sid`).
+   DELETE /auth/sessions/:id revoca una propia.
+   POST /auth/sessions/revoke-others cierra todas menos la actual.
 ```
 
-Límites asumidos de esta fase (sin revocación ni sesiones): no hay logout con
-invalidación en servidor (las cookies mueren por expiración) ni detección de
-reuso. Si la tesis los exige después, el punto de extensión es una tabla de
-sesiones (hash del refresh + `revokedAt`) — hoy explícitamente fuera de alcance.
-Nota CSRF: al autenticar por cookie, los POST quedan expuestos a CSRF
+**Cookies.** Los tokens jamás van en el JSON (un token en el cuerpo queda
+expuesto a XSS vía JS). Viajan en cookies `HttpOnly`, `SameSite=Lax`,
+`Path=/` y `Secure` solo en producción. Con “Mantener sesión activa”
+(`rememberMe: true`) ambas cookies son persistentes (`Max-Age`: access 15 min,
+refresh 7 días por default); sin él son cookies de sesión y mueren al cerrar
+el navegador. El registro crea una sesión no persistente. Nombres y opciones
+centralizados en `infrastructure/auth-cookies.ts`.
+
+**Limpieza.** Las sesiones vencidas del usuario se eliminan de forma
+oportunista en login/registro (`deleteExpiredForUser`); no hay cron en esta
+fase. La ventana de gracia de refresh concurrentes es de 15 s.
+
+**CSRF.** Al autenticar por cookie, los POST quedan expuestos a CSRF
 cross-site; `SameSite=Lax` lo mitiga y los tokens CSRF quedan pendientes si el
-jurado los exige. Frontend (`docs/frontend.md`): `fetch` con
-`credentials: 'include'`.
-
-### Plan futuro — patrón B (access en memoria + refresh opaco con tabla)
-
-Si la tesis exige logout con invalidación, multi-sesión o detección de robo,
-la evolución es el patrón estándar para SPAs (no un híbrido tibio):
-
-1. Modelo `RefreshToken` en Prisma: `userId`, `tokenHash` (SHA-256 del valor;
-   jamás el token en claro), `expiresAt`, `revokedAt?`, `replacedByTokenId?`,
-   `userAgent?`, `ip?`.
-2. Refresh **opaco** (aleatorio, no JWT): con tabla de por medio, la firma
-   stateless no aporta nada; la revocación es un lookup.
-3. Rotación con detección de reuso: cada refresh consume el viejo y emite uno
-   nuevo; reusar un token consumido = robo → revocar la familia entera.
-4. Frontend: access en memoria + Bearer manual, interceptor 401 → refresh
-   silencioso → reintento; refresh silencioso al boot.
-5. Alcance explícito hoy: **fuera** (sin revocación ni sesiones). Este plan solo
-   se activa por decisión de alcance, con su migración y tests correspondientes.
-
+jurado los exige. Frontend (`docs/frontend.md`): axios con
+`withCredentials: true`.
 **Decisión argon2id sobre bcrypt (punto defendible en tesis):** bcrypt es lento
 a propósito pero no es memory-hard (expuesto a GPU/ASIC) y trunca a 72 bytes;
 argon2id es la primera recomendación OWASP para hashing de contraseñas
@@ -98,14 +135,15 @@ ceremonia. Revisitar cuando una entidad necesite métodos
 
 ## 3. Contratos del api
 
-1. **Secretos JWT son propiedad del api** (`JWT_ACCESS_SECRET`,
-   `JWT_REFRESH_SECRET`, opcionales `JWT_ACCESS_EXPIRES_IN_SECONDS=900` y
-   `JWT_REFRESH_EXPIRES_IN_SECONDS=604800`). Viven en `apps/api/.env`, que
-   carga el `ConfigModule` propio de Nest (`isGlobal`, ruta anclada al package
-   root en `src/shared/env-file-path.ts` — independiente del CWD en dev,
-   `dist/` y tests; sin `dotenv` como dependencia directa). `DATABASE_URL`
-   sigue siendo exclusiva de `packages/database`. Variables reales siempre
-   ganan. Validación de forma con Zod en la factoría de opciones.
+1. **Secretos JWT son propiedad del api** (`JWT_ACCESS_SECRET`, opcionales
+   `JWT_ACCESS_EXPIRES_IN_SECONDS=900` y `JWT_REFRESH_EXPIRES_IN_SECONDS=604800`;
+   este último es el TTL del refresh opaco y de la sesión, no de un JWT).
+   Viven en `apps/api/.env`, que carga el `ConfigModule` propio de Nest
+   (`isGlobal`, ruta anclada al package root en `src/shared/env-file-path.ts` —
+   independiente del CWD en dev, `dist/` y tests; sin `dotenv` como dependencia
+   directa). `DATABASE_URL` sigue siendo exclusiva de `packages/database`.
+   Variables reales siempre ganan. Validación de forma con Zod en la factoría
+   de opciones. `JWT_REFRESH_SECRET` ya no existe: el refresh no se firma.
 2. **Validación Zod-first (NestJS v12):** schemas en `@Body({ schema })` +
    `StandardSchemaValidationPipe` como `APP_PIPE` en `AppModule` (aplica igual
    en prod que en tests, que no pasan por `main.ts`).
@@ -324,19 +362,108 @@ Facebook también se desvincula Instagram (regla de dependencia confirmada).
   misma Page sincroniza el token de Facebook **e** Instagram.
 - Si Graph rechaza el token compartido (código 190/102), ambas cuentas quedan
   `EXPIRED` conservando tokens, para que la UI pida reconectar Facebook.
-- Errores del flujo: `MetaOAuthError` lleva `code` y `httpStatus` propios
-  (`META_OAUTH_NOT_CONFIGURED` 503, `META_OAUTH_INVALID_STATE`,
-  `META_OAUTH_EXPIRED`, `META_OAUTH_EXCHANGE_FAILED`, `META_OAUTH_DENIED`,
-  `META_NO_PAGES`, `META_PAGE_NOT_FOUND`, `META_GRAPH_ERROR` 400;
-  `META_FACEBOOK_NOT_CONNECTED` y `META_PAGE_MISMATCH` 409). El filtro global
-  los serializa con `{ statusCode, code, message }`.
-- Variables: `META_APP_ID`, `META_APP_SECRET`, `META_OAUTH_REDIRECT_URI`
-  (debe coincidir exacto con el panel de Meta), `META_OAUTH_CONFIG_ID`
-  (configuración de Facebook Login for Business; opcional),
-  `WEB_APP_URL` (destino del redirect final) y, opcionales,
-  `META_GRAPH_VERSION` (default `v25.0`) y `META_OAUTH_SCOPES`. Si faltan las
-  obligatorias el API arranca y los endpoints responden 503
-  `META_OAUTH_NOT_CONFIGURED` (no se tumba el resto del API).
+- Errores del flujo: `MetaOAuthError` lleva `code` y `httpStatus` propios; el
+  filtro global los serializa con `{ statusCode, code, message }`. La tabla de
+  **Errores del flujo y qué hacer** lista todos los códigos y su acción.
+- Configuración: ver **Conexión con una cuenta real** más abajo. Si faltan
+  `META_APP_ID`, `META_APP_SECRET`, `META_OAUTH_REDIRECT_URI` o `WEB_APP_URL`,
+  el API arranca y los endpoints responden 503 `META_OAUTH_NOT_CONFIGURED`
+  (no se tumba el resto del API).
+
+**Conexión con una cuenta real (checklist operativo)**
+
+La implementación está completa; para una cuenta que no sea de prueba hace
+falta preparar la app de Meta. Antes de conectar:
+
+1. Crear una app **Business** en `developers.facebook.com` y agregar
+   **Facebook Login for Business** e **Instagram** (Instagram API with
+   Facebook Login). El flujo usa Pages y Page tokens; una configuración de
+   *System user* no aplica.
+2. Copiar **App ID** y **App Secret** (*App settings → Basic*) a
+   `META_APP_ID`/`META_APP_SECRET`. El secret solo lo usa el backend (cambio
+   de `code` y `debug_token`); nunca debe llegar al navegador.
+3. Registrar el redirect **exacto** en *Facebook Login for Business →
+   Settings → Valid OAuth Redirect URIs* y en `META_OAUTH_REDIRECT_URI`. El
+   callback es `https://<api>/api/connected-accounts/meta/oauth/callback`.
+   En Live Meta exige **HTTPS**; `localhost` solo funciona en Development.
+4. Poner la app en **Live** para cuentas sin rol Admin/Developer/Tester. Para
+   usuarios externos se necesita **Business Verification** y **Advanced
+   Access** (App Review) de los permisos de Pages e Instagram. En
+   Development solo autorizan las cuentas con rol en la app.
+5. Completar *App Domains*, sitio web, política de privacidad y eliminación de
+   datos; Meta bloquea el modo Live si faltan.
+6. (Recomendado) Crear una configuración de Facebook Login for Business de
+   tipo **User access token** (no System user) con las Pages/IG y los permisos
+   del punto 4, y guardar su ID en `META_OAUTH_CONFIG_ID`. Con `config_id` el
+   diálogo envía `response_type=code` + `override_default_response_type=true`
+   y **no** envía `scope`. Sin `config_id` se usa `META_OAUTH_SCOPES`.
+7. Verificar Page e Instagram: el usuario necesita tareas
+   `MANAGE`/`CREATE_CONTENT` (o `PROFILE_PLUS_*`) en la Page, y la cuenta IG
+   debe ser profesional y estar vinculada a esa Page. Si el rol viene de
+   Business Manager, Meta exige además `ads_read` o `ads_management` para
+   publicar en Instagram. PPA (*Page Publishing Authorization*) y 2FA pueden
+   bloquear la publicación aunque el token sea válido.
+
+| Variable | Obligatoria | Detalle |
+| --- | --- | --- |
+| `META_APP_ID` | Sí | App Business de Meta. |
+| `META_APP_SECRET` | Sí | Solo backend; no se registra ni se envía al frontend. |
+| `META_OAUTH_REDIRECT_URI` | Sí | Igual al panel de Meta, carácter por carácter; HTTPS en Live. |
+| `WEB_APP_URL` | Sí | URL absoluta del dashboard; destino del 302 del callback. |
+| `META_OAUTH_CONFIG_ID` | No | Configuración *User access token*; si existe, define permisos/activos y se ignora `META_OAUTH_SCOPES`. |
+| `META_OAUTH_SCOPES` | No | Default: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`. |
+| `META_GRAPH_VERSION` | No | Default `v25.0`. `v26.0` es la última (jul. 2026); `v25.0` sigue soportada hasta 2028-07-29. |
+
+**Estados y tiempos de la sesión**
+
+`PENDING` (creada por `start`) → `READY` (el callback obtuvo páginas) o
+`FAILED` (cancelación o error de Graph); `COMPLETED` al guardar la Page. El TTL
+es de **10 minutos desde `start`** y no se extiende. `start` invalida las
+sesiones activas anteriores del mismo usuario/marca. El callback es público y
+siempre responde 302: con `meta_session`/`meta_brand` para que la UI consulte
+el estado, o `meta_error=invalid_state|expired` si el state no existe. El state
+se consume **antes** del intercambio; un fallo de red posterior obliga a
+iniciar el flujo de nuevo. `complete` revalida marca/usuario/TTL, exige
+`READY`, busca la Page en el payload, verifica el token con `debug_token` y
+persiste Facebook (sincronizando Instagram solo si es la misma cuenta ya
+conectada).
+
+**Errores del flujo y qué hacer**
+
+| Código | HTTP | Causa típica | Acción |
+| --- | --- | --- | --- |
+| `META_OAUTH_NOT_CONFIGURED` | 503 | Faltan envs obligatorias | Completar `.env` y reiniciar el API. |
+| `META_OAUTH_INVALID_STATE` | 400 | La sesión no está `READY` o el state no es válido | Reiniciar la conexión desde Facebook. |
+| `META_OAUTH_SESSION_NOT_FOUND` | 404 | Sesión de otra marca/usuario o eliminada | Iniciar el flujo con el usuario correcto. |
+| `META_OAUTH_EXPIRED` | 400 | Pasaron más de 10 minutos o el callback llegó tarde | Volver a conectar. |
+| `META_OAUTH_EXCHANGE_FAILED` | 400 | `code` vencido, redirect URI distinto o app mal configurada | Revisar redirect URI y modo de la app; reintentar. |
+| `META_OAUTH_DENIED` | 400 | El usuario canceló el diálogo | Reintentar y aceptar todos los permisos. |
+| `META_NO_PAGES` | 400 | La cuenta no administra ninguna Page | Crear/pedir acceso a una Page o revisar tareas. |
+| `META_PAGE_NOT_FOUND` | 400 | La Page ya no está en el payload | Reiniciar la conexión. |
+| `META_TOKEN_EXPIRED` | 400 | `debug_token` inválido o Graph 190/102 | Reconectar Facebook. |
+| `META_FACEBOOK_NOT_CONNECTED` | 409 | Se intentó conectar IG sin Facebook | Conectar Facebook primero. |
+| `META_PAGE_MISMATCH` | 409 | Instagram ya está vinculado a otra Page | Desconectar Instagram antes de cambiar de Page. |
+| `META_INSTAGRAM_NOT_LINKED` | 400 | La Page no expone una cuenta IG profesional | Vincularla en Instagram o Meta Business Suite. |
+| `META_GRAPH_ERROR` | 400/502 | Error de Meta o de red | Revisar el estado de Meta y reintentar. |
+
+**Límites y comportamientos conocidos**
+
+- `GET /me/accounts` se pide con `limit=200` y sin paginación: una cuenta con
+  más de 200 Pages no verá las restantes. Si hiciera falta, habría que seguir
+  `paging.next`.
+- Los Page tokens derivados de un user token de larga duración suelen no
+  vencer (`debug_token` devuelve `expires_at: 0` → `expiresAt: null`), pero
+  pueden invalidarse si el usuario cambia la contraseña, revoca la app o
+  pierde el rol. Ante 190/102, Facebook e Instagram quedan `EXPIRED`. No hay
+  refresh token: la renovación es reconectar por OAuth.
+- `appsecret_proof` no está implementado. Si se activa **Require App Secret**
+  en Meta, las llamadas del API y de n8n fallarán; dejarlo desactivado o
+  implementar la firma (HMAC-SHA256 del token con el App Secret) antes de
+  activarlo.
+- `META_GRAPH_VERSION` aplica al cliente OAuth; `HttpAccountVerifier` (token
+  manual) sigue fijado a `v25.0`. Al subir la versión conviene alinear ambos.
+- El flujo solo obtiene y guarda tokens; publicar es responsabilidad de n8n
+  con el Page token del claim.
 
 Capas (`src/modules/connected-accounts/`):
 

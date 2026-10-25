@@ -1,6 +1,6 @@
 # Frontend — `apps/web` (Next.js 16.3.5, React 19, Tailwind 4)
 
-> Estado: Autenticación base completada (Login). Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
+> Estado: Autenticación tradicional completada (login/registro, multisesión y logout con revocación). Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
 > Integración con backend NestJS activa mediante cookies HttpOnly, sesión sincronizada cliente y proxy `/api`.
 > Asistente IA de texto (Gemini) integrado en la creación de publicaciones.
 > Biblioteca de medios (`/dashboard/library`) completada sobre R2/fal.ai (solo lectura).
@@ -23,9 +23,9 @@ Esta capa pertenece exclusivamente al **Next.js App Router** y sus rutas se nomb
 Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `dashboard`, `brands`, `publications`, `library`, `analytics`):
 
 - **`src/features/auth`:**
-  - Componentes de UI: `LoginForm.tsx`, `ProfileCard.tsx` (vista de perfil en `/dashboard/profile`).
-  - Servicios API: `api.ts` (expone `login`, `register` y `getMe`), `schemas.ts` (esquemas Zod).
-  - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth y se auto-sincroniza con `GET /auth/me`), `role-label.ts` (etiquetas en español para roles).
+  - Componentes de UI: `LoginForm.tsx` (incluye “Mantener sesión activa”), `ProfileCard.tsx` y `SessionsCard.tsx` (perfil y sesiones activas en `/dashboard/profile`).
+  - Servicios API: `api.ts` (expone `login`, `register`, `getMe`, `logout`, `listAuthSessions`, `revokeAuthSession` y `revokeOtherAuthSessions`), `schemas.ts` (esquemas Zod).
+  - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth, se auto-sincroniza con `GET /auth/me` y reacciona al evento `postly:session-expired` limpiando el usuario local), `role-label.ts` (etiquetas en español para roles).
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
   - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema.
@@ -52,17 +52,18 @@ Aquí viven los componentes UI agnósticos, tokens y utilidades puras usadas tra
 El frontend delega por completo la seguridad y emisión de JWT al backend (tal como se define en `docs/backend.md`), mediante los siguientes mecanismos:
 
 1. **Proxy a la API:** En `next.config.ts` se estableció un `rewrite` de `/api/:path*` hacia `http://localhost:3001/api/:path*`. Esto soluciona problemas de CORS y unifica el origen de las peticiones para el navegador.
-2. **Peticiones Axios:** Los componentes usan el cliente central (`src/lib/api.ts`, axios con `withCredentials`) con interceptor de refresh-on-401. De este modo, la respuesta de éxito de NestJS inyecta los JWT como cookies `HttpOnly` (`accessToken` y `refreshToken`) directamente en el navegador.
+2. **Peticiones Axios:** Los componentes usan el cliente central (`src/lib/api.ts`, axios con `withCredentials`) con interceptor de refresh-on-401. Ante un 401 intenta `POST /auth/refresh` una sola vez y reintenta la petición original. El refresh es **single-flight**: si varias peticiones fallan a la vez, todas comparten la misma promesa y solo se rota el refresh una vez. La respuesta de éxito de NestJS inyecta los tokens como cookies `HttpOnly` (`accessToken` y `refreshToken`) directamente en el navegador.
 3. **Middleware de Protección (`src/proxy.ts`):** Adaptado al estándar de Next.js 16.3.5 (que depreca `middleware.ts` en favor de `proxy.ts`). Intercepta cada solicitud y verifica la existencia de las cookies reales de NestJS. Redirige a `/login` si no hay sesión, y a `/dashboard` si el usuario intenta acceder al login estando logueado.
-4. **Cierre de Sesión Seguro (Server Actions):** Debido a que el entorno cliente (JavaScript) no puede destruir cookies `HttpOnly`, el logout invoca una _Server Action_ nativa (`logoutAction`) que elimina las cookies desde el servidor de Next.js antes de redirigir a `/login`.
-5. **Sesión Cliente y Sonda `/auth/me`:** Al autenticarse, el backend entrega `{ user: { id, email, name, role } }`. Si se accede directamente o se recarga la página, `useSessionUser()` en `src/features/auth/session.ts` consulta automáticamente la sonda protegida `GET /auth/me` para mantener el nombre y rol visibles en la barra lateral y en la vista de perfil.
+4. **Cierre de Sesión real:** `logout()` llama a `POST /auth/logout` (público, revoca la sesión y borra las cookies en el backend), limpia el usuario local y navega a `/login`. Un server action mínimo (`clearAuthCookiesAction`) borra las cookies `HttpOnly` como respaldo si la llamada al backend falla por red, de modo que el proxy no deje al usuario atrapado en el dashboard.
+5. **Sesión Cliente y Sonda `/auth/me`:** Al autenticarse, el backend entrega `{ user: { id, email, name, role } }`. Si se accede directamente o se recarga la página, `useSessionUser()` en `src/features/auth/session.ts` consulta automáticamente la sonda protegida `GET /auth/me` para mantener el nombre y rol visibles en la barra lateral y en la vista de perfil. Si el refresh falla (sesión revocada desde otro dispositivo o refresh vencido), el cliente emite `postly:session-expired`; `session.ts` limpia el usuario local y redirige al login si estaba en el dashboard.
+6. **Multisesión en `/dashboard/profile`:** `SessionsCard` lista las sesiones activas (`GET /auth/sessions`), marca la actual y permite cerrar una (`DELETE /auth/sessions/:id`) o todas las demás (`POST /auth/sessions/revoke-others`). Si se cierra la sesión actual, el backend borra las cookies y el frontend limpia su estado y vuelve a `/login`. La revocación es inmediata porque el guard valida el `sid` contra la BD en cada petición.
 
 ## 3. Convenciones frontend (alineadas al backend)
 
 - **Rutas estrictamente en inglés**: `/login`, `/dashboard`, `/dashboard/profile`, `/dashboard/brands`, etc.
 - **Sin `fetch`/axios crudo en componentes**: cada feature expone `api.ts` (llamadas tipadas sobre el cliente central) + `schemas.ts` (Zod cliente espejando límites del backend con `z.email()`/`z.url()` top-level, nunca los métodos deprecados de `z.string()`; el backend siempre revalida).
 - **Eventos de form**: `React.SubmitEvent` (`FormEvent` está deprecado en `@types/react`).
-- **`src/lib/api.ts`**: cliente axios (`withCredentials` + baseURL `/api`) con interceptor refresh-on-401 (un reintento) y `apiJson<T>` (errores → `ApiError` con mensaje, `code`, `model` y `retryable` en español; los componentes llaman vía la capa `api.ts` de cada feature). Verificado en vivo: register → cookies → refresh → `/me` 200/401.
+- **`src/lib/api.ts`**: cliente axios (`withCredentials` + baseURL `/api`) con interceptor refresh-on-401 single-flight (un reintento) y `apiJson<T>` (errores → `ApiError` con mensaje, `code`, `model` y `retryable` en español; los componentes llaman vía la capa `api.ts` de cada feature). Si el refresh falla emite `postly:session-expired`. Verificado en vivo: register → cookies → refresh → `/me` 200/401 y multisesión (listar/revocar).
 - **Sin `any` en `catch`**: `unknown` + narrowing (`err instanceof Error`).
 - **Sin selector de rol en register**: el backend lo ignora (siempre MARKETING; el admin nace del seed).
 - **Estilos de tema**: Paleta institucional en modo claro (fondo `#e9edf2`, texto `#083A3D`) y modo oscuro (fondo `#151922`, tarjetas `#232a3e`, texto blanco).
@@ -71,9 +72,9 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 
 | Vista                              | Ruta                            | Estado        | Consume (backend)                                                                                  |
 | ---------------------------------- | ------------------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
-| Login institucional                | `/login`                        | Completado    | `POST /auth/login` — Set-Cookie + `{ user }`                                                      |
+| Login institucional                | `/login`                        | Completado    | `POST /auth/login` — Set-Cookie + `{ user }`; `rememberMe` define cookie persistente vs de sesión |
 | Dashboard home (Shell + Resumen)   | `/dashboard`                    | Completado    | `GET /analytics/summary` — KPIs y canales reales; `not-found.tsx` global para rutas sin vista |
-| Perfil de usuario                  | `/dashboard/profile`            | Completado UI | `GET /auth/me` — nombre y rol desde sesión activa                                                  |
+| Perfil de usuario                  | `/dashboard/profile`            | Completado    | `GET /auth/me` (nombre y rol) + `GET /auth/sessions`, `DELETE /auth/sessions/:id` y `POST /auth/sessions/revoke-others` |
 | Marcas                             | `/dashboard/brands`             | Completado    | CRUD `/brands` + contexto global (`BrandProvider`, persistido) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
@@ -185,6 +186,62 @@ pantallas pequeñas:
   LinkedIn/TikTok, que no usan OAuth todavía.
 - Los Page tokens nunca llegan al navegador; `authType`/`metaPageId` sí
   permiten mostrar si la cuenta se vinculó con OAuth.
+- **Requisitos para una cuenta real:** la app de Meta debe estar en Live, con
+  Business Verification y Advanced Access para Pages/Instagram; el usuario
+  debe administrar la Page (tareas `MANAGE`/`CREATE_CONTENT`) y la cuenta de
+  Instagram debe ser profesional y estar vinculada. En Development solo
+  funcionan las cuentas con rol en la app. El checklist completo está en
+  `docs/backend.md` §6.
+- **Selector de página:** `MetaPagePicker` muestra nombre, ID y, si existe,
+  `Instagram: @usuario` (o "Sin Instagram vinculado"); preselecciona la
+  primera Page. "Guardar conexión" llama a `complete`; si Instagram ya está
+  vinculado a otra Page, el backend responde 409 y el mensaje indica
+  desconectarlo primero. Cancelar cierra el modal: para retomarlo hay que
+  volver a iniciar el OAuth (la sesión no se reabre desde la UI).
+- **Después de guardar:** Facebook queda `CONNECTED` y marcado "Vinculada con
+  OAuth de Meta"; el botón de Instagram se habilita. "Conectar Instagram"
+  detecta la cuenta profesional de la Page y reutiliza el token; si no hay
+  vínculo responde `META_INSTAGRAM_NOT_LINKED`. "Reconectar" en Facebook
+  renueva el token de Facebook y, si es la misma Page, el de Instagram.
+- **Errores y diagnóstico:** el mensaje del backend se muestra arriba de la
+  grilla. Un retorno con `meta_error` se traduce a "La conexión con Meta no es
+  válida o ya se usó" / "La conexión con Meta expiró"; una sesión `FAILED`
+  muestra su `errorMessage`. Causas frecuentes:
+  - *URL Blocked / redirect_uri*: el URI no coincide exacto o la app está en
+    Live con un redirect HTTP.
+  - *App not active*: la app no está en Live o el usuario no tiene rol.
+  - *No pages / permisos*: el usuario no administra la Page o la configuración
+    de Meta no incluye Pages/Instagram (`config_id` incompleto o Advanced
+    Access pendiente).
+  - *Instagram no vinculado*: la cuenta no es profesional o no está asociada a
+    la Page; también puede faltar el permiso en App Review.
+  - *Require App Secret*: ver la nota de `appsecret_proof` en
+    `docs/backend.md` §6.
+
+### 4.5 Fallos y reintento por target
+
+- `PublicationFailures` aparece en el detalle cuando al menos un
+  `PublicationTarget` quedó `FAILED`. No muestra canales exitosos.
+- Cada tarjeta fallida indica plataforma/formato, tipo de fallo, mensaje,
+  acción sugerida y reintentos usados (`n` de 3). "Detalle técnico" pliega
+  código, subcódigo, HTTP, etapa (`MEDIA_PREPARATION`/`PUBLISH`), mensaje del
+  proveedor y `fbtrace_id`.
+- El botón de reintento solo se habilita si: la publicación está `PARTIAL` o
+  `FAILED`; el target está `FAILED`; es Facebook o Instagram;
+  `failure.retryable === true`; quedan menos de 3 reintentos; y el usuario es
+  ADMIN. Con varios canales elegibles aparece "Reintentar canales de Meta";
+  con uno, "Reintentar <red>".
+- Al confirmar, el modal aclara que solo se reenviarán los canales
+  seleccionados y que se reutiliza la aprobación original (sin nueva
+  aprobación). La publicación vuelve a `SCHEDULED` y el detalle se refresca.
+- Mientras la publicación siga `PROCESSING`, el panel avisa que espera el
+  reporte de los canales restantes y no ofrece reintento. Un fallo no seguro
+  (`retryable: false`, p. ej. `UNKNOWN_OUTCOME`) muestra "Sin reintento"; los
+  no ADMIN ven que solo un administrador puede reintentar. LinkedIn/TikTok no
+  tienen reintento en esta fase.
+- El backend es la autoridad: aunque la UI oculte el botón, el endpoint
+  `POST /publications/:id/retry` valida estado, plataforma, fallo seguro y
+  límite de intentos (ver `docs/backend.md` §7).
 
 ### 4.5 Biblioteca de medios (`/dashboard/library`)
 

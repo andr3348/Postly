@@ -1,0 +1,70 @@
+# Diagramas UML del Capítulo IV
+
+Diagramas fuente en PlantUML para las ilustraciones 3 a 11 del Capítulo IV.
+La fuente de verdad es el código de `apps/api/src/modules` y
+`packages/database/prisma/schema.prisma`.
+
+## Archivos
+
+| Archivo | Ilustración del documento | Contenido |
+|---|---|---|
+| `01_arquitectura_componentes.puml` | Ilustración 3 | Componentes, módulos y servicios externos |
+| `02_casos_uso.puml` | Ilustración 4 | Actores y CU01–CU09 |
+| `03_clases_dominio.puml` | Ilustración 5 | Entidades, enums y puertos del dominio |
+| `03b_clases_puertos.puml` | Anexo de Ilustración 5 | Puertos con métodos y adaptadores reales |
+| `03c_clases_generacion_analitica.puml` | Anexo de Ilustración 5 | Generación y analítica (vista complementaria) |
+| `04_secuencia_generacion.puml` | Ilustración 6 | Generación de texto → media → DRAFT |
+| `05_secuencia_aprobacion.puml` | Ilustración 7 | Aprobación/rechazo Human-in-the-loop |
+| `06_secuencia_despacho.puml` | Ilustración 8 | Claim atómico, publicación y reporte |
+| `07_estados_publication.puml` | Ilustración 9 | Máquina de estados de `Publication` |
+| `08_paquetes_monorepo.puml` | Ilustración 10 | Monorepo, módulos y capas |
+| `08b_paquetes_modulo.puml` | Anexo de Ilustración 10 | Detalle de un módulo Clean Architecture |
+| `09_despliegue.puml` | Ilustración 11 | Contenedores, VPS y servicios externos |
+
+## Render
+
+Con JBang (instalado por SDKMAN) y Java:
+
+```bash
+# desde la raíz de Postly
+jbang net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tsvg docs/uml/*.puml
+jbang net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
+```
+
+Si se requiere más resolución para el expediente:
+
+```bash
+PLANTUML_LIMIT_SIZE=8192 jbang net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
+```
+
+## Criterio de modelado
+
+> Los diagramas `03`, `04`, `05`, `06`, `08` y `08b` son densos. Para el
+> expediente conviene insertarlos en página completa o en una sección horizontal.
+> `03b`, `03c` y `08b` son anexos de defensa; no necesitan ocupar una página del
+> cuerpo si el texto ya explica el flujo.
+
+- **Clases:** `03` muestra el núcleo del dominio con atributos; `03b` mapea los
+  puertos y adaptadores reales; `03c` cubre generación/analítica. No se dibujan
+  DTOs, controladores ni tipos generados por Prisma.
+- **Secuencias:** un flujo por caso de uso; los objetos son los participantes
+  reales del backend (`Controller → UseCase → Port → Adapter`).
+- **Paquetes:** 1:1 con las carpetas del monorepo; cada módulo de `apps/api`
+  replica `domain → application → infrastructure → presentation`.
+- **Estilo:** paleta neutra (blanco/negro), sin iconos de PlantUML, sin
+  footbox en secuencias, para aproximarse visualmente a Enterprise Architect
+  y StarUML. La notación es UML 2.5; la herramienta de origen es PlantUML.
+- **UserRole:** en TypeScript es un alias `'ADMIN' | 'MARKETING'`; en UML se
+  representa como enumeración con esos dos valores.
+- **Estados:** derivado de `PublicationStatus` y de las transiciones
+  implementadas en `publication.entity.ts`, `ApprovePublicationUseCase`,
+  `RejectPublicationUseCase`, `RetryPublicationUseCase` y `ReportTargetUseCase`.
+- **Despliegue:** topología de ejecución, no estructura de código.
+
+## Nota sobre Clean Architecture
+
+Clean Architecture no es un diagrama: es una regla de dependencias. En estos
+diagramas se refleja en el diagrama de paquetes/componentes y en la dirección
+de las dependencias (`presentation → application → domain`,
+`infrastructure → domain`). El diagrama de clases no es un espejo de todo el
+código: es una vista del dominio y de sus contratos.

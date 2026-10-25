@@ -1,0 +1,53 @@
+@startuml 07_estados_publication
+!include _style.puml
+
+title Máquina de estados de Publication\nCiclo de vida del contenido y human-in-the-loop
+
+state "DRAFT\nBorrador editable" as DRAFT
+state "PENDING_APPROVAL\nEn revisión" as PENDING
+state "SCHEDULED\nProgramada" as SCHEDULED
+state "PROCESSING\nReclamada por n8n" as PROCESSING
+state "PUBLISHED\nPublicada" as PUBLISHED
+state "PARTIAL\nParcial" as PARTIAL
+state "FAILED\nFallida" as FAILED
+
+[*] --> DRAFT : crear publicación\nCreatePublicationUseCase\nGenerateAgentUseCase
+DRAFT --> PENDING : submit\n[≥ 1 target]
+PENDING --> DRAFT : reject / observar\n[ADMIN]
+PENDING --> SCHEDULED : approve(scheduledAt)\n[ADMIN]
+PENDING --> SCHEDULED : publish-now\n[ADMIN; scheduledAt = now]
+SCHEDULED --> PROCESSING : claim atómico\n[n8n]
+PROCESSING --> PUBLISHED : todos los targets SUCCESS
+PROCESSING --> PARTIAL : algunos SUCCESS y otros FAILED
+PROCESSING --> FAILED : todos los targets FAILED
+PROCESSING --> SCHEDULED : lease vencido sin reportes\n[watchdog reencola]
+PROCESSING --> FAILED : lease vencido con reportes\n[UNKNOWN_OUTCOME]
+PARTIAL --> SCHEDULED : retry targets fallidos\n[ADMIN; fallo retryable]
+FAILED --> SCHEDULED : retry targets fallidos\n[ADMIN; fallo retryable]
+PUBLISHED --> [*]
+
+note right of DRAFT
+  copy y mediaUrl son obligatorios:
+  el DRAFT ya nace con contenido.
+  title es opcional.
+end note
+
+note right of PENDING
+  La edición queda bloqueada.
+  Sin al menos un canal:
+  PublicationWithoutTargetsError (400).
+end note
+
+note bottom of PROCESSING
+  El claim fija dispatchAttemptId y un lease
+  de 15 minutos. Un reporte de un intento
+  viejo responde 409.
+end note
+
+note right of PARTIAL
+  Reintento solo para Facebook/Instagram,
+  fallos retryable y menos de 3 intentos.
+  Los targets SUCCESS no se tocan.
+end note
+
+@enduml

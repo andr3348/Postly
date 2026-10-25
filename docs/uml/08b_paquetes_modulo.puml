@@ -1,0 +1,68 @@
+@startuml 08b_paquetes_modulo
+!include _style.puml
+
+title Detalle de un módulo Clean Architecture\nEjemplo: modules/publications
+
+package "apps/api/src/modules/publications" {
+
+  package "domain" as DOMAIN {
+    [Publication]
+    [PublicationTarget]
+    [TargetMetric]
+    [TargetFailure]
+    [PublicationsRepository]
+    [PublicationTargetsRepository]
+    [PublicationMetricsRepository]
+    [PublicationUnitOfWork]
+    [DispatchNotifier]
+  }
+
+  package "application" as APP {
+    [CreatePublicationUseCase]
+    [UpdateDraftUseCase]
+    [SubmitPublicationUseCase]
+    [ApprovePublicationUseCase]
+    [RejectPublicationUseCase]
+    [PublishNowUseCase]
+    [RetryPublicationUseCase]
+    [AddTargetUseCase]
+    [RecordMetricUseCase]
+  }
+
+  package "infrastructure" as INFRA {
+    [PrismaPublicationsRepository]
+    [PrismaPublicationTargetsRepository]
+    [PrismaPublicationMetricsRepository]
+    [PrismaPublicationUnitOfWork]
+    [N8nDispatchWebhookNotifier]
+  }
+
+  package "presentation" as PRES {
+    [PublicationsController]
+    [publication.schema.ts\nZod]
+  }
+}
+
+APP --> DOMAIN : depende de puertos
+INFRA ..|> DOMAIN : implementa puertos
+PRES --> APP : valida y delega
+PRES ..> DOMAIN : usa contratos
+
+note right of APP
+  Un caso de uso por archivo.
+  La autorización vive aquí,
+  no en el guard HTTP.
+end note
+
+note right of INFRA
+  Único lugar que conoce Prisma,
+  AES-256-GCM y el cliente HTTP
+  de n8n.
+end note
+
+note bottom of PRES
+  Controlador delgado: Zod + caso de uso.
+  Sin lógica de negocio.
+end note
+
+@enduml
