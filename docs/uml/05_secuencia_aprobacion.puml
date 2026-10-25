@@ -1,0 +1,63 @@
+@startuml 05_secuencia_aprobacion
+!include _style.puml
+
+title Secuencia · Aprobación y programación\nHuman-in-the-loop
+
+autonumber
+hide footbox
+
+actor "ADMIN" as A
+participant "Bandeja\nNext.js" as UI
+participant "Ctrl\nPublications" as C
+participant "List\nPublications" as List
+participant "Approve\nPublication" as Approve
+participant "Reject\nPublication" as Reject
+participant "Pubs\nRepo" as Repo
+participant "Targets\nRepo" as Targets
+
+A -> UI : abre bandeja PENDING_APPROVAL
+UI -> C : GET /publications?status=PENDING_APPROVAL
+C -> List : execute(filters)
+List -> Repo : findMany(filters)
+Repo --> List : Publication[]
+List --> C : publicaciones
+C --> UI : 200
+UI --> A : lista para revisar
+
+alt Aprueba y programa
+  A -> UI : elige fecha/hora y confirma
+  UI -> C : POST /publications/:id/approve
+  C -> Approve : execute(id, scheduledAt, requester)
+  Approve -> Repo : findById(id)
+  Repo --> Approve : Publication
+  Approve -> Approve : isAdmin(requester)
+  Approve -> Approve : canTransition(PENDING_APPROVAL, SCHEDULED)
+  Approve -> Targets : findByPublication(id)
+  Targets --> Approve : PublicationTarget[]
+  Approve -> Repo : update(status=SCHEDULED,\nscheduledAt, approvedBy, approvedAt)
+  Repo --> Approve : Publication
+  Approve --> C : Publication
+  C --> UI : 200
+  UI --> A : SCHEDULED
+else Rechaza
+  A -> UI : escribe observación y rechaza
+  UI -> C : POST /publications/:id/reject
+  C -> Reject : execute(id, requester)
+  Reject -> Repo : findById(id)
+  Repo --> Reject : Publication
+  Reject -> Reject : isAdmin(requester)
+  Reject -> Reject : canTransition(PENDING_APPROVAL, DRAFT)
+  Reject -> Repo : update(status=DRAFT)
+  Repo --> Reject : Publication
+  Reject --> C : Publication
+  C --> UI : 200
+  UI --> A : DRAFT para corrección
+end
+
+note over Approve, Targets
+  La aprobación exige al menos un canal.
+  Sin targets: PublicationWithoutTargetsError (400).
+  El aprobador y la fecha quedan auditados.
+end note
+
+@enduml

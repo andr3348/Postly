@@ -1,0 +1,35 @@
+@startuml 09_despliegue
+!include _style.puml
+
+title Diagrama de despliegue\nTopología de ejecución en Alma Quinta
+
+node "Cliente\nNavegador moderno" as Client
+
+node "VPS Alma Quinta\nLinux + Docker Engine" as VPS {
+  node "Nginx\nTLS / proxy inverso" as Proxy
+  node "Contenedor web\nNext.js :3000" as Web
+  node "Contenedor API\nNestJS :3001" as API
+  database "PostgreSQL 17\n:5433" as DB
+  node "n8n\n:5678" as N8N
+}
+
+cloud "Servicios externos" {
+  [Gemini API] as Gemini
+  [fal.ai] as Fal
+  [Cloudflare R2\nS3 API] as R2
+  [Meta Graph API\nv25.0] as Meta
+}
+
+Client --> Proxy : HTTPS
+Proxy --> Web : :3000
+Proxy --> API : /api
+Web --> API : proxy
+API --> DB : Prisma
+API <--> N8N : claim / report\nx-api-key
+API --> Gemini : HTTPS
+API --> Fal : HTTPS
+API --> R2 : S3
+N8N --> Meta : Graph API
+N8N --> R2 : media
+
+@enduml

@@ -1,0 +1,50 @@
+@startuml 02_casos_uso
+!include _style.puml
+
+title Casos de uso de Postly\nActores y frontera del sistema
+
+left to right direction
+
+actor "MARKETING\nOperador de contenido" as M
+actor "ADMIN\nSupervisor" as A
+actor "n8n\nServicio de automatización" as N
+
+rectangle "Postly" {
+  usecase "CU01\nIniciar y gestionar sesión" as CU01
+  usecase "CU02\nAdministrar marcas" as CU02
+  usecase "CU03\nVincular cuentas sociales" as CU03
+  usecase "CU04\nCrear contenido y asignar destinos" as CU04
+  usecase "CU05\nSolicitar aprobación" as CU05
+  usecase "CU06\nAprobar o rechazar publicación" as CU06
+  usecase "CU07\nReclamar publicaciones para despacho" as CU07
+  usecase "CU08\nReportar despacho y métricas" as CU08
+  usecase "CU09\nConsultar analítica consolidada" as CU09
+}
+
+M --> CU01
+M --> CU04
+M --> CU05
+M --> CU09
+
+A --> CU01
+A --> CU02
+A --> CU03
+A --> CU06
+A --> CU09
+
+N --> CU07
+N --> CU08
+
+note right of Postly
+  ADMIN puede ejecutar los casos
+  de MARKETING (hereda sus permisos).
+  Human-in-the-loop: ninguna pieza
+  se publica sin aprobación de ADMIN.
+end note
+
+note bottom of N
+  Autenticación máquina a máquina
+  con x-api-key; no usa JWT de usuario.
+end note
+
+@enduml

@@ -1,0 +1,60 @@
+@startuml 04_secuencia_generacion
+!include _style.puml
+
+title Secuencia · Generación asistida y creación del borrador
+autonumber
+hide footbox
+
+actor "MARKETING" as U
+participant "UI\nNext.js" as UI
+participant "Ctrl\nGen." as C
+participant "Agent" as Agent
+participant "Text" as Text
+participant "Brands" as Brands
+participant "LLM\nGemini" as LLM
+participant "Media\nfal.ai" as Media
+participant "R2" as Storage
+participant "Create" as Create
+participant "Repo\nPublications" as Pubs
+
+note over UI, C
+  Cookie HttpOnly validada por el
+  JwtAuthGuard global antes del controlador.
+end note
+
+U -> UI : brief, marca, plataforma y formato
+UI -> C : POST /api/v1/generations/agent
+C -> Agent : execute(input)
+
+Agent -> Text : execute(COPY)
+Text -> Brands : findById(brandId)
+Brands --> Text : Brand
+Text -> Text : buildBrandPrompt(brand, input)
+Text -> LLM : generate(systemPrompt, userPrompt, COPY)
+LLM --> Text : text, model, tokensUsed
+Text -> Text : parseGeneratedText(...)
+Text --> Agent : variants[0]
+
+Agent -> Media : generate(mediaPrompt, mediaType, aspectRatio)
+Media --> Agent : url, model, contentType
+
+Agent -> Storage : uploadFromUrl(sourceUrl, key)
+Storage --> Agent : mediaUrl pública
+
+Agent -> Create : execute(DRAFT data)
+Create -> Brands : findById(brandId)
+Brands --> Create : Brand
+Create -> Pubs : create(data)
+Pubs --> Create : Publication DRAFT
+Create --> Agent : Publication
+Agent --> C : 201 Publication
+C --> UI : DRAFT creado
+UI --> U : redirige al editor del borrador
+
+note over Agent, Storage
+  La media se copia a R2 antes de persistir.
+  Si falla la generación o la subida,
+  no se crea el DRAFT.
+end note
+
+@enduml
