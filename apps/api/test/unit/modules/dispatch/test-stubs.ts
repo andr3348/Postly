@@ -63,6 +63,8 @@ const BASE_CREDENTIALS: ConnectedAccountWithCredentials = {
   accessToken: 'decrypted-access',
   refreshToken: null,
   expiresAt: null,
+  refreshTokenExpiresAt: null,
+  hasRefreshToken: false,
   scope: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),

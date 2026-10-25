@@ -12,21 +12,36 @@ import { HandleMetaOAuthCallbackUseCase } from './application/handle-meta-oauth-
 import { GetMetaOAuthSessionUseCase } from './application/get-meta-oauth-session.use-case.js';
 import { CompleteMetaOAuthUseCase } from './application/complete-meta-oauth.use-case.js';
 import { ConnectInstagramFromFacebookUseCase } from './application/connect-instagram-from-facebook.use-case.js';
+import { StartLinkedInOAuthUseCase } from './application/start-linkedin-oauth.use-case.js';
+import { HandleLinkedInOAuthCallbackUseCase } from './application/handle-linkedin-oauth-callback.use-case.js';
+import { GetLinkedInOAuthSessionUseCase } from './application/get-linkedin-oauth-session.use-case.js';
+import { CompleteLinkedInOAuthUseCase } from './application/complete-linkedin-oauth.use-case.js';
+import { RefreshLinkedInTokenUseCase } from './application/refresh-linkedin-token.use-case.js';
 import { CONNECTED_ACCOUNTS_REPOSITORY } from './domain/ports/connected-accounts.repository.js';
 import { ACCOUNT_VERIFIER } from './domain/ports/account-verifier.port.js';
 import { META_OAUTH_CLIENT } from './domain/ports/meta-oauth-client.port.js';
 import { META_OAUTH_SESSIONS_REPOSITORY } from './domain/ports/meta-oauth-sessions.repository.js';
+import { LINKEDIN_OAUTH_CLIENT } from './domain/ports/linkedin-oauth-client.port.js';
+import { LINKEDIN_OAUTH_SESSIONS_REPOSITORY } from './domain/ports/linkedin-oauth-sessions.repository.js';
 import { PrismaConnectedAccountsRepository } from './infrastructure/prisma-connected-accounts.repository.js';
 import { PrismaMetaOAuthSessionsRepository } from './infrastructure/prisma-meta-oauth-sessions.repository.js';
+import { PrismaLinkedInOAuthSessionsRepository } from './infrastructure/prisma-linkedin-oauth-sessions.repository.js';
 import { HttpAccountVerifier } from './infrastructure/http-account-verifier.js';
 import { MetaGraphOAuthClient } from './infrastructure/meta-graph-oauth.client.js';
+import { HttpLinkedInOAuthClient } from './infrastructure/http-linkedin-oauth.client.js';
 import {
   META_OAUTH_OPTIONS,
   resolveMetaOAuthOptions,
 } from './infrastructure/meta-oauth.options.js';
+import {
+  LINKEDIN_OAUTH_OPTIONS,
+  resolveLinkedInOAuthOptions,
+} from './infrastructure/linkedin-oauth.options.js';
 import { ConnectedAccountsController } from './presentation/connected-accounts.controller.js';
 import { MetaOAuthController } from './presentation/meta-oauth.controller.js';
 import { MetaOAuthCallbackController } from './presentation/meta-oauth-callback.controller.js';
+import { LinkedInOAuthController } from './presentation/linkedin-oauth.controller.js';
+import { LinkedInOAuthCallbackController } from './presentation/linkedin-oauth-callback.controller.js';
 
 @Module({
   imports: [PrismaModule, BrandModule],
@@ -34,6 +49,8 @@ import { MetaOAuthCallbackController } from './presentation/meta-oauth-callback.
     ConnectedAccountsController,
     MetaOAuthController,
     MetaOAuthCallbackController,
+    LinkedInOAuthController,
+    LinkedInOAuthCallbackController,
   ],
   providers: [
     UpsertAccountUseCase,
@@ -46,6 +63,11 @@ import { MetaOAuthCallbackController } from './presentation/meta-oauth-callback.
     GetMetaOAuthSessionUseCase,
     CompleteMetaOAuthUseCase,
     ConnectInstagramFromFacebookUseCase,
+    StartLinkedInOAuthUseCase,
+    HandleLinkedInOAuthCallbackUseCase,
+    GetLinkedInOAuthSessionUseCase,
+    CompleteLinkedInOAuthUseCase,
+    RefreshLinkedInTokenUseCase,
     { provide: CONNECTED_ACCOUNTS_REPOSITORY, useClass: PrismaConnectedAccountsRepository },
     { provide: ACCOUNT_VERIFIER, useClass: HttpAccountVerifier },
     { provide: META_OAUTH_SESSIONS_REPOSITORY, useClass: PrismaMetaOAuthSessionsRepository },
@@ -56,6 +78,17 @@ import { MetaOAuthCallbackController } from './presentation/meta-oauth-callback.
       // `null` si falta configuración: los use cases responden 503 con guía,
       // en lugar de tumbar el arranque del API entero.
       useFactory: (configService: ConfigService) => resolveMetaOAuthOptions(configService),
+    },
+    {
+      provide: LINKEDIN_OAUTH_SESSIONS_REPOSITORY,
+      useClass: PrismaLinkedInOAuthSessionsRepository,
+    },
+    { provide: LINKEDIN_OAUTH_CLIENT, useClass: HttpLinkedInOAuthClient },
+    {
+      provide: LINKEDIN_OAUTH_OPTIONS,
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) =>
+        resolveLinkedInOAuthOptions(configService),
     },
   ],
   exports: [GetCredentialsUseCase],

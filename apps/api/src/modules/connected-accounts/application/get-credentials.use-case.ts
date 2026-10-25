@@ -5,6 +5,7 @@ import type {
   ConnectedAccountWithCredentials,
 } from '../domain/connected-account.entity.js';
 import { MissingConnectedAccountError } from '../../../shared/errors.js';
+import { RefreshLinkedInTokenUseCase } from './refresh-linkedin-token.use-case.js';
 
 /**
  * Punto de extensión para el despacho (n8n): devuelve credenciales
@@ -16,12 +17,16 @@ export class GetCredentialsUseCase {
   constructor(
     @Inject(CONNECTED_ACCOUNTS_REPOSITORY)
     private readonly accountsRepository: ConnectedAccountsRepository,
+    private readonly refreshLinkedIn: RefreshLinkedInTokenUseCase,
   ) {}
 
   async execute(
     brandId: string,
     platforms: AccountPlatform[],
   ): Promise<ConnectedAccountWithCredentials[]> {
+    // Antes de reclamar, renovar el access token de LinkedIn si está por vencer.
+    await this.refreshLinkedIn.executeForBrand(brandId, platforms);
+
     const credentials = await this.accountsRepository.getCredentialsForDispatch(
       brandId,
       platforms,

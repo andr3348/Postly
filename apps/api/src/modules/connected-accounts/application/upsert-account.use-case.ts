@@ -12,6 +12,7 @@ export interface UpsertAccountInput {
   readonly accessToken: string;
   readonly refreshToken?: string;
   readonly expiresAt?: Date;
+  readonly refreshTokenExpiresAt?: Date;
   readonly scope?: string;
 }
 
