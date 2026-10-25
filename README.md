@@ -172,8 +172,10 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 - [x] Obj. 4: dashboard — prompt → preview → aprobación + Analytics/Insights.
       Hecho: Marcas, Cuentas y Publicaciones (bandeja, crear con asistente IA,
       detalle con flujo DRAFT → … → PUBLICADO y métricas) + vista Analytics —
-      contra los contratos reales (`GET /analytics/summary` + CORS con credenciales).
-      Falta: Insights por IA (capa b de `docs/frontend.md` §5).
+      contra los contratos reales (`GET /analytics/summary` + CORS con credenciales)
+      + **Insights Estratégicos por IA** (`POST /analytics/insights`): Gemini
+      interpreta KPIs y gráficos, con cache por hash en `AnalyticsInsight`,
+      aviso de datos desactualizados y actualización manual con cooldown.
 - [ ] Obj. 5: n8n — **Facebook/Instagram completo; faltan LinkedIn/TikTok y
       producción.** Dos workflows: `Post Content` (Facebook/Instagram
       Feed/Reel, cron de 1 min + `publish-now`, claim atómico, lease de 15 min

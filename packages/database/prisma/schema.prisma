@@ -147,6 +147,7 @@ model Brand {
   connectedAccounts ConnectedAccount[]
   metaOAuthSessions MetaOAuthSession[]
   publications      Publication[]
+  analyticsInsight  AnalyticsInsight?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -303,4 +304,24 @@ model TargetMetric {
   createdAt  DateTime @default(now())
 
   @@index([publicationTargetId, capturedAt])
+}
+
+/// Cache del análisis estratégico de Analytics (Gemini). Un registro por
+/// marca: se reutiliza mientras el hash de los datos no cambie.
+model AnalyticsInsight {
+  id      String @id @default(cuid())
+  brandId String @unique
+  brand   Brand  @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  headline        String
+  summary         String   @db.Text
+  recommendations String[]
+
+  dataHash    String
+  model       String
+  tokensUsed  Int?
+  generatedAt DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

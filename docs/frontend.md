@@ -82,7 +82,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | Facebook/Instagram con OAuth de Meta (`start` → callback → selector de página → `complete`; IG depende de Facebook) + CRUD anidado `/brands/:id/accounts` y `POST /verify` como respaldo manual (también LinkedIn/TikTok) + badge `EXPIRED` |
-| Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights IA sigue placeholder (paso b del §5) |
+| Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /analytics/insights` (Gemini cacheado por hash) |
 
 Sin vista: `/dispatch` (superficie máquina de n8n, sin UI).
 
@@ -271,11 +271,38 @@ Pestaña **Analytics** con dos capas:
 - Métricas de publicaciones: impresiones, clics, reacciones, tasa de engagement (LinkedIn API o registradas tras la publicación → modelo `TargetMetric`, ver `docs/database.md`).
 - Métricas operativas: posts generados vs. aprobados, tiempo promedio de generación, volumen por canal.
 
-**b) Interpretación de datos (el componente estrella de IA).** El backend envía un resumen estructurado de métricas a un LLM, p. ej.:
-_"Analiza estas métricas de los últimos 15 días en LinkedIn. Identifica qué formatos o temáticas tuvieron mayor engagement y genera 3 recomendaciones concretas para las próximas publicaciones."_
-El dashboard muestra **"Insights Estratégicos por IA"**: resumen ejecutivo en texto claro, p. ej. _"Las publicaciones con tono técnico y casos de estudio obtuvieron un 32% más de alcance orgánico que los anuncios directos. Se sugiere programar el próximo post técnico el martes entre las 9:00 y 11:00 am."_
+**b) Interpretación de datos (el componente estrella de IA).** El backend envía el
+resumen agregado de Analytics (KPI, pipeline y rendimiento por canal) a Gemini,
+p. ej.:
+_"Analiza este resumen: identifica qué canal concentra el mejor engagement, en
+cuál hay margen de mejora y genera 3 recomendaciones concretas para las
+próximas publicaciones."_
+El dashboard muestra **"Insights Estratégicos por IA"**: un titular corto,
+resumen ejecutivo en texto claro y 3 recomendaciones, p. ej. _"Facebook
+concentra la mayor tasa de engagement; Instagram tiene margen para mejorar el
+copy. Se sugiere priorizar la próxima pieza en Facebook y probar una variante
+en Instagram."_ El prompt prohíbe inventar horarios, tendencias, formatos o
+causas que el agregado no demuestra.
 
-**Decisión de librería:** Shadcn UI **no es** un motor de gráficos — sus componentes `chart` (`ui.shadcn.com/docs/components/base/chart`) son envoltorios declarativos sobre **Recharts** (hoy Recharts v3). Por tanto el stack es **Shadcn UI (shell: cards, tabs, theming) + Recharts (motor de render, vía primitivas `chart` de Shadcn) + Tailwind**. Se descarta Chart.js: API imperativa y sin integración de primera clase con el theming Shadcn, mientras Recharts es React declarativo y el camino oficialmente documentado por Shadcn. Estado: **instalado y en uso** (capa a: KPIs + pipeline por estado + barras impresiones/interacciones por canal en `/dashboard/analytics`; series por destino quedan para la fase fina — el backend aún no publica ese endpoint; capa b: la generación de texto Gemini ya existe en `/dashboard/publications/new`, pero los Insights IA de Analytics siguen como placeholder).
+**Decisión de librería:** Shadcn UI **no es** un motor de gráficos — sus componentes `chart` (`ui.shadcn.com/docs/components/base/chart`) son envoltorios declarativos sobre **Recharts** (hoy Recharts v3). Por tanto el stack es **Shadcn UI (shell: cards, tabs, theming) + Recharts (motor de render, vía primitivas `chart` de Shadcn) + Tailwind**. Se descarta Chart.js: API imperativa y sin integración de primera clase con el theming Shadcn, mientras Recharts es React declarativo y el camino oficialmente documentado por Shadcn. Estado: **instalado y en uso** (capa a: KPIs + pipeline por estado + barras impresiones/interacciones por canal en `/dashboard/analytics`; series por destino quedan para la fase fina — el backend aún no publica ese endpoint; capa b: **implementada**).
+
+**Implementación de la capa b (`StrategicInsightsCard`).** La tarjeta se ubica
+entre los KPIs y los gráficos y consume `POST /analytics/insights` con la marca
+activa. Muestra:
+
+- un titular corto y un resumen ejecutivo interpretando los gráficos;
+- exactamente 3 recomendaciones accionables;
+- fecha de generación, indicador de cache y aviso ámbar si `stale: true`
+  (los datos cambiaron después del análisis);
+- botón **Actualizar análisis** (fuerza la regeneración con cooldown de 10 min)
+  y estado de carga/error con reintento.
+
+El backend cachea por hash de los datos: abrir la vista repetidamente **no**
+genera llamadas nuevas. Se regenera como máximo cada 6 h si los datos cambiaron,
+o cada 24 h aunque no cambien; el detalle está en `docs/backend.md` §8.1. Sin
+métricas la tarjeta no se renderiza y el backend responde `422` sin llamar a
+Gemini. El texto generado es una interpretación del agregado (no series
+temporales): el prompt prohíbe inventar horarios, tendencias o causas.
 
 ```bash
 pnpm --filter web run dev     # frontend en desarrollo

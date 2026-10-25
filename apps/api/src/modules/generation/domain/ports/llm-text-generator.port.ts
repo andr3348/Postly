@@ -1,13 +1,19 @@
 import type { GenerationMode } from '../generated-content.entity.js';
 
 /**
+ * Tareas de texto que comparten el adaptador Gemini. `INSIGHTS` no es un modo
+ * del formulario: es una interpretación estructurada de Analytics.
+ */
+export type LlmTextTask = GenerationMode | 'INSIGHTS';
+
+/**
  * Entrada mínima del puerto. El adaptador no conoce marcas ni HTTP:
  * recibe prompts ya armados y devuelve texto + metadatos.
  */
 export interface LlmTextGeneratorInput {
   readonly systemPrompt: string;
   readonly userPrompt: string;
-  readonly mode: GenerationMode;
+  readonly mode: LlmTextTask;
 }
 
 export interface LlmTextGeneratorResult {

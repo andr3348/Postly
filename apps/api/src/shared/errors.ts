@@ -73,6 +73,19 @@ export class TargetNotPublishedError extends Error {
   }
 }
 
+/**
+ * No hay snapshots de métricas publicadas para interpretar. Evita gastar una
+ * llamada a Gemini cuando Analytics todavía está vacío.
+ */
+export class AnalyticsInsightUnavailableError extends Error {
+  constructor() {
+    super(
+      'Aún no hay métricas publicadas para analizar. Publica contenido y espera la recolección de métricas.',
+    );
+    this.name = 'AnalyticsInsightUnavailableError';
+  }
+}
+
 export class InvalidPublicationTransitionError extends Error {
   constructor(from: string, to: string) {
     super(`Cannot transition publication from ${from} to ${to}`);
