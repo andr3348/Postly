@@ -30,7 +30,9 @@ RUN pnpm --filter database run build \
   && pnpm --filter api run build \
   && pnpm --filter api deploy --prod --legacy /app/runtime \
   && cp -a /app/apps/api/dist /app/runtime/dist \
-  && cp /app/apps/api/prisma.runtime.config.mjs /app/runtime/prisma.runtime.config.mjs
+  && cp /app/apps/api/prisma.runtime.config.mjs /app/runtime/prisma.runtime.config.mjs \
+  && cp /app/apps/api/docker-entrypoint.sh /app/runtime/docker-entrypoint.sh \
+  && chmod +x /app/runtime/docker-entrypoint.sh
 
 # pnpm deja el CLI de Prisma en el store virtual (dev dependency de
 # @postly/database). Se expone para que Render pueda correr migraciones antes
@@ -63,4 +65,4 @@ COPY --from=build /app/runtime/ ./
 
 # Render inyecta PORT (default 10000); main.ts ya lo respeta.
 EXPOSE 10000
-CMD ["node", "dist/main.js"]
+CMD ["/app/docker-entrypoint.sh"]

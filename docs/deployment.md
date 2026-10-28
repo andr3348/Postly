@@ -147,11 +147,34 @@ publicación demo.
    - Build context: raíz del repo
    - Plan: Free
    - Health check: `/api`
-3. Pre-deploy command (migraciones antes de arrancar):
+3. **Migraciones en Render free.** El *Pre-deploy command* es una función de
+   pago. Para free hay dos opciones:
 
-```bash
-node node_modules/prisma/build/index.js migrate deploy --config=prisma.runtime.config.mjs
-```
+   **A. Aplicarlas al arrancar el contenedor (recomendada para la demo):**
+
+   Configurar `RUN_MIGRATIONS_ON_START=true`. El entrypoint ejecuta
+   `prisma migrate deploy` antes de `node dist/main.js`; es idempotente y
+   `migrate deploy` usa el lock de Prisma. En un solo servicio free no hay
+   problema de concurrencia.
+
+   **B. Ejecutarlas manualmente antes de cada deploy:**
+
+   ```bash
+   DATABASE_URL='postgresql://...:5432/postgres?sslmode=require' \
+     pnpm --filter database exec prisma migrate deploy
+   ```
+
+   Y dejar `RUN_MIGRATIONS_ON_START` sin definir (o en `false`).
+
+   Si en el futuro se pasa a un plan pago, el Pre-deploy command equivalente
+   es:
+
+   ```bash
+   node node_modules/prisma/build/index.js migrate deploy --config=prisma.runtime.config.mjs
+   ```
+
+   En ese caso conviene dejar `RUN_MIGRATIONS_ON_START=false` para no repetir
+   la comprobación en cada arranque.
 
 4. Variables de entorno mínimas:
 
@@ -159,6 +182,7 @@ node node_modules/prisma/build/index.js migrate deploy --config=prisma.runtime.c
 | --- | --- |
 | `NODE_ENV` | `production` (ya viene en la imagen) |
 | `DATABASE_URL` | Session Pooler de Supabase |
+| `RUN_MIGRATIONS_ON_START` | `true` en free; `false` si se usa pre-deploy/manual |
 | `JWT_ACCESS_SECRET` | secreto nuevo (`openssl rand -hex 32`) |
 | `ENCRYPTION_KEY` | **64 hex chars**, estable; no rotar entre OAuth y publicación |
 | `N8N_API_KEY` | secreto compartido con n8n |
@@ -178,17 +202,20 @@ El Dockerfile:
 - buildea `@postly/database` (Prisma Client) y `api`;
 - publica solo el API + `@postly/database` con `pnpm deploy --prod --legacy`
   (no incluye `apps/web`);
-- copia `dist` (está gitignored) e incluye el CLI de Prisma y
-  `prisma.runtime.config.mjs` para el pre-deploy (por eso la imagen conserva
-  Prisma CLI; el resto de devDependencies del API no se usa en runtime);
-- corre como `node dist/main.js` en `node:24-bookworm-slim` con `openssl`.
+- copia `dist` (está gitignored) e incluye el CLI de Prisma,
+  `prisma.runtime.config.mjs` y `docker-entrypoint.sh` para migrar en free
+  (por eso la imagen conserva Prisma CLI; el resto de devDependencies del API
+  no se usa en runtime);
+- arranca con el entrypoint: si `RUN_MIGRATIONS_ON_START=true`, aplica
+  migraciones y luego ejecuta `node dist/main.js`; si no, arranca directo.
 
 Build local de prueba:
 
 ```bash
 docker build -f apps/api/Dockerfile -t postly-api .
 docker run --rm -p 10000:10000 --env-file apps/api/.env \
-  -e DATABASE_URL='postgresql://...' -e PORT=10000 postly-api
+  -e DATABASE_URL='postgresql://...' -e PORT=10000 \
+  -e RUN_MIGRATIONS_ON_START=true postly-api
 ```
 
 `GET http://localhost:10000/api` debe responder `Hello World!`.
@@ -292,6 +319,8 @@ DB_POSTGRESDB_SCHEMA=n8n
 ## 11. Checklist antes de la sustentación
 
 - [ ] `GET https://<api>.onrender.com/api` responde 200.
+- [ ] Migraciones aplicadas: `RUN_MIGRATIONS_ON_START=true` o comando manual
+      ejecutado antes del deploy.
 - [ ] Login y `/api/analytics/summary` funcionan a través del Worker.
 - [ ] Cold start del API probado (dejar 15 min sin tráfico y entrar).
 - [ ] OAuth de Meta configurado (si aplica) con redirect HTTPS.
