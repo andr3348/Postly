@@ -8,7 +8,8 @@
 >
 > Este README resume el proyecto y cómo ponerlo en marcha. El detalle vive en
 > [`docs/`](docs/): [`backend.md`](docs/backend.md) · [`frontend.md`](docs/frontend.md)
-> · [`database.md`](docs/database.md) · [`n8n.md`](docs/n8n.md). Si algo contradice a esos docs, los docs mandan.
+> · [`database.md`](docs/database.md) · [`n8n.md`](docs/n8n.md) ·
+> [`deployment.md`](docs/deployment.md). Si algo contradice a esos docs, los docs mandan.
 
 ## 1. El problema
 
@@ -123,9 +124,14 @@ Postly/
 ├── apps/api/          # NestJS — detalle en docs/backend.md
 ├── apps/web/          # Next.js — detalle en docs/frontend.md
 ├── packages/database/ # @postly/database, esquema y conexión — docs/database.md
-├── docs/              # backend.md · frontend.md · database.md · n8n.md
+├── docs/              # backend.md · frontend.md · database.md · n8n.md · deployment.md
 └── compose.yaml       # PG local: postly/postly/postly @ localhost:5433
 ```
+
+> **Despliegue de muestra:** la guía free tier (Cloudflare Workers + Render +
+> Supabase + R2) está en [`docs/deployment.md`](docs/deployment.md). Ojo: n8n
+> en Render free no es fiable para workflows programados; la guía explica las
+> alternativas.
 
 ## 6. Puesta en marcha (5 minutos)
 

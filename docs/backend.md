@@ -3,6 +3,8 @@
 > Patrón vigente: Clean Architecture por módulo
 > (`modules/<modulo>/{domain,application,infrastructure,presentation}`),
 > estrenado en `modules/auth` y a replicar en el resto.
+> Despliegue Docker/Render: [`deployment.md`](./deployment.md) y
+> [`../apps/api/Dockerfile`](../apps/api/Dockerfile).
 
 ## 1. Módulo auth (JWT + multisesión + argon2id)
 
