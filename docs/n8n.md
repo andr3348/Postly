@@ -460,3 +460,12 @@ recolección de métricas funcionando en el VPS con las URLs públicas.
 
 **Criterio de cierre:** una falla de n8n genera una alerta accionable y existe
 un runbook para diagnosticar y recuperar el servicio.
+
+### 9.5 Hosting free para la muestra
+
+Render free **no sirve** para los workflows programados: el servicio duerme a
+los 15 min, no tiene disco persistente y comparte las 750 h del workspace con
+el API. Si n8n duerme, los Schedule Trigger de publicación y métricas no
+ejecutan. Opciones: n8n en Render paid, una VM always-free (Oracle Cloud) o
+n8n local con Cloudflare Tunnel durante la demo. El detalle y la comparación
+están en [`deployment.md`](./deployment.md) §4.
