@@ -114,7 +114,7 @@ por dispositivo con refresh rotatorio y logout en servidor.
 | Backend         | NestJS 12, `@nestjs/jwt` + `argon2` + `zod`, `vitest`, `oxlint`       |
 | Datos           | Prisma **7.10.0** (NO v8 RC), PostgreSQL **17-alpine**                |
 | Frontend        | Next.js 16.3.5, React 19, Tailwind 4 (Shadcn + Recharts instalados)  |
-| Orquestación/IA | n8n (publicación FB/IG + recolección de métricas) + Gemini texto (IDEAS/COPY/IMPROVE) + fase 2: modo agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados |
+| Orquestación/IA | n8n (publicación FB/IG + recolección de métricas) + Gemini para Ideas y modo Agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados |
 
 ## 5. Estructura
 
@@ -165,7 +165,7 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 - [x] Obj. 3: backend — campañas, persistencia, LLMs/difusión.
       Hecho: auth, marcas, cuentas conectadas (+ verificación real), publications
       con targets/métricas, superficie de despacho n8n, resumen analítico,
-      generación de texto con Gemini (`POST /api/v1/generations/text`) y modo
+      generación de ideas con Gemini (`POST /api/v1/generations/text`) y modo
       agente (`POST /api/v1/generations/agent`: Gemini → fal.ai → Cloudflare R2
       → DRAFT). Pendiente ambiental: probar con credenciales reales de fal.ai/R2
       (el código y los tests usan mocks).
@@ -201,22 +201,21 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
    por rol en `/brands` y `/brands/:id/accounts` (módulo connected-accounts);
    paginación de la bandeja de publicaciones; cambio de contraseña; Swagger;
    deuda menor: unificar el lockfile duplicado (`apps/web/pnpm-lock.yaml`).
-3. [x] **Generación de texto con Gemini (MVP)** — `POST /api/v1/generations/text`
-   (`IDEAS | COPY | IMPROVE`) con contexto de `Brand`, JSON estructurado, Zod y
-   fallback `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Panel en
-   `/dashboard/publications/new` con "Más ideas" acumulativo, "Desarrollar" y
-   "Usar este texto"; la generación no persiste, pero al crear el `DRAFT` se
-   audita el `modelText` real (incluido el fallback). Los errores de Gemini se
-   explican por causa y solo ofrecen **Reintentar** cuando son reintentables. La
-   media sigue manual en Texto/Ideas.
+3. [x] **Generación de ideas con Gemini (MVP)** — `POST /api/v1/generations/text`
+   (`IDEAS`) con contexto de `Brand`, JSON estructurado, Zod y fallback
+   `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Panel en
+   `/dashboard/publications/new` con "Más ideas" acumulativo; la generación no
+   persiste publicaciones. Los errores de Gemini se explican por causa y solo
+   ofrecen **Reintentar** cuando son reintentables. La media sigue manual en
+   Ideas.
    [x] **Fase 2 — modo agente (un prompt → DRAFT con media):** desde un solo
    prompt, Gemini prellena el borrador (título + descripción + hashtags) y
    produce el guion de la media; el backend envía ese guion a `MediaGenerator`
    (fal.ai: imagen FLUX / video Kling) y guarda el resultado en `MediaStorage`
    — **Cloudflare R2** (API compatible con S3, URL pública) —, auditando
-   `modelMedia`/`tokensUsed`. El usuario revisa/edita antes de programar. Las
-   pestañas Texto/Ideas y el formulario manual se conservan como fallback, y n8n
-   sigue siendo solo despacho. Backend (`docs/backend.md` §9.2) y panel
+   `modelText`/`modelMedia`/`tokensUsed`. El usuario revisa/edita antes de
+   programar. Las pestañas Agente/Ideas y el formulario manual se conservan como
+   fallback, y n8n sigue siendo solo despacho. Backend (`docs/backend.md` §9.2) y panel
    (`docs/frontend.md` §4.2–4.3) completos; probar con credenciales reales de
    fal.ai/R2 queda pendiente (sin keys en este entorno).
    Base lista: `Publication.title` opcional (migración + UI; en el dashboard

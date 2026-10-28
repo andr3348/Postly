@@ -658,33 +658,32 @@ auditoría.
 
 ## 9. Módulo generation (Gemini + modo agente fal.ai/R2)
 
-Tiene dos superficies: `text` genera ideas y copy con el contexto de una marca
-**sin persistir nada** (no crea `Publication`, solo lee `Brand`; la respuesta
-prellena el formulario) y `agent` orquesta texto → media → almacenamiento
-propio → borrador persistido.
+Tiene dos superficies: `text` genera ideas con el contexto de una marca
+**sin persistir nada** (no crea `Publication`, solo lee `Brand`) y `agent`
+orquesta texto → media → almacenamiento propio → borrador persistido.
 
-### 9.1 Texto (stateless)
+### 9.1 Ideas (stateless)
 
 ```text
 POST /api/v1/generations/text
 body: {
   brandId,
-  mode: IDEAS | COPY | IMPROVE,
-  prompt?, platform?, format?, mediaType?,
-  excludeIdeas?, currentCopy?, feedback?
+  mode: IDEAS,
+  prompt, platform?, format?, mediaType?,
+  excludeIdeas?
 }
 response: { model, tokensUsed, ideas[], variants[] }
 ```
 
-Reglas de entrada: `prompt` es obligatorio en `IDEAS` y `COPY`;
-`currentCopy` es obligatorio en `IMPROVE`; `excludeIdeas` (máximo 30) se usa
+Reglas de entrada: `prompt` es obligatorio; `excludeIdeas` (máximo 30) se usa
 para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 
 - `IDEAS`: 3 tarjetas con `title`, `angle`, `hook`, `whyItWorks` y
   `suggestedFormat`.
-- `COPY` / `IMPROVE`: 3 variantes con `title`, `copy`, `hashtags`, `cta`,
-  `mediaPrompt` y `altText`. El `title` (≤200) prellena el título del borrador
-  y es el que usa el modo agente.
+- `COPY`: modo interno que reutiliza el Agente para generar 3 variantes con
+  `title`, `copy`, `hashtags`, `cta`, `mediaPrompt` y `altText`. El `title`
+  (≤200) prellena el título del borrador. No se expone en el endpoint público
+  ni en la UI.
 - El prompt de sistema se arma con `Brand.name`, `aiTone`, `aiBrandVoice`,
   `aiTargetAudience` y `defaultHashtags` (`application/build-brand-prompt.ts`);
   los datos de marca son contexto, no instrucciones. Las instrucciones se

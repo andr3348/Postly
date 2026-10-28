@@ -2,7 +2,7 @@
 
 > Estado: Autenticación tradicional completada (login/registro, multisesión y logout con revocación). Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
 > Integración con backend NestJS activa mediante cookies HttpOnly, sesión sincronizada cliente y proxy `/api`.
-> Asistente IA de texto (Gemini) integrado en la creación de publicaciones.
+> Asistente IA de ideas (Gemini) y modo Agente integrados en la creación de publicaciones.
 > Biblioteca de medios (`/dashboard/library`) completada sobre R2/fal.ai (solo lectura).
 
 ## 1. Arquitectura Híbrida: App Router + Feature-Driven
@@ -32,8 +32,8 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`).
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.
 - **`src/features/ai`:**
-  - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (IDEAS/COPY/IMPROVE).
-  - `components/AiAssistantPanel.tsx`: panel de ideas/copy, acumulativo con "Más ideas", desarrollo de una idea, mejora con feedback y "Usar este texto".
+  - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (solo `IDEAS`) y `POST /api/v1/generations/agent`.
+  - `components/AiAssistantPanel.tsx`: panel con las pestañas Agente e Ideas; las ideas son acumulativas con "Más ideas".
 - **`src/features/library`:**
   - `api.ts`: contrato tipado de `GET /publications/media` (solo publicaciones con media fal, paginadas de 24 en 24).
   - `components/MediaLibrary.tsx`: grid responsive con filtros por tipo, previews, paginación y modal de detalle; solo lectura y copia de URL.
@@ -78,7 +78,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Marcas                             | `/dashboard/brands`             | Completado    | CRUD `/brands` + contexto global (`BrandProvider`, persistido) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
-| Crear publicación                  | `/dashboard/publications/new`   | Completado    | `POST /publications` (borrador de la marca activa: título opcional, descripción y media) → redirige al detalle; panel IA con `POST /api/v1/generations/text` (stateless) o `POST /api/v1/generations/agent` (texto + media + DRAFT) |
+| Crear publicación                  | `/dashboard/publications/new`   | Completado    | `POST /publications` (borrador de la marca activa: título opcional, descripción y media) → redirige al detalle; panel IA con Ideas (`POST /api/v1/generations/text`, stateless) o Agente (`POST /api/v1/generations/agent`, texto + media + DRAFT) |
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | Facebook/Instagram con OAuth de Meta (`start` → callback → selector de página → `complete`; IG depende de Facebook) + CRUD anidado `/brands/:id/accounts` y `POST /verify` como respaldo manual (también LinkedIn/TikTok) + badge `EXPIRED` |
@@ -108,8 +108,9 @@ En `/dashboard/publications/new` (y en el editor unificado) el panel
 `AiAssistantPanel` vive en la misma vista que el formulario manual, arriba en
 pantallas pequeñas:
 
-- **Pestañas Agente | Texto | Ideas.** Al crear, **Agente** es la opción por
-  defecto; en edición se oculta (`hideAgent`) porque crearía otro borrador.
+- **Pestañas Agente | Ideas.** Al crear, **Agente** es la opción por defecto; en
+  edición se oculta (`hideAgent`) porque crearía otro borrador y solo queda
+  **Ideas**.
 - **Agente (solo al crear):** exige marca activa, brief, plataforma y formato
   (`REEL` solo Facebook/Instagram). Un único request a
   `POST /api/v1/generations/agent`: el backend genera el texto (Gemini), la
@@ -121,29 +122,18 @@ pantallas pequeñas:
 - **Ideas:** genera 3 tarjetas con título, ángulo, hook, por qué funciona y
   formato sugerido. **Más ideas** vuelve a llamar al endpoint enviando
   `excludeIdeas` con los títulos ya mostrados, y **anexa** las nuevas tarjetas
-  (no reemplaza).
-- **Desarrollar:** toma una idea y pasa al modo Texto con el brief enriquecido
-  para generar 3 variantes de copy.
-- **Texto:** muestra las variantes con título, hashtags, CTA y propuesta de
-  media. Cada variante se puede **Mejorar** con una indicación (modo `IMPROVE`).
-  En edición, mientras no hay variantes, aparece la tarjeta "Texto actual del
-  borrador" con **Mejorar este texto**, que usa el copy guardado como
-  `currentCopy`.
-- **Usar este texto:** prellena **descripción** (`copy`) + **título** (`title` de
-  la variante) + prompt original + `modelText` en `PublicationForm` mediante la
-  prop `fill` (con `nonce`); no toca la URL ni el tipo de media. El formulario
-  sigue siendo editable y es el único que guarda al crear.
-- Cada variante conserva el modelo real que la generó (incluido el fallback); el
-  formulario lo envía como `modelText` al crear el borrador sin mostrarlo. Un
-  borrador escrito manualmente queda como `"manual"`.
-- **Texto/Ideas son stateless:** no crean publicaciones ni escriben en la base
-  de datos. La media se agrega manualmente en el formulario.
+  (no reemplaza). Las ideas son solo inspiración: no rellenan el formulario ni
+  crean publicaciones.
+- **Ideas es stateless:** no crea publicaciones ni escribe en la base de datos.
+  La media se agrega manualmente en el formulario. El Agente sí persiste el
+  `DRAFT` con el `modelText` real (incluido el fallback); un borrador escrito
+  manualmente queda como `"manual"`.
 - El panel envía plataforma, formato (`FEED`/`REEL`) y tipo de media opcionales
-  para adaptar el copy. En modo agente, `REEL` fuerza video y el selector de
+  para adaptar las ideas. En modo agente, `REEL` fuerza video y el selector de
   media se deshabilita.
 - Si Gemini/fal.ai fallan, el panel muestra un mensaje en español según la
   causa; cuando el API marca `retryable`, aparece **Reintentar**, que repite la
-  misma solicitud (texto o agente). Si no es reintentable (configuración,
+  misma solicitud (ideas o agente). Si no es reintentable (configuración,
   autenticación, seguridad), solo se muestra el mensaje.
 - Las instrucciones del modelo se escriben en inglés, pero todo el contenido
   generado se devuelve en español neutro latinoamericano; la interfaz y los
@@ -159,8 +149,9 @@ pantallas pequeñas:
   (`/dashboard/publications/:id/edit`) comparten el mismo grid y
   `PublicationForm`; el modal "Editar borrador" del detalle se eliminó.
 - `PublicationEditor` carga el borrador con `getPublicationCached`, usa el
-  `brandId` del propio borrador, oculta la pestaña Agente y precarga todos los
-  campos (incluido el título). Solo se edita `DRAFT`: si el estado avanzó,
+  `brandId` del propio borrador, oculta la pestaña Agente (queda solo Ideas) y
+  precarga todos los campos (incluido el título). Solo se edita `DRAFT`: si el
+  estado avanzó,
   muestra un aviso con enlace al detalle.
 - Guardar hace `PATCH /publications/:id` con `updateDraftFormSchema`, invalida
   el caché de publicaciones y vuelve al detalle. El botón "Editar borrador" del
