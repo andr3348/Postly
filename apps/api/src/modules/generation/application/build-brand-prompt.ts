@@ -12,7 +12,6 @@ export interface BrandPrompts {
 const MODE_LABEL: Record<GenerationMode, string> = {
   IDEAS: 'ideas',
   COPY: 'ready-to-publish copy',
-  IMPROVE: 'improve existing copy',
 };
 
 const OUTPUT_LANGUAGE_RULE =
@@ -69,14 +68,6 @@ export function buildBrandPrompt(
     );
   }
 
-  if (input.currentCopy !== undefined && input.currentCopy.trim() !== '') {
-    lines.push('', 'Current copy to improve:', input.currentCopy.trim());
-  }
-
-  if (input.feedback !== undefined && input.feedback.trim() !== '') {
-    lines.push('', 'Additional user feedback:', input.feedback.trim());
-  }
-
   if (input.format === 'REEL') {
     lines.push(
       '',
@@ -103,9 +94,7 @@ function outputInstructions(mode: GenerationMode): string {
   }
 
   return [
-    mode === 'IMPROVE'
-      ? 'Improve the current copy by applying the user feedback while preserving the original intent.'
-      : 'Generate exactly 3 copy variants ready for review.',
+    'Generate exactly 3 copy variants ready for review.',
     'Return a JSON object with this exact shape:',
     '{"variants":[{"title":"...","copy":"...","hashtags":["#..."],"cta":"...","mediaPrompt":"...","altText":"..."}]}',
     'Write all variant fields in neutral Latin American Spanish. Each variant must include a short headline title (max 200 characters), copy, hashtags, CTA, a media description, and alt text.',

@@ -1,5 +1,5 @@
-/** Modos soportados por el asistente de texto. */
-export type GenerationMode = 'IDEAS' | 'COPY' | 'IMPROVE';
+/** Modos de generación: Ideas para el panel y COPY interno del Agente. */
+export type GenerationMode = 'IDEAS' | 'COPY';
 
 export type GenerationPlatform =
   'FACEBOOK' | 'INSTAGRAM' | 'LINKEDIN' | 'TIKTOK';
@@ -40,8 +40,6 @@ export interface GenerateTextInput {
   readonly format?: GenerationFormat;
   readonly mediaType?: GenerationMediaType;
   readonly excludeIdeas?: readonly string[];
-  readonly currentCopy?: string;
-  readonly feedback?: string;
 }
 
 /** Resultado ya validado que consume el controller. */
