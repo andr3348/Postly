@@ -246,4 +246,90 @@ describe('CompleteMetaOAuthUseCase', () => {
       }),
     ).rejects.toBeInstanceOf(MetaOAuthError);
   });
+
+  it('rejects a page whose tasks do not allow publishing', async () => {
+    const sessions = stubMetaOAuthSessionsRepository({
+      getSession: async () =>
+        metaSession({
+          pages: [{ ...BASE_PAGE, tasks: ['ANALYZE'] }],
+        }),
+    });
+    const useCase = new CompleteMetaOAuthUseCase(
+      stubBrandsRepository(),
+      stubConnectedAccountsRepository(),
+      sessions,
+      stubMetaOAuthClient(),
+    );
+
+    await expect(
+      useCase.execute({
+        brandId: BASE_BRAND.id,
+        userId: USER_ID,
+        sessionId: 'session-1',
+        pageId: BASE_PAGE.id,
+      }),
+    ).rejects.toMatchObject({ code: 'META_PAGE_PERMISSION', httpStatus: 400 });
+  });
+
+  it('rejects a token without pages_manage_posts', async () => {
+    const sessions = stubMetaOAuthSessionsRepository({
+      getSession: async () => metaSession(),
+    });
+    const client = stubMetaOAuthClient({
+      debugPageToken: async () => ({
+        isValid: true,
+        expiresAt: null,
+        scopes: ['pages_show_list'],
+      }),
+    });
+    const useCase = new CompleteMetaOAuthUseCase(
+      stubBrandsRepository(),
+      stubConnectedAccountsRepository(),
+      sessions,
+      client,
+    );
+
+    await expect(
+      useCase.execute({
+        brandId: BASE_BRAND.id,
+        userId: USER_ID,
+        sessionId: 'session-1',
+        pageId: BASE_PAGE.id,
+      }),
+    ).rejects.toMatchObject({ code: 'META_PAGE_PERMISSION', httpStatus: 400 });
+  });
+
+  it('allows connecting when Meta does not return tasks or scopes', async () => {
+    const completed: string[] = [];
+    const accounts = stubConnectedAccountsRepository({
+      upsertMetaPage: async (brandId) => ({
+        account: { ...BASE_ACCOUNT, brandId, platform: 'FACEBOOK' },
+        instagram: null,
+      }),
+    });
+    const sessions = stubMetaOAuthSessionsRepository({
+      getSession: async () => metaSession({ pages: [{ ...BASE_PAGE, tasks: [] }] }),
+      completeSession: async (id) => {
+        completed.push(id);
+      },
+    });
+    const client = stubMetaOAuthClient({
+      debugPageToken: async () => ({ isValid: true, expiresAt: null, scopes: [] }),
+    });
+    const useCase = new CompleteMetaOAuthUseCase(
+      stubBrandsRepository(),
+      accounts,
+      sessions,
+      client,
+    );
+
+    await useCase.execute({
+      brandId: BASE_BRAND.id,
+      userId: USER_ID,
+      sessionId: 'session-1',
+      pageId: BASE_PAGE.id,
+    });
+
+    expect(completed).toEqual(['session-1']);
+  });
 });

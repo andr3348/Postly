@@ -47,7 +47,12 @@ describe('MetaOAuth (e2e)', () => {
     debugPageToken: async () => ({
       isValid: true,
       expiresAt: null,
-      scopes: ['pages_show_list', 'pages_manage_posts'],
+      scopes: [
+        'pages_show_list',
+        'pages_manage_posts',
+        'instagram_basic',
+        'instagram_content_publish',
+      ],
     }),
     getPageInstagram: async () => instagramResult,
   };

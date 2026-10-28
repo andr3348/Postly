@@ -5,6 +5,8 @@ import {
   ConflictException,
   ExceptionFilter,
   ForbiddenException,
+  InternalServerErrorException,
+  Logger,
   NotFoundException,
   UnauthorizedException,
   UnprocessableEntityException,
@@ -69,6 +71,8 @@ import {
   UnsupportedRetryPlatformError,
 )
 export class DomainExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(DomainExceptionFilter.name);
+
   catch(exception: Error, host: ArgumentsHost): void {
     if (exception instanceof AiGenerationError) {
       const response = host.switchToHttp().getResponse<Response>();
@@ -135,6 +139,19 @@ export class DomainExceptionFilter implements ExceptionFilter {
     if (exception instanceof AnalyticsInsightUnavailableError) {
       throw new UnprocessableEntityException(exception.message);
     }
-    throw new UnauthorizedException(exception.message);
+    if (
+      exception instanceof InvalidCredentialsError ||
+      exception instanceof InvalidRefreshTokenError
+    ) {
+      throw new UnauthorizedException(exception.message);
+    }
+
+    // Error de dominio listado en @Catch pero sin traducción explícita: no es
+    // un 401. Se registra y se responde 500 sin filtrar detalles internos.
+    this.logger.error(
+      `[domain-filter] Unhandled ${exception.name}: ${exception.message}`,
+      exception.stack,
+    );
+    throw new InternalServerErrorException('Error interno del servidor');
   }
 }

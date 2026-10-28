@@ -446,7 +446,16 @@ conectada).
 | `META_FACEBOOK_NOT_CONNECTED` | 409 | Se intentó conectar IG sin Facebook | Conectar Facebook primero. |
 | `META_PAGE_MISMATCH` | 409 | Instagram ya está vinculado a otra Page | Desconectar Instagram antes de cambiar de Page. |
 | `META_INSTAGRAM_NOT_LINKED` | 400 | La Page no expone una cuenta IG profesional | Vincularla en Instagram o Meta Business Suite. |
+| `META_PAGE_PERMISSION` | 400 | La Page no tiene tareas de publicación o el token no incluye `pages_manage_posts`/permisos de Instagram | Pedir `MANAGE`/`CREATE_CONTENT` en la Page, reconectar aceptando todos los permisos o revisar el `config_id`. |
 | `META_GRAPH_ERROR` | 400/502 | Error de Meta o de red | Revisar el estado de Meta y reintentar. |
+
+Diagnóstico: el callback conserva el `error_description` de Meta en la sesión
+`FAILED` (ya no etiqueta cualquier error como “cancelaste”), y
+`MetaGraphOAuthClient` registra en el log el endpoint, HTTP, código/subcódigo y
+`fbtrace_id`, **sin** tokens ni query strings. Al completar la Page se validan
+`tasks` y `scopes` disponibles: si Meta informa que faltan permisos de
+publicación, responde `META_PAGE_PERMISSION` antes de guardar una conexión que
+fallaría en n8n.
 
 **Límites y comportamientos conocidos**
 
@@ -496,7 +505,7 @@ Solo-lectura, sin publicar nada; el rechazo del proveedor es
   pendiente (requiere `r_organization_social`).
 - **TikTok:** `GET open.tiktokapis.com/v2/user/info/` (Bearer).
 
-**Tests**: 37 unitarios (`test/unit/modules/connected-accounts/`: 12 previos + 25 del OAuth de Meta) y dos flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir) y `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso (start → callback 302 → sesión sin tokens → completar página → conectar IG desde Facebook → cascada de desconexión → 409 sin Facebook → 400 sin IG vinculado; verifica cifrado en reposo y no reuso del state).
+**Tests**: 47 unitarios (`test/unit/modules/connected-accounts/`: 12 previos + 35 del OAuth de Meta) y dos flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir) y `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso (start → callback 302 → sesión sin tokens → completar página → conectar IG desde Facebook → cascada de desconexión → 409 sin Facebook → 400 sin IG vinculado; verifica cifrado en reposo y no reuso del state).
 
 ## 7. Módulo dispatch (superficie n8n)
 

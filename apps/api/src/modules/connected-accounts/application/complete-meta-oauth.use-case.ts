@@ -15,6 +15,7 @@ import {
 } from '../domain/ports/meta-oauth-sessions.repository.js';
 import type { ConnectedAccount } from '../domain/connected-account.entity.js';
 import type { MetaInstagramAsset } from '../domain/meta-oauth.entity.js';
+import { assertPageCanPublish } from './meta-publishing-permissions.js';
 import { assertSessionOwnership } from './meta-oauth-session.js';
 
 export interface CompleteMetaOAuthInput {
@@ -97,6 +98,8 @@ export class CompleteMetaOAuthUseCase {
         'Meta rechazó el token de la página. Vuelve a conectar.',
       );
     }
+
+    assertPageCanPublish(page, tokenInfo.scopes);
 
     const connection = await this.accounts.upsertMetaPage(input.brandId, {
       page: {

@@ -204,6 +204,10 @@ pantallas pequeñas:
   - *No pages / permisos*: el usuario no administra la Page o la configuración
     de Meta no incluye Pages/Instagram (`config_id` incompleto o Advanced
     Access pendiente).
+  - *Permisos de publicación*: `META_PAGE_PERMISSION` indica que la Page no
+    tiene `MANAGE`/`CREATE_CONTENT` o que el token no incluye
+    `pages_manage_posts`/`instagram_content_publish`; reconectar aceptando todos
+    los permisos o pedir el rol adecuado en la Page.
   - *Instagram no vinculado*: la cuenta no es profesional o no está asociada a
     la Page; también puede faltar el permiso en App Review.
   - *Require App Secret*: ver la nota de `appsecret_proof` en
