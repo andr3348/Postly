@@ -1,14 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AiAssistantPanel } from "@/features/ai/components/AiAssistantPanel";
 import { useBrand } from "@/features/brands/BrandContext";
 import { createPublication, invalidatePublications } from "@/features/publications/api";
-import {
-  PublicationForm,
-  type PublicationFormFill,
-} from "@/features/publications/components/PublicationForm";
+import { PublicationForm } from "@/features/publications/components/PublicationForm";
 import type {
   CreatePublicationFormInput,
   UpdateDraftFormInput,
@@ -22,25 +18,6 @@ import type {
 export default function NewPublicationPage() {
   const router = useRouter();
   const { selectedId } = useBrand();
-  const [fill, setFill] = useState<PublicationFormFill>();
-
-  const handleUseText = (data: {
-    title: string;
-    copy: string;
-    originalPrompt: string;
-    modelText: string;
-  }): void => {
-    setFill((current) => ({
-      ...data,
-      nonce: (current?.nonce ?? 0) + 1,
-    }));
-    window.requestAnimationFrame(() => {
-      document.getElementById("publication-form")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    });
-  };
 
   // El agente ya creó el DRAFT en el backend: se navega a editarlo.
   const handleAgentDraft = (publicationId: string): void => {
@@ -65,9 +42,6 @@ export default function NewPublicationPage() {
       copy: data.copy,
       mediaUrl: data.mediaUrl,
       mediaType: data.mediaType,
-      ...("modelText" in data && data.modelText !== undefined
-        ? { modelText: data.modelText }
-        : {}),
     });
     invalidatePublications();
     router.replace(`/dashboard/publications/${created.id}`);
@@ -88,7 +62,6 @@ export default function NewPublicationPage() {
         <AiAssistantPanel
           key={selectedId ?? "no-brand"}
           brandId={selectedId}
-          onUseText={handleUseText}
           onAgentDraft={handleAgentDraft}
         />
         <div
@@ -100,13 +73,12 @@ export default function NewPublicationPage() {
               Datos de la publicación
             </h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Puedes usar el texto del asistente o escribirlo manualmente.
+              Completa los datos manualmente o genera el borrador con el Agente.
             </p>
           </div>
           <PublicationForm
             mode="create"
             brandId={selectedId ?? undefined}
-            fill={fill}
             submitLabel="Crear borrador"
             onSubmit={handleCreate}
           />

@@ -57,21 +57,4 @@ describe('buildBrandPrompt', () => {
     expect(prompts.userPrompt).toContain('9:16');
     expect(prompts.systemPrompt).toContain('"variants"');
   });
-
-  it('incluye el copy actual y el feedback para el modo IMPROVE', () => {
-    const prompts = buildBrandPrompt(BASE_BRAND, {
-      brandId: BASE_BRAND.id,
-      mode: 'IMPROVE',
-      currentCopy: 'Texto original',
-      feedback: 'Hazlo más corto',
-    });
-
-    expect(prompts.userPrompt).toContain('Texto original');
-    expect(prompts.userPrompt).toContain('Hazlo más corto');
-    expect(prompts.userPrompt).toContain('Current copy to improve:');
-    expect(prompts.userPrompt).toContain('Additional user feedback:');
-    expect(prompts.systemPrompt).toContain(
-      'Improve the current copy by applying the user feedback while preserving the original intent.',
-    );
-  });
 });

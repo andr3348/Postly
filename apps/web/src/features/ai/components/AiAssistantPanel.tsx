@@ -6,10 +6,8 @@ import {
   generateText,
   type AiGenerationFormat,
   type AiGenerationMediaType,
-  type AiGenerationMode,
   type AiGenerationPlatform,
   type GeneratedIdea,
-  type GeneratedVariant,
   type GenerateAgentPayload,
   type GenerateTextPayload,
 } from "@/features/ai/api";
@@ -17,32 +15,13 @@ import { ApiError } from "@/lib/api";
 
 interface AiAssistantPanelProps {
   readonly brandId: string | null;
-  readonly onUseText: (payload: {
-    title: string;
-    copy: string;
-    originalPrompt: string;
-    modelText: string;
-  }) => void;
   /** Se llama con el id del DRAFT creado por el agente (para navegar). */
   readonly onAgentDraft?: (publicationId: string) => void;
   /** En edición el agente crearía otro borrador: se oculta su pestaña. */
   readonly hideAgent?: boolean;
-  /** Copy guardado del borrador, para "Mejorar este texto" en edición. */
-  readonly initialCopy?: string;
 }
 
-type VisibleMode = "AGENT" | "IDEAS" | "COPY";
-
-interface RunOptions {
-  readonly prompt?: string;
-  readonly currentCopy?: string;
-  readonly feedback?: string;
-}
-
-/** Variante con el modelo real que la generó (puede ser el fallback). */
-interface GeneratedVariantWithModel extends GeneratedVariant {
-  readonly model: string;
-}
+type VisibleMode = "AGENT" | "IDEAS";
 
 interface AiPanelError {
   readonly message: string;
@@ -55,30 +34,25 @@ type RetryState =
   | { readonly kind: "AGENT"; readonly payload: GenerateAgentPayload };
 
 /**
- * Panel de generación con IA. En "Texto"/"Ideas" no guarda nada: "Usar este
- * texto" solo prellena el formulario. En "Agente" el backend genera texto y
- * media, y crea el borrador dentro del mismo request.
+ * Panel de generación con IA. En "Ideas" no guarda nada: solo muestra tarjetas
+ * de inspiración. En "Agente" el backend genera texto y media, y crea el
+ * borrador dentro del mismo request.
  */
 export function AiAssistantPanel({
   brandId,
-  onUseText,
   onAgentDraft,
   hideAgent = false,
-  initialCopy,
 }: AiAssistantPanelProps) {
-  const [mode, setMode] = useState<VisibleMode>(hideAgent ? "COPY" : "AGENT");
+  const [mode, setMode] = useState<VisibleMode>(hideAgent ? "IDEAS" : "AGENT");
   const [brief, setBrief] = useState("");
   const [platform, setPlatform] = useState<AiGenerationPlatform | "">("");
   const [format, setFormat] = useState<AiGenerationFormat | "">("");
   const [mediaType, setMediaType] = useState<AiGenerationMediaType | "">("");
   const [ideas, setIdeas] = useState<GeneratedIdea[]>([]);
-  const [variants, setVariants] = useState<GeneratedVariantWithModel[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<AiPanelError | null>(null);
   const [retryState, setRetryState] = useState<RetryState | null>(null);
   const [model, setModel] = useState<string | null>(null);
-  const [improveTarget, setImproveTarget] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState("");
 
   const executeGeneration = async (payload: GenerateTextPayload): Promise<void> => {
     setLoading(true);
@@ -88,20 +62,7 @@ export function AiAssistantPanel({
     try {
       const response = await generateText(payload);
       setModel(response.model);
-      if (payload.mode === "IDEAS") {
-        setIdeas((current) => [...current, ...response.ideas]);
-      } else {
-        setVariants(
-          response.variants.map((variant) => ({
-            ...variant,
-            model: response.model,
-          })),
-        );
-      }
-      if (payload.mode === "IMPROVE") {
-        setImproveTarget(null);
-        setFeedback("");
-      }
+      setIdeas((current) => [...current, ...response.ideas]);
     } catch (err: unknown) {
       const panelError = toPanelError(err);
       setError(panelError);
@@ -132,10 +93,7 @@ export function AiAssistantPanel({
     }
   };
 
-  const runGeneration = async (
-    nextMode: AiGenerationMode,
-    options: RunOptions = {},
-  ): Promise<void> => {
+  const runGeneration = async (): Promise<void> => {
     if (brandId === null) {
       setError({
         message: "Selecciona una marca en el switcher para usar el asistente.",
@@ -144,8 +102,8 @@ export function AiAssistantPanel({
       return;
     }
 
-    const prompt = (options.prompt ?? brief).trim();
-    if (nextMode !== "IMPROVE" && prompt === "") {
+    const prompt = brief.trim();
+    if (prompt === "") {
       setError({
         message: "Escribe un brief o una idea para empezar.",
         retryable: false,
@@ -153,29 +111,16 @@ export function AiAssistantPanel({
       return;
     }
 
-    const currentCopy = (options.currentCopy ?? "").trim();
-    if (nextMode === "IMPROVE" && currentCopy === "") {
-      setError({ message: "No hay texto para mejorar.", retryable: false });
-      return;
-    }
-
-    const feedbackValue = (options.feedback ?? feedback).trim();
     const request: GenerateTextPayload = {
       brandId,
-      mode: nextMode,
-      ...(prompt === "" ? {} : { prompt }),
+      mode: "IDEAS",
+      prompt,
       ...(platform === "" ? {} : { platform }),
       ...(format === "" ? {} : { format }),
       ...(mediaType === "" ? {} : { mediaType }),
-      ...(nextMode === "IDEAS"
-        ? { excludeIdeas: ideas.slice(-30).map((idea) => idea.title) }
-        : {}),
-      ...(nextMode === "IMPROVE"
-        ? {
-            currentCopy,
-            ...(feedbackValue === "" ? {} : { feedback: feedbackValue }),
-          }
-        : {}),
+      ...(ideas.length === 0
+        ? {}
+        : { excludeIdeas: ideas.slice(-30).map((idea) => idea.title) }),
     };
 
     await executeGeneration(request);
@@ -242,44 +187,12 @@ export function AiAssistantPanel({
       void runAgent();
       return;
     }
-    void runGeneration(mode);
+    void runGeneration();
   };
 
   const handleMoreIdeas = (): void => {
     setMode("IDEAS");
-    void runGeneration("IDEAS");
-  };
-
-  const handleDevelop = (idea: GeneratedIdea): void => {
-    const ideaPrompt = [
-      brief.trim(),
-      "Desarrolla esta idea en un copy listo para revisar:",
-      `Título: ${idea.title}`,
-      `Ángulo: ${idea.angle}`,
-      `Hook: ${idea.hook}`,
-    ]
-      .filter((part) => part !== "")
-      .join("\n\n");
-
-    setBrief(ideaPrompt);
-    setMode("COPY");
-    void runGeneration("COPY", { prompt: ideaPrompt });
-  };
-
-  const handleUseText = (variant: GeneratedVariantWithModel): void => {
-    const hashtags = variant.hashtags
-      .map((tag) => tag.trim())
-      .filter((tag) => tag !== "")
-      .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
-      .join(" ");
-    const copy = [variant.copy.trim(), hashtags].filter((part) => part !== "").join("\n\n");
-
-    onUseText({
-      title: variant.title,
-      copy,
-      originalPrompt: brief.trim(),
-      modelText: variant.model,
-    });
+    void runGeneration();
   };
 
   const disabled = loading || brandId === null;
@@ -300,7 +213,7 @@ export function AiAssistantPanel({
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             {mode === "AGENT"
               ? "Pide el brief completo: Gemini escribe el texto y fal.ai genera la imagen o el video. El borrador se guarda solo."
-              : "Genera ideas o copy con el tono de la marca activa. No se guarda nada hasta que crees el borrador."}
+              : "Genera ideas con el tono de la marca activa. No se guarda nada hasta que crees el borrador."}
           </p>
         </div>
 
@@ -314,13 +227,6 @@ export function AiAssistantPanel({
               Agente
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setMode("COPY")}
-            className={mode === "COPY" ? tabActiveClass : tabClass}
-          >
-            Texto
-          </button>
           <button
             type="button"
             onClick={() => setMode("IDEAS")}
@@ -340,11 +246,7 @@ export function AiAssistantPanel({
       <div className="mt-4 flex flex-col gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
-            {mode === "IDEAS"
-              ? "¿Qué quieres comunicar?"
-              : mode === "AGENT"
-                ? "Brief de la publicación"
-                : "Brief o idea a desarrollar"}
+            {mode === "IDEAS" ? "¿Qué quieres comunicar?" : "Brief de la publicación"}
           </span>
           <textarea
             value={brief}
@@ -352,9 +254,7 @@ export function AiAssistantPanel({
             placeholder={
               mode === "IDEAS"
                 ? "Ej. Curso de marketing digital para pymes de Arequipa…"
-                : mode === "AGENT"
-                  ? "Ej. Reel para Instagram anunciando el curso de marketing: público, oferta y tono…"
-                  : "Ej. Lanzamiento de un curso de marketing para pymes…"
+                : "Ej. Reel para Instagram anunciando el curso de marketing: público, oferta y tono…"
             }
             rows={3}
             maxLength={5000}
@@ -416,11 +316,7 @@ export function AiAssistantPanel({
                 : "Generando…"
               : mode === "AGENT"
                 ? "Generar borrador con IA"
-                : mode === "IDEAS"
-                  ? "Generar ideas"
-                  : variants.length > 0
-                    ? "Generar otras variantes"
-                    : "Generar texto"}
+                : "Generar ideas"}
           </button>
           {mode === "IDEAS" && ideas.length > 0 && (
             <button
@@ -491,143 +387,8 @@ export function AiAssistantPanel({
                 </span>
                 {idea.whyItWorks}
               </p>
-              <button
-                type="button"
-                onClick={() => handleDevelop(idea)}
-                disabled={disabled}
-                className={`${secondaryButtonClass} mt-3 w-full`}
-              >
-                Desarrollar
-              </button>
             </article>
           ))}
-        </div>
-      )}
-
-      {mode === "COPY" &&
-        initialCopy !== undefined &&
-        initialCopy.trim() !== "" &&
-        variants.length === 0 && (
-          <div className="mt-5 rounded-[16px] border border-[#dce8e6] bg-white p-4 dark:border-[#2d374e] dark:bg-[#232a3e]">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:text-[#7dd3c7]">
-              Texto actual del borrador
-            </p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#151717] dark:text-gray-100">
-              {initialCopy}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setImproveTarget(initialCopy);
-                setFeedback("");
-              }}
-              disabled={disabled}
-              className={`${secondaryButtonClass} mt-3`}
-            >
-              Mejorar este texto
-            </button>
-          </div>
-        )}
-
-      {mode === "COPY" && variants.length > 0 && (
-        <div className="mt-5 flex flex-col gap-3">
-          {variants.map((variant, index) => (
-            <article
-              key={`${variant.copy.slice(0, 40)}-${index}`}
-              className="rounded-[16px] border border-[#e3ecea] bg-white p-4 shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:text-[#7dd3c7]">
-                  Variante {index + 1}
-                </span>
-                {variant.cta !== "" && (
-                  <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400">
-                    CTA: {variant.cta}
-                  </span>
-                )}
-              </div>
-              <h3 className="mt-2 text-sm font-semibold leading-snug text-[#151717] dark:text-white">
-                {variant.title}
-              </h3>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#151717] dark:text-gray-100">
-                {variant.copy}
-              </p>
-              {variant.hashtags.length > 0 && (
-                <p className="mt-2 text-xs text-[#0f766e] dark:text-[#7dd3c7]">
-                  {variant.hashtags.join(" ")}
-                </p>
-              )}
-              {variant.mediaPrompt !== "" && (
-                <p className="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                  <span className="font-semibold text-gray-700 dark:text-gray-200">Media: </span>
-                  {variant.mediaPrompt}
-                </p>
-              )}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleUseText(variant)}
-                  className={primaryButtonSmallClass}
-                >
-                  Usar este texto
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImproveTarget(variant.copy);
-                    setFeedback("");
-                  }}
-                  disabled={disabled}
-                  className={secondaryButtonClass}
-                >
-                  Mejorar
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {mode === "COPY" && improveTarget !== null && (
-        <div className="mt-3 rounded-[16px] border border-[#dce8e6] bg-white p-4 dark:border-[#2d374e] dark:bg-[#232a3e]">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
-              ¿Qué quieres ajustar?
-            </span>
-            <textarea
-              value={feedback}
-              onChange={(event) => setFeedback(event.target.value)}
-              placeholder="Ej. Hazlo más corto y cambia el CTA…"
-              rows={2}
-              maxLength={1000}
-              className={areaClass}
-            />
-          </label>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                void runGeneration("IMPROVE", {
-                  currentCopy: improveTarget,
-                  feedback,
-                })
-              }
-              disabled={disabled}
-              className={primaryButtonSmallClass}
-            >
-              Aplicar indicación
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setImproveTarget(null);
-                setFeedback("");
-              }}
-              className={secondaryButtonClass}
-            >
-              Cancelar
-            </button>
-          </div>
         </div>
       )}
 
