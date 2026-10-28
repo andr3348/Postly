@@ -10,6 +10,7 @@ import {
   type MetaOAuthClient,
 } from '../domain/ports/meta-oauth-client.port.js';
 import type { ConnectedAccount } from '../domain/connected-account.entity.js';
+import { assertInstagramCanPublish } from './meta-publishing-permissions.js';
 
 /**
  * Segundo paso de Meta: Instagram depende de Facebook. Usa el Page token ya
@@ -54,6 +55,8 @@ export class ConnectInstagramFromFacebookUseCase {
         'La conexión de Facebook venció. Vuelve a conectar Facebook antes de vincular Instagram.',
       );
     }
+
+    assertInstagramCanPublish(facebook.scope);
 
     let instagram;
     try {

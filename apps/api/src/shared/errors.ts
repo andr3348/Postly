@@ -186,6 +186,7 @@ export type MetaOAuthErrorCode =
   | 'META_TOKEN_EXPIRED'
   | 'META_PAGE_MISMATCH'
   | 'META_INSTAGRAM_NOT_LINKED'
+  | 'META_PAGE_PERMISSION'
   | 'META_GRAPH_ERROR';
 
 /**

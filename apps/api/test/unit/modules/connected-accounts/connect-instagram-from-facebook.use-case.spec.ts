@@ -151,4 +151,25 @@ describe('ConnectInstagramFromFacebookUseCase', () => {
       code: 'META_PAGE_MISMATCH',
     });
   });
+
+  it('rejects a token without Instagram publishing scopes', async () => {
+    const accounts = stubConnectedAccountsRepository({
+      findByBrandAndPlatform: async (_brandId, platform) =>
+        platform === 'FACEBOOK'
+          ? facebookAccount({ scope: 'instagram_basic,pages_manage_posts' })
+          : null,
+    });
+    const getPageInstagram = vi.fn(async () => ({ id: 'ig-1', username: 'ig_e2e' }));
+    const useCase = new ConnectInstagramFromFacebookUseCase(
+      stubBrandsRepository(),
+      accounts,
+      stubMetaOAuthClient({ getPageInstagram }),
+    );
+
+    await expect(useCase.execute(BASE_BRAND.id)).rejects.toMatchObject({
+      code: 'META_PAGE_PERMISSION',
+      httpStatus: 400,
+    });
+    expect(getPageInstagram).not.toHaveBeenCalled();
+  });
 });

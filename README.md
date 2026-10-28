@@ -148,6 +148,11 @@ pnpm --filter database exec prisma db seed
 # del cron.
 # IA de texto (opcional para levantar; requerida para el panel Gemini):
 #   GEMINI_API_KEY (ver apps/api/.env.example)
+# Meta OAuth (opcional; sin estas variables Facebook/Instagram responden 503):
+#   META_APP_ID · META_APP_SECRET
+#   META_OAUTH_REDIRECT_URI=http://localhost:3001/api/connected-accounts/meta/oauth/callback
+#   WEB_APP_URL=http://localhost:3000
+#   META_OAUTH_CONFIG_ID (opcional; checklist completo en docs/backend.md §6)
 
 pnpm dev                            # api + web
 pnpm check-types && pnpm lint       # verificación
