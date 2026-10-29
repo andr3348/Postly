@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, use, useTransition } from "react";
+import { useTransition } from "react";
 import { logout } from "@/features/auth/api";
 import { clearAuthCookiesAction } from "@/features/auth/actions";
 import { ROLE_LABEL } from "@/features/auth/role-label";
 import { clearSessionUser, useSessionUser } from "@/features/auth/session";
-import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
-import { useBrand } from "@/features/brands/BrandContext";
-import { BrandLogo } from "@/features/brands/components/BrandLogo";
 import { useTheme } from "@/shared/context/ThemeContext";
 import {
   DashboardGridIcon,
@@ -56,6 +54,26 @@ const navItems: NavItem[] = [
   { name: "Cuentas", href: "/dashboard/accounts", icon: UsersIcon },
   { name: "Informes", href: "/dashboard/analytics", icon: ReportsIcon },
 ];
+
+/**
+ * Isla solo-cliente: `getBrandsCached()` usa axios con URL relativa y no debe
+ * ejecutarse durante el SSR del sidebar (rompía con "Invalid URL").
+ */
+const SidebarBrandLogo = dynamic(
+  () =>
+    import("./SidebarBrandLogo").then(
+      (module) => module.SidebarBrandLogo,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <span
+        aria-hidden="true"
+        className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse"
+      />
+    ),
+  },
+);
 
 export function DashboardSidebar({
   isCollapsed,
@@ -275,48 +293,5 @@ export function DashboardSidebar({
         </div>
       </aside>
     </>
-  );
-}
-
-/**
- * Logo de la marca activa en la cabecera del sidebar. Usa la caché de marcas y
- * se actualiza cuando se edita/crea una marca. Si no hay marca o logo, cae a
- * la inicial (nunca a un logo hardcodeado).
- */
-function SidebarBrandLogo({ collapsed }: { collapsed: boolean }) {
-  const dimensions = collapsed ? "w-9 h-9" : "w-11 h-11";
-  return (
-    <Suspense
-      fallback={
-        <span
-          aria-hidden="true"
-          className={`${dimensions} rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse`}
-        />
-      }
-    >
-      <SidebarBrandLogoInner dimensions={dimensions} />
-    </Suspense>
-  );
-}
-
-function SidebarBrandLogoInner({ dimensions }: { dimensions: string }) {
-  useBrandsVersion();
-  const { brands } = use(getBrandsCached());
-  const { selectedId } = useBrand();
-  const brand =
-    brands.find((candidate) => candidate.id === selectedId) ??
-    brands[0] ??
-    null;
-
-  if (brand === null) {
-    return <BrandLogo name="Postly" logoUrl={null} className={dimensions} />;
-  }
-
-  return (
-    <BrandLogo
-      name={brand.name}
-      logoUrl={brand.logoUrl}
-      className={dimensions}
-    />
   );
 }

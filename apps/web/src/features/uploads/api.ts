@@ -29,6 +29,9 @@ export async function uploadMedia(
   return apiJson<UploadedMedia>("/uploads", {
     method: "POST",
     data: formData,
+    // Sin esto el cliente axios hereda application/json y serializa el
+    // FormData como JSON; el backend recibe el multipart sin `file`.
+    headers: { "Content-Type": "multipart/form-data" },
     params: {
       kind,
       ...(brandId === undefined ? {} : { brandId }),
