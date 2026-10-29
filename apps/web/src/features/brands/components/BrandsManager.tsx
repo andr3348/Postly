@@ -137,7 +137,11 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
               className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3"
             >
                 <div className="flex items-center gap-3">
-                  <BrandLogo name={brand.name} logoUrl={brand.logoUrl} />
+                  <BrandLogo
+                    key={brand.logoUrl ?? "no-logo"}
+                    name={brand.name}
+                    logoUrl={brand.logoUrl}
+                  />
                   <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
                     <h2
                       title={brand.name}

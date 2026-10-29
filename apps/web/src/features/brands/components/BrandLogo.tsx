@@ -39,14 +39,16 @@ export function BrandLogo({ name, logoUrl, className }: BrandLogoProps) {
   }
 
   return (
-    <span className={`relative ${dimensions} rounded-xl overflow-hidden shrink-0 border border-slate-500/60 bg-[repeating-conic-gradient(#7b8492_0%_25%,#a6afbb_0%_50%)] bg-[size:12px_12px]`}>
+    <span
+      className={`relative ${dimensions} rounded-xl overflow-hidden shrink-0 border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800`}
+    >
       <Image
         src={logoUrl.trim()}
         alt={`Logo de ${name}`}
         fill
         sizes="96px"
         unoptimized
-        className="object-contain p-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)]"
+        className="object-contain p-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
         onError={() => setFailed(true)}
       />
     </span>

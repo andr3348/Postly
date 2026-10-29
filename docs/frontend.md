@@ -124,9 +124,10 @@ pantallas pequeñas:
   `POST /api/v1/generations/agent`: el backend genera el texto (Gemini), la
   media (fal.ai: imagen FLUX en Feed / video Kling en Reel), la copia a R2 y crea
   el `DRAFT`. El frontend invalida el caché y navega al editor del borrador
-  (`/dashboard/publications/:id/edit`). El botón avisa que el video puede tardar
-  minutos; si falla, muestra el mensaje del backend y **Reintentar** solo cuando
-  `retryable` es `true`.
+  (`/dashboard/publications/:id/edit`); el formulario muestra la media ya
+  guardada en R2 en su vista previa (imagen o video), sin pedir una URL. El
+  botón avisa que el video puede tardar minutos; si falla, muestra el mensaje
+  del backend y **Reintentar** solo cuando `retryable` es `true`.
 - **Ideas:** genera 3 tarjetas con título, ángulo, hook, por qué funciona y
   formato sugerido. **Más ideas** vuelve a llamar al endpoint enviando
   `excludeIdeas` con los títulos ya mostrados, y **anexa** las nuevas tarjetas

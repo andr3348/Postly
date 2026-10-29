@@ -140,19 +140,19 @@ export function BrandForm({
       </Field>
       <Field label="Logo de la marca">
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-xl border border-[#ecedec] dark:border-slate-700 bg-[repeating-conic-gradient(#7b8492_0%_25%,#a6afbb_0%_50%)] bg-[size:12px_12px] flex items-center justify-center overflow-hidden shrink-0">
+          <div className="w-20 h-20 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0">
             {previewUrl === null ? (
-              <span className="text-lg font-semibold text-white">
+              <span className="text-xl font-semibold text-gray-400 dark:text-gray-500">
                 {name.trim().charAt(0).toUpperCase() || "?"}
               </span>
             ) : (
               <Image
                 src={previewUrl}
                 alt="Vista previa del logo"
-                width={56}
-                height={56}
+                width={80}
+                height={80}
                 unoptimized
-                className="w-full h-full object-contain p-1"
+                className="w-full h-full object-cover"
               />
             )}
           </div>
