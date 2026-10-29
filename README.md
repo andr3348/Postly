@@ -210,8 +210,7 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
    engagement por canal; **Shadcn + Recharts** ya instalados y en uso.
 2. [ ] **Pulido general** (post-MVP, sobre lo ya hecho): endurecer restricciones
    por rol en `/brands` y `/brands/:id/accounts` (módulo connected-accounts);
-   paginación de la bandeja de publicaciones; cambio de contraseña; Swagger;
-   deuda menor: unificar el lockfile duplicado (`apps/web/pnpm-lock.yaml`).
+   paginación de la bandeja de publicaciones; cambio de contraseña; Swagger.
 3. [x] **Generación de ideas con Gemini (MVP)** — `POST /api/v1/generations/text`
    (`IDEAS`) con contexto de `Brand`, JSON estructurado, Zod y fallback
    `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Panel en
