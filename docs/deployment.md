@@ -222,36 +222,54 @@ docker run --rm -p 10000:10000 --env-file apps/api/.env \
 
 ## 7. Frontend en Cloudflare Workers
 
-El adaptador recomendado es `@opennextjs/cloudflare` (Next.js 16 está
-soportado). Antes de desplegar hay que completar estos cambios, que todavía
-**no están implementados** en el repo:
+Ya está implementado en `apps/web`:
 
-1. Agregar las devDependencies `@opennextjs/cloudflare` y `wrangler`.
-2. Crear `open-next.config.ts` y `wrangler.jsonc` con el binding del Worker.
-3. Parametrizar el proxy de `apps/web/next.config.ts`:
-   ```ts
-   destination: `${process.env.API_ORIGIN ?? "http://localhost:3001"}/api/:path*`
-   ```
-   En el build de Workers, `API_ORIGIN=https://<api>.onrender.com`.
-4. Mantener `/api/*` en el mismo origen; no cambiar `lib/api.ts` a una URL
-   absoluta de Render.
-5. Configurar `images` si se usa optimización de Next: el proyecto ya usa
-   `unoptimized` para la media de R2, pero revisar logos/landing. En Workers
-   puede requerir Cloudflare Images o un loader; si no, desactivar la
-   optimización para la demo.
-6. Build/deploy:
-   ```bash
-   pnpm --filter web exec opennextjs-cloudflare build
-   pnpm --filter web exec wrangler deploy
-   ```
-   (Los nombres exactos de scripts se agregan cuando se implemente el paso.)
-7. Configurar `WEB_ORIGIN` y `WEB_APP_URL` del API con la URL final del Worker.
-8. Probar el login a través del Worker: el proxy debe reenviar `Set-Cookie` de
-   Render al navegador. Si el rewrite no lo hace, implementar un route handler
-   de proxy explícito antes de continuar; sin cookies no hay sesión.
+- dependencias `@opennextjs/cloudflare` y `wrangler`;
+- `open-next.config.ts` y `wrangler.jsonc` (Worker `postly-web`);
+- `API_ORIGIN=https://postly-xmk5.onrender.com` en `wrangler.jsonc`;
+- proxy explícito `src/app/api/[...path]/route.ts` para `/api/*`, con reenvío
+  de `Set-Cookie` (las cookies quedan en el dominio del Worker);
+- `images.unoptimized = true` para no depender de Cloudflare Images en free;
+- fuentes del sistema en lugar de `next/font/google` (el build no depende de
+  descargar fuentes);
+- lockfiles duplicados de `apps/web` eliminados: ahora manda el workspace raíz.
 
-Si el SSR supera los 10 ms de CPU y aparecen `1102`, evaluar Workers Paid o
-Vercel Hobby como fallback; no es un problema de lógica de la app.
+Pasos para desplegar:
+
+```bash
+pnpm install
+pnpm --filter web exec wrangler login   # una sola vez
+pnpm --filter web run preview           # opcional, local en el runtime Workers
+pnpm --filter web run deploy            # build OpenNext + deploy
+```
+
+`pnpm --filter web run deploy` ejecuta `opennextjs-cloudflare build` y
+`opennextjs-cloudflare deploy`. El nombre `postly-web` está en
+`wrangler.jsonc`; si ya está ocupado en tu cuenta, cámbialo antes de desplegar.
+
+1. Al terminar, Cloudflare muestra la URL
+   `https://postly-web.<tu-subdominio>.workers.dev`.
+2. Configurar en Render:
+   - `WEB_ORIGIN=https://postly-web.<tu-subdominio>.workers.dev`
+   - `WEB_APP_URL=https://postly-web.<tu-subdominio>.workers.dev`
+3. Reiniciar/redeploy del API para que CORS y el callback usen esa URL.
+4. Probar login a través del Worker. El proxy ya fue probado con un mock:
+   reenvía `Set-Cookie` de access y refresh como cookies independientes.
+5. `META_OAUTH_REDIRECT_URI` sigue apuntando al **API** de Render, no al
+   Worker: `https://postly-xmk5.onrender.com/api/connected-accounts/meta/oauth/callback`.
+
+Notas:
+
+- Si cambias el backend, actualiza `API_ORIGIN` en `wrangler.jsonc` y vuelve a
+  desplegar. Si lo configuras desde el dashboard de Cloudflare, usa
+  `--keep-vars` para que el deploy no lo borre.
+- OpenNext muestra un aviso de que el middleware Node.js es experimental. El
+  `proxy.ts` de Next 16 se compiló y respondió correctamente en la prueba
+  local; si algo falla, revisar primero ese middleware.
+- Bundle verificado: **8.7 MiB sin comprimir / 1.7 MiB gzip**, dentro del
+  límite free de 64 MiB.
+- Si el SSR supera los 10 ms de CPU y aparecen `1102`, evaluar Workers Paid o
+  Vercel Hobby como fallback; no es un problema de lógica de la app.
 
 ## 8. Cloudflare R2
 
@@ -322,6 +340,8 @@ DB_POSTGRESDB_SCHEMA=n8n
 - [ ] Migraciones aplicadas: `RUN_MIGRATIONS_ON_START=true` o comando manual
       ejecutado antes del deploy.
 - [ ] Login y `/api/analytics/summary` funcionan a través del Worker.
+- [ ] Worker `postly-web` desplegado; `API_ORIGIN` apunta al API correcto.
+- [ ] `WEB_ORIGIN` y `WEB_APP_URL` de Render actualizados con la URL del Worker.
 - [ ] Cold start del API probado (dejar 15 min sin tráfico y entrar).
 - [ ] OAuth de Meta configurado (si aplica) con redirect HTTPS.
 - [ ] n8n despierto y con `publish-now` funcionando; decidir si se usa paid,
@@ -335,7 +355,6 @@ DB_POSTGRESDB_SCHEMA=n8n
 
 ## 12. Pendientes conocidos
 
-- Implementar OpenNext/Workers y parametrizar `API_ORIGIN` (§7).
 - Decidir el host definitivo de n8n (§4).
 - Configurar backups/exportación de Supabase (free no los incluye).
 - Evaluar límites de CPU del Worker con las vistas reales.
