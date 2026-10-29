@@ -39,6 +39,6 @@ import { GenerationController } from './presentation/generation.controller.js';
     },
   ],
   // Analytics usa el mismo adaptador para interpretar sus agregados.
-  exports: [LLM_TEXT_GENERATOR],
+  exports: [LLM_TEXT_GENERATOR, MEDIA_STORAGE],
 })
 export class GenerationModule {}

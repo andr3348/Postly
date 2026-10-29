@@ -146,6 +146,8 @@ ceremonia. Revisitar cuando una entidad necesite métodos
    directa). `DATABASE_URL` sigue siendo exclusiva de `packages/database`.
    Variables reales siempre ganan. Validación de forma con Zod en la factoría
    de opciones. `JWT_REFRESH_SECRET` ya no existe: el refresh no se firma.
+   `JWT_REFRESH_EXPIRES_IN_SECONDS` es sliding: cada rotación renueva la
+   ventana (604800 = 7 días por defecto; 86400 = 24 h, como el `.env` local).
 2. **Validación Zod-first (NestJS v12):** schemas en `@Body({ schema })` +
    `StandardSchemaValidationPipe` como `APP_PIPE` en `AppModule` (aplica igual
    en prod que en tests, que no pasan por `main.ts`).
@@ -830,7 +832,45 @@ Nota de privacidad: en el free tier de Gemini, Google puede usar el contenido
 enviado para mejorar sus productos. Para demos/tests usar datos sintéticos y no
 pegar información confidencial de la empresa.
 
-## 10. Tests y comandos
+## 10. Módulo uploads (archivos manuales a R2)
+
+El logo de una marca y la media manual de una publicación ya no se piden como
+URL: el dashboard sube el archivo real y el backend lo guarda en R2.
+
+```text
+POST /uploads?kind=brand-logo|publication-media&brandId=<opcional>
+  header: Cookie de sesión (guard JWT global)
+  body: multipart/form-data con `file`
+  → 201 {
+      url: string,         // URL pública de R2
+      key: string,
+      contentType: string,
+      mediaType: "IMAGE" | "VIDEO"
+    }
+```
+
+Reglas:
+
+- `brand-logo`: solo PNG/JPG/WebP/GIF, máximo 5 MB. El `logoUrl` devuelto se
+  envía después en `POST/PATCH /brands`.
+- `publication-media`: imágenes PNG/JPG/WebP/GIF hasta 25 MB o videos
+  MP4/MOV/WebM hasta 100 MB. La URL devuelta se envía como `mediaUrl` al crear
+  o editar el borrador.
+- El tipo real se valida con `file-type` por magic bytes, no solo por el
+  `Content-Type` del navegador. Un archivo desconocido → 400; demasiado grande
+  → 413.
+- El archivo se escribe temporalmente en `/tmp`, se sube por stream a R2 y el
+  temporal se borra en un `finally` (Render free no tiene disco persistente).
+- Keys: `brands/{brandId}/logo/...` o
+  `brands/{brandId}/publications/...`; si la marca aún no existe al crear el
+  logo, `brands/logos/...`.
+- `brandId` se valida contra `BRANDS_REPOSITORY` cuando viene; marca
+  inexistente → 404.
+- Reutiliza `MEDIA_STORAGE` (`R2MediaStorage.uploadFromStream`) y las mismas
+  reglas de configuración/errores que el modo agente (`R2_NOT_CONFIGURED`,
+  `R2_AUTH_FAILED`, etc.).
+
+## 11. Tests y comandos
 
 - Unitarios en `test/unit/` como espejo de `src/` (nunca `.spec` junto al código);
   casos de uso con puertos stub tipados, sin DB. E2E en `test/*.e2e-spec.ts`
@@ -841,6 +881,10 @@ pegar información confidencial de la empresa.
   `test/generation.e2e-spec.ts` (stubs de LLM, media y storage: auth, `v1`,
   validación Zod, preflight de R2, errores reintentables/no reintentables, que
   `text` no crea publicaciones y que `agent` crea el DRAFT con auditoría).
+- Uploads: 4 unitarios (`test/unit/modules/uploads/`: logo válido, archivo no
+  reconocido, límite y marca inexistente; el temporal se borra) y 3 e2e en
+  `test/uploads.e2e-spec.ts` (logo → PATCH de marca → listado, media manual y
+  auth/archivo inválido) con `MEDIA_STORAGE` reemplazado por un fake.
 
 ```bash
 pnpm --filter api run start:dev     # backend en watch

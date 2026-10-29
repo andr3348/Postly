@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createPublicationFormSchema,
   publicationMediaSchema,
@@ -9,6 +10,11 @@ import {
   updateDraftFormSchema,
   type UpdateDraftFormInput,
 } from "@/features/publications/schemas";
+import {
+  MAX_PUBLICATION_IMAGE_BYTES,
+  MAX_PUBLICATION_VIDEO_BYTES,
+  uploadMedia,
+} from "@/features/uploads/api";
 
 interface PublicationFormProps {
   /** `create` parsea con `createPublicationFormSchema`; `edit` con `updateDraftFormSchema`. */
@@ -35,38 +41,118 @@ export function PublicationForm({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [copy, setCopy] = useState(initial?.copy ?? "");
   const [mediaUrl, setMediaUrl] = useState(initial?.mediaUrl ?? "");
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   // El backend fuerza mediaUrl y defaultea mediaType a IMAGE; la UI lo refleja.
   const [mediaType, setMediaType] = useState<PublicationMedia>(initial?.mediaType ?? "IMAGE");
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const objectUrl = useMemo(
+    () => (mediaFile === null ? null : URL.createObjectURL(mediaFile)),
+    [mediaFile],
+  );
+  useEffect(
+    () => () => {
+      if (objectUrl !== null) URL.revokeObjectURL(objectUrl);
+    },
+    [objectUrl],
+  );
+
+  const previewUrl =
+    objectUrl ?? (mediaUrl.trim() === "" ? null : mediaUrl.trim());
+  const previewType: PublicationMedia =
+    mediaFile?.type.startsWith("video/") === true ? "VIDEO" : mediaType;
+
+  const handleMediaFile = (file: File | null) => {
+    if (file === null) return;
+    const isVideo =
+      file.type.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(file.name);
+    const maxBytes = isVideo
+      ? MAX_PUBLICATION_VIDEO_BYTES
+      : MAX_PUBLICATION_IMAGE_BYTES;
+    if (
+      file.type !== "" &&
+      file.type !== "application/octet-stream" &&
+      !file.type.startsWith("image/") &&
+      !isVideo
+    ) {
+      setErrorMsg("La media debe ser una imagen o un video.");
+      return;
+    }
+    if (file.size > maxBytes) {
+      setErrorMsg(
+        isVideo
+          ? "El video no puede superar los 100 MB."
+          : "La imagen no puede superar los 25 MB.",
+      );
+      return;
+    }
+    setErrorMsg("");
+    setMediaFile(file);
+    setMediaType(isVideo ? "VIDEO" : "IMAGE");
+  };
+
+  const removeMedia = () => {
+    setMediaFile(null);
+    setMediaUrl("");
+    if (fileInputRef.current !== null) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     setErrorMsg("");
 
-    const draftValues = {
-      originalPrompt: emptyToUndefined(originalPrompt),
-      // Vacío → `null` en el schema: en edición, borra el título guardado.
-      title: title,
-      copy: copy,
-      mediaUrl: emptyToUndefined(mediaUrl),
-      mediaType: mediaType,
-    };
-    const parsed =
-      mode === "create"
-        ? createPublicationFormSchema.safeParse({
-            brandId: brandId ?? "",
-            ...draftValues,
-          })
-        : updateDraftFormSchema.safeParse(draftValues);
-
-    if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
+    if (mode === "create" && (brandId === undefined || brandId === "")) {
+      setErrorMsg("Selecciona una marca en el switcher (o crea una)");
+      return;
+    }
+    if (copy.trim() === "") {
+      setErrorMsg("La descripción es obligatoria");
+      return;
+    }
+    if (mode === "create" && mediaFile === null && mediaUrl.trim() === "") {
+      setErrorMsg("Adjunta una imagen o video para la publicación");
       return;
     }
 
     setSaving(true);
     try {
+      let nextMediaUrl = mediaUrl.trim();
+      let nextMediaType = mediaType;
+      if (mediaFile !== null) {
+        const uploaded = await uploadMedia(
+          mediaFile,
+          "publication-media",
+          brandId,
+        );
+        nextMediaUrl = uploaded.url;
+        nextMediaType = uploaded.mediaType;
+      }
+
+      const draftValues = {
+        originalPrompt: emptyToUndefined(originalPrompt),
+        // Vacío → `null` en el schema: en edición, borra el título guardado.
+        title: title,
+        copy: copy,
+        mediaUrl: nextMediaUrl === "" ? undefined : nextMediaUrl,
+        mediaType: nextMediaType,
+      };
+      const parsed =
+        mode === "create"
+          ? createPublicationFormSchema.safeParse({
+              brandId: brandId ?? "",
+              ...draftValues,
+            })
+          : updateDraftFormSchema.safeParse(draftValues);
+
+      if (!parsed.success) {
+        setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
+        return;
+      }
+
       await onSubmit(parsed.data);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "No se pudo guardar");
@@ -108,29 +194,64 @@ export function PublicationForm({
           className={areaClass}
         />
       </Field>
-      <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-3">
-        <Field label="Media (URL)">
+      <Field label="Media (imagen o video)">
+        <div className="flex flex-col gap-2">
+          {previewUrl !== null && (
+            <div className="relative overflow-hidden rounded-xl border border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-[#2c364d]/50">
+              {previewType === "VIDEO" ? (
+                <video
+                  src={previewUrl}
+                  controls
+                  className="max-h-64 w-full object-contain"
+                />
+              ) : (
+                <Image
+                  src={previewUrl}
+                  alt="Vista previa de la publicación"
+                  width={640}
+                  height={360}
+                  unoptimized
+                  className="max-h-64 w-full object-contain"
+                />
+              )}
+            </div>
+          )}
           <input
-            value={mediaUrl}
-            onChange={(e) => setMediaUrl(e.target.value)}
-            placeholder="https://…"
-            className={inputClass}
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+            onChange={(e) => handleMediaFile(e.target.files?.[0] ?? null)}
+            className="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-[#f1f5f9] file:px-3 file:py-2 file:text-xs file:font-medium file:text-[#083A3D] dark:file:bg-[#2c364d] dark:file:text-white cursor-pointer"
           />
-        </Field>
-        <Field label="Tipo de media">
-          <select
-            value={mediaType}
-            onChange={(e) => {
-              const parsed = publicationMediaSchema.safeParse(e.target.value);
-              if (parsed.success) setMediaType(parsed.data);
-            }}
-            className={inputClass}
-          >
-            <option value="IMAGE">Imagen</option>
-            <option value="VIDEO">Video</option>
-          </select>
-        </Field>
-      </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+              Imagen hasta 25 MB · video hasta 100 MB. Se guarda en R2.
+            </span>
+            {previewUrl !== null && (
+              <button
+                type="button"
+                onClick={removeMedia}
+                className="text-[11px] font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+              >
+                Quitar media
+              </button>
+            )}
+          </div>
+        </div>
+      </Field>
+      <Field label="Tipo de media">
+        <select
+          value={mediaType}
+          onChange={(e) => {
+            const parsed = publicationMediaSchema.safeParse(e.target.value);
+            if (parsed.success) setMediaType(parsed.data);
+          }}
+          className={inputClass}
+        >
+          <option value="IMAGE">Imagen</option>
+          <option value="VIDEO">Video</option>
+        </select>
+      </Field>
       <div className="flex gap-2.5 mt-1">
         <button
           type="submit"

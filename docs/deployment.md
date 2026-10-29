@@ -184,6 +184,8 @@ publicación demo.
 | `DATABASE_URL` | Session Pooler de Supabase |
 | `RUN_MIGRATIONS_ON_START` | `true` en free; `false` si se usa pre-deploy/manual |
 | `JWT_ACCESS_SECRET` | secreto nuevo (`openssl rand -hex 32`) |
+| `JWT_ACCESS_EXPIRES_IN_SECONDS` | `900` (15 min) |
+| `JWT_REFRESH_EXPIRES_IN_SECONDS` | TTL de la sesión/refresh opaco; `604800` por defecto, `86400` si quieres 24 h como el `.env` local |
 | `ENCRYPTION_KEY` | **64 hex chars**, estable; no rotar entre OAuth y publicación |
 | `N8N_API_KEY` | secreto compartido con n8n |
 | `INTERNAL_WEBHOOK_SECRET` | secreto del webhook `publish-now` |
@@ -282,7 +284,10 @@ Notas:
    - `R2_BUCKET=postly-media`
    - `R2_PUBLIC_BASE_URL=https://<bucket>.<...>.r2.dev` o el dominio público
 4. No hace falta CORS para `<img>`/`<video>` de solo lectura; el upload lo hace
-   el backend. Si se sube desde el navegador en el futuro, configurar CORS.
+   el backend mediante `POST /uploads` (multipart, autenticado), que valida
+   magic bytes y límites (logo 5 MB; imagen 25 MB; video 100 MB) antes de
+   escribir en R2. Si se sube desde el navegador directo a R2 en el futuro,
+   configurar CORS.
 5. Vigilar los 10 GB: los videos de Kling son los que más pesan.
 
 ## 9. n8n (si se usa Render paid u Oracle/local)

@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { Suspense, use, useTransition } from "react";
 import { logout } from "@/features/auth/api";
 import { clearAuthCookiesAction } from "@/features/auth/actions";
 import { ROLE_LABEL } from "@/features/auth/role-label";
 import { clearSessionUser, useSessionUser } from "@/features/auth/session";
+import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
+import { useBrand } from "@/features/brands/BrandContext";
+import { BrandLogo } from "@/features/brands/components/BrandLogo";
 import { useTheme } from "@/shared/context/ThemeContext";
-import { AlmaLogo } from "@/shared/components/AlmaLogo";
 import {
   DashboardGridIcon,
   LibraryIcon,
@@ -100,12 +102,12 @@ export function DashboardSidebar({
         <div className="flex flex-col">
           {isCollapsed ? (
             <div className="flex flex-col items-center pt-1 pb-3">
-              <AlmaLogo className="h-8 w-auto text-[#083A3D] dark:text-white" />
+              <SidebarBrandLogo collapsed />
               <div className="h-[1.5px] w-8 bg-gray-200 dark:bg-slate-700 mt-2" />
             </div>
           ) : (
             <div className="flex flex-col items-center pt-2 pb-4 text-center">
-              <AlmaLogo className="h-10 w-auto text-[#083A3D] dark:text-white" />
+              <SidebarBrandLogo collapsed={false} />
               <div className="h-[1.5px] w-28 bg-gray-200 dark:bg-slate-700 mt-3" />
             </div>
           )}
@@ -273,5 +275,48 @@ export function DashboardSidebar({
         </div>
       </aside>
     </>
+  );
+}
+
+/**
+ * Logo de la marca activa en la cabecera del sidebar. Usa la caché de marcas y
+ * se actualiza cuando se edita/crea una marca. Si no hay marca o logo, cae a
+ * la inicial (nunca a un logo hardcodeado).
+ */
+function SidebarBrandLogo({ collapsed }: { collapsed: boolean }) {
+  const dimensions = collapsed ? "w-9 h-9" : "w-11 h-11";
+  return (
+    <Suspense
+      fallback={
+        <span
+          aria-hidden="true"
+          className={`${dimensions} rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse`}
+        />
+      }
+    >
+      <SidebarBrandLogoInner dimensions={dimensions} />
+    </Suspense>
+  );
+}
+
+function SidebarBrandLogoInner({ dimensions }: { dimensions: string }) {
+  useBrandsVersion();
+  const { brands } = use(getBrandsCached());
+  const { selectedId } = useBrand();
+  const brand =
+    brands.find((candidate) => candidate.id === selectedId) ??
+    brands[0] ??
+    null;
+
+  if (brand === null) {
+    return <BrandLogo name="Postly" logoUrl={null} className={dimensions} />;
+  }
+
+  return (
+    <BrandLogo
+      name={brand.name}
+      logoUrl={brand.logoUrl}
+      className={dimensions}
+    />
   );
 }

@@ -59,6 +59,22 @@ export class InvalidTargetFormatError extends Error {
   }
 }
 
+/** Archivo manual no reconocido o no permitido para el tipo de subida. */
+export class InvalidMediaUploadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidMediaUploadError';
+  }
+}
+
+/** Archivo manual que supera el límite del tipo de subida. */
+export class MediaUploadTooLargeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'MediaUploadTooLargeError';
+  }
+}
+
 export class PublicationWithoutTargetsError extends Error {
   constructor(id: string, action = 'submitted') {
     super(`Publication ${id} has no targets and cannot be ${action}`);

@@ -106,6 +106,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
       <Modal title="Editar marca" open={editingBrand !== null} onClose={closeEdit}>
         {editingBrand !== null && (
           <BrandForm
+            brandId={editingBrand.id}
             initial={{
               name: editingBrand.name,
               logoUrl: editingBrand.logoUrl,

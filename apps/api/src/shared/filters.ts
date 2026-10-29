@@ -8,6 +8,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  PayloadTooLargeException,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -21,9 +22,11 @@ import {
   ForbiddenError,
   InvalidAccountCredentialsError,
   InvalidCredentialsError,
+  InvalidMediaUploadError,
   InvalidPublicationTransitionError,
   InvalidRefreshTokenError,
   InvalidTargetFormatError,
+  MediaUploadTooLargeError,
   PublicationNotFoundError,
   PublicationRetryNotAllowedError,
   PublicationTargetAlreadyAttachedError,
@@ -57,6 +60,8 @@ import {
   TargetNotPublishedError,
   InvalidPublicationTransitionError,
   InvalidTargetFormatError,
+  InvalidMediaUploadError,
+  MediaUploadTooLargeError,
   ForbiddenError,
   MissingConnectedAccountError,
   InvalidAccountCredentialsError,
@@ -111,9 +116,13 @@ export class DomainExceptionFilter implements ExceptionFilter {
     }
     if (
       exception instanceof InvalidTargetReportError ||
-      exception instanceof UnsupportedRetryPlatformError
+      exception instanceof UnsupportedRetryPlatformError ||
+      exception instanceof InvalidMediaUploadError
     ) {
       throw new BadRequestException(exception.message);
+    }
+    if (exception instanceof MediaUploadTooLargeError) {
+      throw new PayloadTooLargeException(exception.message);
     }
     if (
       exception instanceof BrandNotFoundError ||

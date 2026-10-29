@@ -154,6 +154,26 @@ describe('R2MediaStorage', () => {
     expect(bodies[0]).toEqual(Buffer.from([1, 2, 3]));
   });
 
+  it('sube un stream local sin descargar nada', async () => {
+    const { storage, calls, bodies, fetchFn } = harness();
+
+    const url = await storage.uploadFromStream({
+      body: Readable.from(Buffer.from([9, 8, 7])),
+      contentType: 'image/png',
+      contentLength: 3,
+      key: '/brands/logos/2026/10/logo.png',
+    });
+
+    expect(url).toBe('https://cdn.test/brands/logos/2026/10/logo.png');
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(calls[0]?.params).toMatchObject({
+      Key: 'brands/logos/2026/10/logo.png',
+      ContentType: 'image/png',
+      ContentLength: 3,
+    });
+    expect(bodies[0]).toEqual(Buffer.from([9, 8, 7]));
+  });
+
   it('usa el endpoint global de R2 cuando R2_ENDPOINT está vacío', async () => {
     const { storage, clients } = harness();
 
