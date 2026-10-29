@@ -123,6 +123,23 @@ describe('R2MediaStorage', () => {
     });
   });
 
+  it('rechaza la base pública si apunta al endpoint S3 privado', () => {
+    const storage = new R2MediaStorage(
+      config(
+        fullSettings({
+          R2_PUBLIC_BASE_URL:
+            'https://acc-1.r2.cloudflarestorage.com/postly-media',
+        }),
+      ),
+    );
+
+    expect(thrownBy(() => storage.assertConfigured())).toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+      retryable: false,
+    });
+  });
+
   it('descarga en streaming, sube con cabeceras correctas y devuelve la URL pública', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(new Uint8Array([1, 2, 3]), {

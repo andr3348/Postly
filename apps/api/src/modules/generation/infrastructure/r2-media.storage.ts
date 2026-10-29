@@ -271,6 +271,11 @@ export class R2MediaStorage implements MediaStorage {
         'R2_PUBLIC_BASE_URL no es una URL http(s) válida',
       );
     }
+    if (isPrivateR2Endpoint(publicBaseUrl)) {
+      throw this.configurationError(
+        'R2_PUBLIC_BASE_URL apunta al endpoint S3 privado; usa la URL pública r2.dev o un dominio propio',
+      );
+    }
 
     return {
       accessKeyId,
@@ -453,6 +458,20 @@ function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `*.r2.cloudflarestorage.com` es el endpoint S3 autenticado: el navegador no
+ * puede leer objetos ahí aunque el upload haya funcionado. La base pública es
+ * `<bucket>.<...>.r2.dev` o un dominio propio conectado al bucket.
+ */
+function isPrivateR2Endpoint(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host.endsWith('.r2.cloudflarestorage.com');
   } catch {
     return false;
   }

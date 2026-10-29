@@ -282,13 +282,30 @@ Notas:
    - `R2_ACCESS_KEY_ID`
    - `R2_SECRET_ACCESS_KEY`
    - `R2_BUCKET=postly-media`
-   - `R2_PUBLIC_BASE_URL=https://<bucket>.<...>.r2.dev` o el dominio público
+   - `R2_PUBLIC_BASE_URL=https://pub-xxxxxxxx.r2.dev` (o el dominio público)
+     **No** uses `https://<account>.r2.cloudflarestorage.com/...`: es el
+     endpoint S3 privado, el upload funciona pero el navegador no puede leer la
+     media.
 4. No hace falta CORS para `<img>`/`<video>` de solo lectura; el upload lo hace
    el backend mediante `POST /uploads` (multipart, autenticado), que valida
    magic bytes y límites (logo 5 MB; imagen 25 MB; video 100 MB) antes de
    escribir en R2. Si se sube desde el navegador directo a R2 en el futuro,
    configurar CORS.
 5. Vigilar los 10 GB: los videos de Kling son los que más pesan.
+
+Si ya subiste archivos con el endpoint privado, cambia `R2_PUBLIC_BASE_URL` y
+vuelve a subir el logo/media desde la UI. Para conservar los objetos existentes,
+actualiza las URLs guardadas (ejemplo; reemplaza las dos bases):
+
+```sql
+UPDATE "Brand"
+SET "logoUrl" = replace("logoUrl", 'https://<cuenta>.r2.cloudflarestorage.com/postly-media', 'https://pub-xxxxxxxx.r2.dev')
+WHERE "logoUrl" LIKE 'https://<cuenta>.r2.cloudflarestorage.com/postly-media%';
+
+UPDATE "Publication"
+SET "mediaUrl" = replace("mediaUrl", 'https://<cuenta>.r2.cloudflarestorage.com/postly-media', 'https://pub-xxxxxxxx.r2.dev')
+WHERE "mediaUrl" LIKE 'https://<cuenta>.r2.cloudflarestorage.com/postly-media%';
+```
 
 ## 9. n8n (si se usa Render paid u Oracle/local)
 

@@ -775,7 +775,10 @@ Etapas dentro del mismo request:
 3. **Storage**: `MediaStorage` (`R2MediaStorage`) descarga la URL temporal de
    fal.ai en streaming y la sube a R2 con `@aws-sdk/lib-storage` bajo
    `brands/{brandId}/publications/{uuid}.{ext}`, devolviendo la URL pública
-   (`R2_PUBLIC_BASE_URL`) que queda en `Publication.mediaUrl`. Guarda el
+   (`R2_PUBLIC_BASE_URL`) que queda en `Publication.mediaUrl`. **La base debe
+   ser la URL pública (`*.r2.dev` o dominio propio), nunca el endpoint S3
+   `*.r2.cloudflarestorage.com`**: ese endpoint exige credenciales y el
+   navegador no puede renderizar la media. Guarda el
    `Content-Type` real, `Cache-Control: public, max-age=31536000, immutable`
    (la clave es un UUID) y `Content-Disposition: inline`. `lib-storage` activa
    multipart automáticamente para los videos grandes.
