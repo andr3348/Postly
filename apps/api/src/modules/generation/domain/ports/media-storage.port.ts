@@ -1,3 +1,5 @@
+import type { Readable } from 'node:stream';
+
 /** Entrada puramente de dominio para subir media a almacenamiento propio. */
 export interface MediaUploadInput {
   /** URL de origen (p. ej. fal.ai) que el adaptador descarga. */
@@ -5,6 +7,14 @@ export interface MediaUploadInput {
   /** Content-Type detectado aguas arriba; sirve para nombrar la subida. */
   readonly contentType: string;
   /** Ruta destino dentro del bucket, sin slash inicial. */
+  readonly key: string;
+}
+
+/** Subida desde un archivo temporal o cualquier stream local. */
+export interface MediaStreamUploadInput {
+  readonly body: Readable;
+  readonly contentType: string;
+  readonly contentLength?: number;
   readonly key: string;
 }
 
@@ -20,6 +30,8 @@ export interface MediaStorage {
   assertConfigured(): void;
   /** Sube el objeto y devuelve la URL pública final. */
   uploadFromUrl(input: MediaUploadInput): Promise<string>;
+  /** Sube un archivo local (logo, media manual) y devuelve la URL pública. */
+  uploadFromStream(input: MediaStreamUploadInput): Promise<string>;
 }
 
 export const MEDIA_STORAGE: unique symbol = Symbol('MediaStorage');

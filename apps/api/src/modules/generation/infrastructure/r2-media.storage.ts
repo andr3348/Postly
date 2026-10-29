@@ -7,6 +7,7 @@ import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { AiGenerationUnavailableError } from '../../../shared/errors.js';
 import type {
   MediaStorage,
+  MediaStreamUploadInput,
   MediaUploadInput,
 } from '../domain/ports/media-storage.port.js';
 
@@ -98,21 +99,56 @@ export class R2MediaStorage implements MediaStorage {
 
   async uploadFromUrl(input: MediaUploadInput): Promise<string> {
     const settings = this.readSettings();
-    const key = input.key.replace(/^\/+/, '');
+    const key = normalizeKey(input.key);
     const downloaded = await this.download(
       input.sourceUrl,
       input.contentType,
       settings.maxUploadBytes,
     );
 
+    return this.uploadBody(
+      settings,
+      key,
+      downloaded.body,
+      downloaded.contentType,
+      downloaded.contentLength,
+    );
+  }
+
+  async uploadFromStream(input: MediaStreamUploadInput): Promise<string> {
+    const settings = this.readSettings();
+    const key = normalizeKey(input.key);
+    if (
+      input.contentLength !== undefined &&
+      input.contentLength > settings.maxUploadBytes
+    ) {
+      throw uploadTooLarge(settings.maxUploadBytes);
+    }
+
+    return this.uploadBody(
+      settings,
+      key,
+      input.body,
+      input.contentType,
+      input.contentLength ?? null,
+    );
+  }
+
+  private async uploadBody(
+    settings: R2Settings,
+    key: string,
+    sourceBody: Readable,
+    contentType: string,
+    contentLength: number | null,
+  ): Promise<string> {
     const limiter = new ByteLimitTransform(settings.maxUploadBytes);
-    const body = downloaded.body.pipe(limiter);
+    const body = sourceBody.pipe(limiter);
     const uploadStartedAt = Date.now();
 
     this.logger.log(
       `R2 subida key=${key} bytes=${formatOptionalBytes(
-        downloaded.contentLength,
-      )} contentType=${downloaded.contentType}`,
+        contentLength,
+      )} contentType=${contentType}`,
     );
 
     try {
@@ -120,12 +156,10 @@ export class R2MediaStorage implements MediaStorage {
         Bucket: settings.bucket,
         Key: key,
         Body: body,
-        ContentType: downloaded.contentType,
+        ContentType: contentType,
         CacheControl: CACHE_CONTROL,
         ContentDisposition: CONTENT_DISPOSITION,
-        ...(downloaded.contentLength === null
-          ? {}
-          : { ContentLength: downloaded.contentLength }),
+        ...(contentLength === null ? {} : { ContentLength: contentLength }),
       });
       await upload.done();
     } catch (error) {
@@ -235,6 +269,11 @@ export class R2MediaStorage implements MediaStorage {
     if (!isHttpUrl(publicBaseUrl)) {
       throw this.configurationError(
         'R2_PUBLIC_BASE_URL no es una URL http(s) válida',
+      );
+    }
+    if (isPrivateR2Endpoint(publicBaseUrl)) {
+      throw this.configurationError(
+        'R2_PUBLIC_BASE_URL apunta al endpoint S3 privado; usa la URL pública r2.dev o un dominio propio',
       );
     }
 
@@ -397,6 +436,10 @@ function uploadTooLarge(maxUploadBytes: number): AiGenerationUnavailableError {
   });
 }
 
+function normalizeKey(key: string): string {
+  return key.replace(/^\/+/, '');
+}
+
 function resolveEndpoint(
   configuredEndpoint: string | undefined,
   accountId: string | undefined,
@@ -415,6 +458,20 @@ function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `*.r2.cloudflarestorage.com` es el endpoint S3 autenticado: el navegador no
+ * puede leer objetos ahí aunque el upload haya funcionado. La base pública es
+ * `<bucket>.<...>.r2.dev` o un dominio propio conectado al bucket.
+ */
+function isPrivateR2Endpoint(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host.endsWith('.r2.cloudflarestorage.com');
   } catch {
     return false;
   }

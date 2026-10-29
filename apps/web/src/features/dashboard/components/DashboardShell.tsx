@@ -14,17 +14,17 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#e9edf2] dark:bg-[#151922] text-gray-900 dark:text-gray-100 flex p-3.5 gap-3.5 transition-colors duration-300 font-sans">
-      {/* Sidebar Lateral */}
-      <DashboardSidebar
-        isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-      />
+    <BrandProvider>
+      <div className="min-h-screen bg-[#e9edf2] dark:bg-[#151922] text-gray-900 dark:text-gray-100 flex p-3.5 gap-3.5 transition-colors duration-300 font-sans">
+        {/* Sidebar Lateral */}
+        <DashboardSidebar
+          isCollapsed={isCollapsed}
+          onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
 
-      {/* Área Principal de Contenido */}
-      <BrandProvider>
+        {/* Área Principal de Contenido */}
         <div className="flex-1 flex flex-col min-w-0 gap-3.5">
           {/* Barra Superior */}
           <DashboardNavbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
@@ -32,7 +32,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           {/* Contenido Inyectado */}
           <main className="flex-1">{children}</main>
         </div>
-      </BrandProvider>
-    </div>
+      </div>
+    </BrandProvider>
   );
 }

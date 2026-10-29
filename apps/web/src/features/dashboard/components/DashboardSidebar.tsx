@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { logout } from "@/features/auth/api";
@@ -8,7 +9,6 @@ import { clearAuthCookiesAction } from "@/features/auth/actions";
 import { ROLE_LABEL } from "@/features/auth/role-label";
 import { clearSessionUser, useSessionUser } from "@/features/auth/session";
 import { useTheme } from "@/shared/context/ThemeContext";
-import { AlmaLogo } from "@/shared/components/AlmaLogo";
 import {
   DashboardGridIcon,
   LibraryIcon,
@@ -55,6 +55,26 @@ const navItems: NavItem[] = [
   { name: "Informes", href: "/dashboard/analytics", icon: ReportsIcon },
 ];
 
+/**
+ * Isla solo-cliente: `getBrandsCached()` usa axios con URL relativa y no debe
+ * ejecutarse durante el SSR del sidebar (rompía con "Invalid URL").
+ */
+const SidebarBrandLogo = dynamic(
+  () =>
+    import("./SidebarBrandLogo").then(
+      (module) => module.SidebarBrandLogo,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <span
+        aria-hidden="true"
+        className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse"
+      />
+    ),
+  },
+);
+
 export function DashboardSidebar({
   isCollapsed,
   onToggleCollapse,
@@ -100,12 +120,12 @@ export function DashboardSidebar({
         <div className="flex flex-col">
           {isCollapsed ? (
             <div className="flex flex-col items-center pt-1 pb-3">
-              <AlmaLogo className="h-8 w-auto text-[#083A3D] dark:text-white" />
+              <SidebarBrandLogo collapsed />
               <div className="h-[1.5px] w-8 bg-gray-200 dark:bg-slate-700 mt-2" />
             </div>
           ) : (
             <div className="flex flex-col items-center pt-2 pb-4 text-center">
-              <AlmaLogo className="h-10 w-auto text-[#083A3D] dark:text-white" />
+              <SidebarBrandLogo collapsed={false} />
               <div className="h-[1.5px] w-28 bg-gray-200 dark:bg-slate-700 mt-3" />
             </div>
           )}

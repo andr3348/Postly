@@ -111,6 +111,7 @@ function EditorInner({ id }: { id: string }) {
           </div>
           <PublicationForm
             mode="edit"
+            brandId={publication.brandId}
             initial={{
               originalPrompt: publication.originalPrompt,
               title: publication.title ?? "",

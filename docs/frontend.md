@@ -28,7 +28,7 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth, se auto-sincroniza con `GET /auth/me` y reacciona al evento `postly:session-expired` limpiando el usuario local), `role-label.ts` (etiquetas en español para roles).
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
-  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema.
+  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema.
   - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`).
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.
 - **`src/features/ai`:**
@@ -37,6 +37,8 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
 - **`src/features/library`:**
   - `api.ts`: contrato tipado de `GET /publications/media` (solo publicaciones con media fal, paginadas de 24 en 24).
   - `components/MediaLibrary.tsx`: grid responsive con filtros por tipo, previews, paginación y modal de detalle; solo lectura y copia de URL.
+- **`src/features/uploads`:**
+  - `api.ts`: `POST /uploads` multipart para logos de marca y media manual; devuelve la URL pública de R2, el `key` y el `mediaType` detectado.
 - **Beneficio (Tesis):** Este enfoque refleja exactamente cómo NestJS divide sus responsabilidades en `apps/api/src/modules/`, permitiendo que frontend y backend evolucionen con el mismo lenguaje de dominio, previniendo el "código espagueti".
 
 ### C. Capa Compartida (`src/shared/`)
@@ -51,7 +53,7 @@ Aquí viven los componentes UI agnósticos, tokens y utilidades puras usadas tra
 
 El frontend delega por completo la seguridad y emisión de JWT al backend (tal como se define en `docs/backend.md`), mediante los siguientes mecanismos:
 
-1. **Proxy a la API:** En `next.config.ts` se estableció un `rewrite` de `/api/:path*` hacia `http://localhost:3001/api/:path*`. Esto soluciona problemas de CORS y unifica el origen de las peticiones para el navegador.
+1. **Proxy a la API:** `src/app/api/[...path]/route.ts` reenvía `/api/*` al backend (`API_ORIGIN`; en local `http://localhost:3001`) manteniendo el mismo origen. Reenvía cookies, body y `Set-Cookie` (access y refresh) para que la sesión funcione en Cloudflare Workers; no se usa un rewrite a otro dominio.
 2. **Peticiones Axios:** Los componentes usan el cliente central (`src/lib/api.ts`, axios con `withCredentials`) con interceptor de refresh-on-401. Ante un 401 intenta `POST /auth/refresh` una sola vez y reintenta la petición original. El refresh es **single-flight**: si varias peticiones fallan a la vez, todas comparten la misma promesa y solo se rota el refresh una vez. La respuesta de éxito de NestJS inyecta los tokens como cookies `HttpOnly` (`accessToken` y `refreshToken`) directamente en el navegador.
 3. **Middleware de Protección (`src/proxy.ts`):** Adaptado al estándar de Next.js 16.3.5 (que depreca `middleware.ts` en favor de `proxy.ts`). Intercepta cada solicitud y verifica la existencia de las cookies reales de NestJS. Redirige a `/login` si no hay sesión, y a `/dashboard` si el usuario intenta acceder al login estando logueado.
 4. **Cierre de Sesión real:** `logout()` llama a `POST /auth/logout` (público, revoca la sesión y borra las cookies en el backend), limpia el usuario local y navega a `/login`. Un server action mínimo (`clearAuthCookiesAction`) borra las cookies `HttpOnly` como respaldo si la llamada al backend falla por red, de modo que el proxy no deje al usuario atrapado en el dashboard.
@@ -75,16 +77,22 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Login institucional                | `/login`                        | Completado    | `POST /auth/login` — Set-Cookie + `{ user }`; `rememberMe` define cookie persistente vs de sesión |
 | Dashboard home (Shell + Resumen)   | `/dashboard`                    | Completado    | `GET /analytics/summary` — KPIs y canales reales; `not-found.tsx` global para rutas sin vista |
 | Perfil de usuario                  | `/dashboard/profile`            | Completado    | `GET /auth/me` (nombre y rol) + `GET /auth/sessions`, `DELETE /auth/sessions/:id` y `POST /auth/sessions/revoke-others` |
-| Marcas                             | `/dashboard/brands`             | Completado    | CRUD `/brands` + contexto global (`BrandProvider`, persistido) que consume el switcher |
+| Marcas                             | `/dashboard/brands`             | Completado    | CRUD `/brands` + logo subido como archivo a R2 (`POST /uploads?kind=brand-logo`) + contexto global (`BrandProvider`, persistido) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
-| Crear publicación                  | `/dashboard/publications/new`   | Completado    | `POST /publications` (borrador de la marca activa: título opcional, descripción y media) → redirige al detalle; panel IA con Ideas (`POST /api/v1/generations/text`, stateless) o Agente (`POST /api/v1/generations/agent`, texto + media + DRAFT) |
+| Crear publicación                  | `/dashboard/publications/new`   | Completado    | `POST /publications` (borrador de la marca activa: título opcional, descripción y media subida a R2 con `POST /uploads?kind=publication-media`) → redirige al detalle; panel IA con Ideas (`POST /api/v1/generations/text`, stateless) o Agente (`POST /api/v1/generations/agent`, texto + media + DRAFT) |
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | Facebook/Instagram con OAuth de Meta (`start` → callback → selector de página → `complete`; IG depende de Facebook) + CRUD anidado `/brands/:id/accounts` y `POST /verify` como respaldo manual (también LinkedIn/TikTok) + badge `EXPIRED` |
 | Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /analytics/insights` (Gemini cacheado por hash) |
 
 Sin vista: `/dispatch` (superficie máquina de n8n, sin UI).
+
+**Branding dinámico:** el logo de la cabecera del sidebar y el de cada tarjeta
+en `/dashboard/brands` salen de `Brand.logoUrl` (`BrandLogo`); si no hay logo o
+falla la imagen, se muestra la inicial de la marca. No hay logo de empresa
+hardcodeado en esas vistas. `BrandProvider` envuelve todo el shell (sidebar +
+contenido) para que el logo reaccione al switcher y a las ediciones.
 
 ### 4.1 Formatos por destino (Feed/Reel)
 
@@ -116,9 +124,10 @@ pantallas pequeñas:
   `POST /api/v1/generations/agent`: el backend genera el texto (Gemini), la
   media (fal.ai: imagen FLUX en Feed / video Kling en Reel), la copia a R2 y crea
   el `DRAFT`. El frontend invalida el caché y navega al editor del borrador
-  (`/dashboard/publications/:id/edit`). El botón avisa que el video puede tardar
-  minutos; si falla, muestra el mensaje del backend y **Reintentar** solo cuando
-  `retryable` es `true`.
+  (`/dashboard/publications/:id/edit`); el formulario muestra la media ya
+  guardada en R2 en su vista previa (imagen o video), sin pedir una URL. El
+  botón avisa que el video puede tardar minutos; si falla, muestra el mensaje
+  del backend y **Reintentar** solo cuando `retryable` es `true`.
 - **Ideas:** genera 3 tarjetas con título, ángulo, hook, por qué funciona y
   formato sugerido. **Más ideas** vuelve a llamar al endpoint enviando
   `excludeIdeas` con los títulos ya mostrados, y **anexa** las nuevas tarjetas
@@ -139,9 +148,12 @@ pantallas pequeñas:
   generado se devuelve en español neutro latinoamericano; la interfaz y los
   mensajes de error permanecen en español.
 - El formulario manual (`PublicationForm`) expone **Título (opcional)**,
-  **Descripción** (el campo `copy`, que es la caption pública) y media (URL +
-  tipo). En la bandeja el título encabeza la tarjeta cuando existe; si no, se
-  sigue mostrando la descripción.
+  **Descripción** (el campo `copy`, que es la caption pública), **media como
+  archivo local** (imagen hasta 25 MB o video hasta 100 MB) y tipo. Al guardar,
+  el frontend sube el archivo a `POST /uploads?kind=publication-media` y usa la
+  URL pública de R2 como `mediaUrl`; ya no se pide una URL manual. El logo de
+  la marca se sube igual con `POST /uploads?kind=brand-logo` (PNG/JPG/WebP/GIF
+  hasta 5 MB) y se guarda en `Brand.logoUrl`.
 
 ### 4.3 Editor unificado (crear/editar)
 

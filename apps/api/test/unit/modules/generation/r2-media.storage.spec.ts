@@ -123,6 +123,23 @@ describe('R2MediaStorage', () => {
     });
   });
 
+  it('rechaza la base pública si apunta al endpoint S3 privado', () => {
+    const storage = new R2MediaStorage(
+      config(
+        fullSettings({
+          R2_PUBLIC_BASE_URL:
+            'https://acc-1.r2.cloudflarestorage.com/postly-media',
+        }),
+      ),
+    );
+
+    expect(thrownBy(() => storage.assertConfigured())).toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+      retryable: false,
+    });
+  });
+
   it('descarga en streaming, sube con cabeceras correctas y devuelve la URL pública', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(new Uint8Array([1, 2, 3]), {
@@ -152,6 +169,26 @@ describe('R2MediaStorage', () => {
       ContentLength: 3,
     });
     expect(bodies[0]).toEqual(Buffer.from([1, 2, 3]));
+  });
+
+  it('sube un stream local sin descargar nada', async () => {
+    const { storage, calls, bodies, fetchFn } = harness();
+
+    const url = await storage.uploadFromStream({
+      body: Readable.from(Buffer.from([9, 8, 7])),
+      contentType: 'image/png',
+      contentLength: 3,
+      key: '/brands/logos/2026/10/logo.png',
+    });
+
+    expect(url).toBe('https://cdn.test/brands/logos/2026/10/logo.png');
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(calls[0]?.params).toMatchObject({
+      Key: 'brands/logos/2026/10/logo.png',
+      ContentType: 'image/png',
+      ContentLength: 3,
+    });
+    expect(bodies[0]).toEqual(Buffer.from([9, 8, 7]));
   });
 
   it('usa el endpoint global de R2 cuando R2_ENDPOINT está vacío', async () => {
