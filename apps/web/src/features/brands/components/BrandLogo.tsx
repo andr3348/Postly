@@ -48,7 +48,7 @@ export function BrandLogo({ name, logoUrl, className }: BrandLogoProps) {
         fill
         sizes="96px"
         unoptimized
-        className="object-contain p-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
+        className="object-cover"
         onError={() => setFailed(true)}
       />
     </span>
