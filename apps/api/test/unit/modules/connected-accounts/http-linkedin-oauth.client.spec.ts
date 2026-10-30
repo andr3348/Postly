@@ -105,6 +105,99 @@ describe('HttpLinkedInOAuthClient', () => {
     expect(calls[0]?.headers.get('LinkedIn-Version')).toBe('202610');
     expect(calls[0]?.headers.get('X-Restli-Protocol-Version')).toBe('2.0.0');
     expect(calls[0]?.url.searchParams.get('q')).toBe('roleAssignee');
+    expect(calls[0]?.url.searchParams.get('role')).toBeNull();
+  });
+
+  it('includes content administrators and sponsored content posters', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: URL) => {
+        if (input.toString().includes('/rest/organizationAcls')) {
+          return new Response(
+            JSON.stringify({
+              elements: [
+                {
+                  role: 'CONTENT_ADMINISTRATOR',
+                  organizationTarget: 'urn:li:organization:456',
+                },
+                {
+                  role: 'DIRECT_SPONSORED_CONTENT_POSTER',
+                  organizationTarget: 'urn:li:organization:789',
+                },
+                {
+                  role: 'ANALYST',
+                  organizationTarget: 'urn:li:organization:111',
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            results: {
+              '456': { localizedName: 'Contenido' },
+              '789': { localizedName: 'Patrocinado' },
+              '111': { localizedName: 'Analista' },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+
+    const client = new HttpLinkedInOAuthClient(OPTIONS);
+    const organizations = await client.listAdministeredOrganizations('access-1');
+
+    expect(organizations.map((organization) => organization.id)).toEqual(['456', '789']);
+  });
+
+  it('accepts a content administrator role when completing the page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            elements: [
+              {
+                role: 'CONTENT_ADMINISTRATOR',
+                organizationTarget: 'urn:li:organization:123',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    const client = new HttpLinkedInOAuthClient(OPTIONS);
+
+    await expect(client.assertOrganizationAccess('access-1', '123')).resolves.toBeUndefined();
+  });
+
+  it('rejects a role without publishing permissions', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            elements: [
+              {
+                role: 'ANALYST',
+                organizationTarget: 'urn:li:organization:123',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    const client = new HttpLinkedInOAuthClient(OPTIONS);
+
+    await expect(client.assertOrganizationAccess('access-1', '123')).rejects.toMatchObject({
+      code: 'LINKEDIN_ORGANIZATION_NOT_ADMIN',
+    });
   });
 
   it('maps a 401 to a token-expired error', async () => {

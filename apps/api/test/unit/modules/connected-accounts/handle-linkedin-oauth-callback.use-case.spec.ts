@@ -93,6 +93,36 @@ describe('HandleLinkedInOAuthCallbackUseCase', () => {
     expect(failed[0]?.message).toContain('Community Management API');
   });
 
+  it('marks the session failed when LinkedIn does not grant organization scopes', async () => {
+    const failed: Array<{ id: string; code: string }> = [];
+    let listCalled = false;
+    const sessions = stubLinkedInOAuthSessionsRepository({
+      findByStateHash: async () =>
+        linkedInSession({ status: 'PENDING', organizations: null, tokens: null }),
+      markFailed: async (id, code) => {
+        failed.push({ id, code });
+      },
+    });
+    const client = stubLinkedInOAuthClient({
+      exchangeCodeForToken: async () => ({
+        ...BASE_LINKEDIN_TOKENS,
+        scope: 'openid profile w_member_social',
+      }),
+      listAdministeredOrganizations: async () => {
+        listCalled = true;
+        return [BASE_ORGANIZATION];
+      },
+    });
+    const useCase = new HandleLinkedInOAuthCallbackUseCase(sessions, client);
+
+    await useCase.execute({ code: 'valid-code', state: 'state-1' });
+
+    expect(failed).toEqual([
+      { id: 'linkedin-session-1', code: 'LINKEDIN_SCOPE_MISSING' },
+    ]);
+    expect(listCalled).toBe(false);
+  });
+
   it('marks the session failed when LinkedIn returns no organizations', async () => {
     const failed: Array<{ id: string; code: string }> = [];
     const sessions = stubLinkedInOAuthSessionsRepository({
