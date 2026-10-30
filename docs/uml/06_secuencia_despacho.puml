@@ -1,0 +1,73 @@
+@startuml 06_secuencia_despacho
+!include _style.puml
+
+title Secuencia · Reclamo atómico y despacho desde n8n\nPublicación programada y reporte por canal
+
+autonumber
+hide footbox
+
+participant "n8n\nWorkflow" as N8N
+participant "Ctrl\nDispatch" as C
+participant "Claim\nDispatch" as Claim
+participant "Pubs\nRepo" as Repo
+participant "Targets\nRepo" as Targets
+participant "Dispatch\nCredentials" as Creds
+participant "Report\nTarget" as Report
+participant "Unit of\nWork" as UoW
+participant "Meta\nGraph API" as Meta
+
+N8N -> C : POST /api/v1/dispatch/claim\nx-api-key
+C -> C : N8nApiKeyGuard\nvalidar x-api-key
+
+C -> Claim : execute(now)
+Claim -> Claim : ExpireStaleClaimsUseCase.execute(now)
+Claim -> Repo : findDueDispatch(limit, now)
+Repo --> Claim : Publication[]
+
+loop por publicación vencida
+  Claim -> Targets : findByPublication(id)
+  Targets --> Claim : PublicationTarget[]
+  Claim -> Creds : getForDispatch(brandId, platforms)
+  Creds -> Creds : descifra tokens AES-256-GCM
+  Creds --> Claim : ConnectedAccountWithCredentials[]
+  Claim -> Repo : markProcessing(id, attemptId, now)
+  Repo --> Claim : boolean
+  Claim -> Repo : findById(id)
+  Repo --> Claim : Publication PROCESSING
+end
+
+Claim -> Claim : composeCaption(publication, platform)
+Claim --> C : DispatchClaim {publication, targets}
+C --> N8N : 200 {publication, targets}
+
+N8N -> Meta : publica cada target\n(Facebook / Instagram)
+Meta --> N8N : externalPostId / URL\no error
+
+N8N -> C : POST /dispatch/targets/:id/report\nx-api-key
+C -> Report : execute(dispatchAttemptId, status, metrics)
+Report -> UoW : run(tx)
+UoW -> UoW : lockPublication(id)\nSELECT ... FOR UPDATE
+UoW -> UoW : updateTarget / recordMetric /\nupdatePublication
+UoW --> Report : Publication + terminal
+Report --> C : resultado
+C --> N8N : 200
+
+alt Faltan targets PENDING
+  N8N --> N8N : continúa con el siguiente target
+else Todos reportados
+  N8N --> N8N : PUBLISHED / PARTIAL / FAILED
+end
+
+note over C, Claim
+  Sin credenciales para un canal:
+  el claim responde 400 y la pieza
+  queda SCHEDULED para reintento.
+end note
+
+note over Report, UoW
+  Reporte con intento viejo → 409.
+  Un duplicado con el mismo estado
+  es idempotente.
+end note
+
+@enduml

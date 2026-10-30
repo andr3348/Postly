@@ -3,85 +3,124 @@
 > Patrón vigente: Clean Architecture por módulo
 > (`modules/<modulo>/{domain,application,infrastructure,presentation}`),
 > estrenado en `modules/auth` y a replicar en el resto.
+> Despliegue Docker/Render: [`deployment.md`](./deployment.md) y
+> [`../apps/api/Dockerfile`](../apps/api/Dockerfile).
 
-## 1. Módulo auth (JWT stateless + argon2id)
+## 1. Módulo auth (JWT + multisesión + argon2id)
 
-Sin revocación ni sesiones en esta fase: access corto + refresh largo, ambos
-stateless (firma + expiración). **No existe tabla de refresh tokens por diseño.**
+Login tradicional email/password (OAuth fuera de alcance por ahora). El
+**access token es un JWT corto** (15 min) que viaja en cookie `HttpOnly`; el
+**refresh token es opaco** (48 bytes aleatorios, no JWT), se guarda **solo
+hasheado (SHA-256)** y se rota en cada refresh. Cada login crea una
+`AuthSession` (una por dispositivo/navegador), lo que habilita multisesión y
+revocación inmediata.
 
 ```text
-POST /auth/register   → Set-Cookie: accessToken, refreshToken + { user }   (201; 409 si el email existe)
-POST /auth/login      → Set-Cookie: accessToken, refreshToken + { user }   (200; 401 credencial inválida)
-POST /auth/refresh    → lee Cookie: refreshToken; rota el par + { user }   (200; 401 refresh inválido/ausente)
-GET  /auth/me         → AccessPayload                                      (protegida; sonda del guard)
+POST   /auth/register              → Set-Cookie access+refresh + { user }        (201; 409 si el email existe)
+POST   /auth/login                 → Set-Cookie access+refresh + { user }        (200; 401 credencial inválida; body: rememberMe?)
+POST   /auth/refresh               → lee Cookie refresh; rota el par + { user }  (200; 401 refresh inválido/reusado/ausente)
+POST   /auth/logout                → revoca la sesión y borra cookies            (204; público e idempotente)
+GET    /auth/me                    → SafeUser                                    (protegida; sonda del guard)
+GET    /auth/sessions              → AuthSessionView[]                           (protegida; marca la actual)
+DELETE /auth/sessions/:sessionId   → revoca una sesión propia                    (204; si es la actual, borra cookies)
+POST   /auth/sessions/revoke-others→ cierra todas menos la actual                (204)
 ```
 
 Capas (`src/modules/auth/`):
 
-- `domain/` — entidad `User` pura (interfaces + `toSafeUser`; sin clases por
-  decisión documentada abajo), errores propios, puertos con `Symbol()`
-  (`USERS_REPOSITORY`, `PASSWORD_HASHER`, `TOKEN_ISSUER`).
-- `application/` — casos de uso `Register` / `Login` / `Refresh`. Puros:
-  dependen solo de puertos. Mensaje único ante email inexistente o password
-  incorrecto.
-- `infrastructure/` — `PrismaUsersRepository` (vía `PrismaService.client`,
-  mapea el rol en el borde), `Argon2PasswordHasher`, `JwtTokenIssuer`
-  (secretos separados + campo `type` anti-confusión), `JwtAuthGuard` global
-  (sin passport, a propósito) con opt-out `@Public()`.
+- `domain/` — entidades puras `User` y `AuthSession` (interfaces +
+  `toSafeUser`; sin clases por decisión documentada abajo), errores propios y
+  puertos con `Symbol()`: `USERS_REPOSITORY`, `PASSWORD_HASHER`,
+  `TOKEN_ISSUER` (access JWT), `REFRESH_TOKEN_SERVICE` (emisión/hash del
+  refresh opaco), `AUTH_SESSIONS_REPOSITORY` y `SESSION_ISSUER`.
+- `application/` — casos de uso puros que dependen solo de puertos:
+  `Register` / `Login` / `Refresh` / `Logout` / `GetMe` /
+  `ListAuthSessions` / `RevokeAuthSession` / `RevokeOtherSessions`, más
+  `AuthSessionIssuer` (crea la sesión y emite el par en login/registro).
+  Mensaje único ante email inexistente o password incorrecto.
+- `infrastructure/` — `PrismaUsersRepository` y
+  `PrismaAuthSessionsRepository` (rotación transaccional, detección de reuso,
+  revocación), `Argon2PasswordHasher`, `JwtTokenIssuer` (firma/verifica el
+  access con `sub`, `email`, `role`, `sid`), `CryptoRefreshTokenService`
+  (random + SHA-256), `JwtAuthGuard` global (sin passport, a propósito) con
+  opt-out `@Public()`.
 - `presentation/` — controller delgado (sin try-catch), schemas Zod
-  (`register` / `login` / `refresh`), `@CurrentUser()`.
+  (`register` / `login` / `refresh`), `@CurrentUser()` y fijado/borrado de
+  cookies.
 
 Traducción dominio→HTTP centralizada en `src/shared/filters.ts`
 (`DomainExceptionFilter`, global vía `APP_FILTER`). Compartidos transversales
 en `src/shared/`: `errors.ts`, `decorators.ts`, `filters.ts`, `env-file-path.ts`.
 Regla de dirección: **`src/shared/` nunca importa de `src/modules/`.**
 
-## 2. Flujo de rotación JWT (stateless, por cookies HttpOnly)
+## 2. Flujo de autenticación (explicación simple)
 
-Decisión de seguridad: los tokens **jamás van en el JSON** (un token en el
-cuerpo queda expuesto a XSS vía JS). Viajan en cookies `HttpOnly` (`Secure`
-solo en producción, `SameSite=Lax`, `Path=/`, `Max-Age` = expiración del JWT),
-fijadas por el controller y leídas por el guard / endpoint de refresh.
-Nombres centralizados en `infrastructure/auth-cookies.ts`.
+**Idea general:** el access JWT es un pase corto que dice “este usuario hizo
+login en esta sesión”. El refresh es una llave larga y opaca que solo sirve
+para pedir un pase nuevo. El servidor guarda la sesión y el hash de la llave,
+así que puede cortar el acceso cuando quiera.
 
 ```text
-1. Registro/login ──→ Set-Cookie: accessToken (15 min) + refreshToken (7 días)
-                      + cuerpo { user } (sin tokens, sin passwordHash)
-2. Navegación ──→ el navegador adjunta Cookie: accessToken solo;
-                  el guard lo verifica y expone request.user
-3. Expira el access ──→ POST /auth/refresh (sin cuerpo: la cookie
-                       refreshToken viaja sola) ──→ verifica firma +
-                       expiración + campo type=refresh ──→ Set-Cookie con
-                       par NUEVO (rotación) + { user }
-4. Refresh inválido/ausente ──→ 401 (mismo error, sin revelar causa)
+1. LOGIN
+   email + password ──→ verifica argon2id
+                     ──→ crea AuthSession (dispositivo, IP, userAgent, expira)
+                     ──→ genera refresh aleatorio y guarda SOLO su SHA-256
+                     ──→ firma access JWT { sub, email, role, sid } (15 min)
+                     ──→ Set-Cookie HttpOnly: accessToken + refreshToken
+                     ──→ responde { user } (los tokens nunca van en el JSON)
+
+2. CADA PETICIÓN
+   navegador ── Cookie accessToken ──→ guard
+                                      ├─ verifica firma y expiración
+                                      ├─ lee `sid`
+                                      └─ comprueba en BD que la sesión siga activa
+   Sesión revocada/vencida ──→ 401 (aunque el JWT aún tenga firma válida)
+
+3. EL ACCESS EXPIRA (15 min)
+   frontend recibe 401 ──→ POST /auth/refresh (cookie refresh viaja sola)
+   servidor:
+     ├─ hashea el refresh recibido y lo busca
+     ├─ valida que no esté usado/vencido y que la sesión siga activa
+     ├─ marca el actual como usado y crea el siguiente (rotación)
+     ├─ actualiza lastUsedAt/expiresAt de la sesión
+     └─ firma un access nuevo ──→ Set-Cookie con el par nuevo
+   El frontend reintenta UNA vez la petición original (single-flight: varias
+   peticiones concurrentes comparten el mismo refresh).
+
+4. REUSO DE REFRESH (posible robo)
+   Llega un refresh ya consumido:
+     ├─ dentro de 15 s → se rechaza sin revocar (pestañas concurrentes)
+     └─ después de 15 s → se asume robo: se revoca la sesión completa
+   Como el guard valida `sid` en cada petición, la revocación es inmediata.
+
+5. LOGOUT
+   POST /auth/logout ──→ hashea el refresh y revoca su sesión en BD
+                     ──→ borra ambas cookies
+   Es público para que funcione aunque el access ya haya expirado.
+
+6. MULTISESIÓN
+   Cada login/dispositivo = una AuthSession independiente.
+   GET /auth/sessions lista las activas (marca la actual con el `sid`).
+   DELETE /auth/sessions/:id revoca una propia.
+   POST /auth/sessions/revoke-others cierra todas menos la actual.
 ```
 
-Límites asumidos de esta fase (sin revocación ni sesiones): no hay logout con
-invalidación en servidor (las cookies mueren por expiración) ni detección de
-reuso. Si la tesis los exige después, el punto de extensión es una tabla de
-sesiones (hash del refresh + `revokedAt`) — hoy explícitamente fuera de alcance.
-Nota CSRF: al autenticar por cookie, los POST quedan expuestos a CSRF
+**Cookies.** Los tokens jamás van en el JSON (un token en el cuerpo queda
+expuesto a XSS vía JS). Viajan en cookies `HttpOnly`, `SameSite=Lax`,
+`Path=/` y `Secure` solo en producción. Con “Mantener sesión activa”
+(`rememberMe: true`) ambas cookies son persistentes (`Max-Age`: access 15 min,
+refresh 7 días por default); sin él son cookies de sesión y mueren al cerrar
+el navegador. El registro crea una sesión no persistente. Nombres y opciones
+centralizados en `infrastructure/auth-cookies.ts`.
+
+**Limpieza.** Las sesiones vencidas del usuario se eliminan de forma
+oportunista en login/registro (`deleteExpiredForUser`); no hay cron en esta
+fase. La ventana de gracia de refresh concurrentes es de 15 s.
+
+**CSRF.** Al autenticar por cookie, los POST quedan expuestos a CSRF
 cross-site; `SameSite=Lax` lo mitiga y los tokens CSRF quedan pendientes si el
-jurado los exige. Frontend (`docs/frontend.md`): `fetch` con
-`credentials: 'include'`.
-
-### Plan futuro — patrón B (access en memoria + refresh opaco con tabla)
-
-Si la tesis exige logout con invalidación, multi-sesión o detección de robo,
-la evolución es el patrón estándar para SPAs (no un híbrido tibio):
-
-1. Modelo `RefreshToken` en Prisma: `userId`, `tokenHash` (SHA-256 del valor;
-   jamás el token en claro), `expiresAt`, `revokedAt?`, `replacedByTokenId?`,
-   `userAgent?`, `ip?`.
-2. Refresh **opaco** (aleatorio, no JWT): con tabla de por medio, la firma
-   stateless no aporta nada; la revocación es un lookup.
-3. Rotación con detección de reuso: cada refresh consume el viejo y emite uno
-   nuevo; reusar un token consumido = robo → revocar la familia entera.
-4. Frontend: access en memoria + Bearer manual, interceptor 401 → refresh
-   silencioso → reintento; refresh silencioso al boot.
-5. Alcance explícito hoy: **fuera** (sin revocación ni sesiones). Este plan solo
-   se activa por decisión de alcance, con su migración y tests correspondientes.
-
+jurado los exige. Frontend (`docs/frontend.md`): axios con
+`withCredentials: true`.
 **Decisión argon2id sobre bcrypt (punto defendible en tesis):** bcrypt es lento
 a propósito pero no es memory-hard (expuesto a GPU/ASIC) y trunca a 72 bytes;
 argon2id es la primera recomendación OWASP para hashing de contraseñas
@@ -98,14 +137,17 @@ ceremonia. Revisitar cuando una entidad necesite métodos
 
 ## 3. Contratos del api
 
-1. **Secretos JWT son propiedad del api** (`JWT_ACCESS_SECRET`,
-   `JWT_REFRESH_SECRET`, opcionales `JWT_ACCESS_EXPIRES_IN_SECONDS=900` y
-   `JWT_REFRESH_EXPIRES_IN_SECONDS=604800`). Viven en `apps/api/.env`, que
-   carga el `ConfigModule` propio de Nest (`isGlobal`, ruta anclada al package
-   root en `src/shared/env-file-path.ts` — independiente del CWD en dev,
-   `dist/` y tests; sin `dotenv` como dependencia directa). `DATABASE_URL`
-   sigue siendo exclusiva de `packages/database`. Variables reales siempre
-   ganan. Validación de forma con Zod en la factoría de opciones.
+1. **Secretos JWT son propiedad del api** (`JWT_ACCESS_SECRET`, opcionales
+   `JWT_ACCESS_EXPIRES_IN_SECONDS=900` y `JWT_REFRESH_EXPIRES_IN_SECONDS=604800`;
+   este último es el TTL del refresh opaco y de la sesión, no de un JWT).
+   Viven en `apps/api/.env`, que carga el `ConfigModule` propio de Nest
+   (`isGlobal`, ruta anclada al package root en `src/shared/env-file-path.ts` —
+   independiente del CWD en dev, `dist/` y tests; sin `dotenv` como dependencia
+   directa). `DATABASE_URL` sigue siendo exclusiva de `packages/database`.
+   Variables reales siempre ganan. Validación de forma con Zod en la factoría
+   de opciones. `JWT_REFRESH_SECRET` ya no existe: el refresh no se firma.
+   `JWT_REFRESH_EXPIRES_IN_SECONDS` es sliding: cada rotación renueva la
+   ventana (604800 = 7 días por defecto; 86400 = 24 h, como el `.env` local).
 2. **Validación Zod-first (NestJS v12):** schemas en `@Body({ schema })` +
    `StandardSchemaValidationPipe` como `APP_PIPE` en `AppModule` (aplica igual
    en prod que en tests, que no pasan por `main.ts`).
@@ -244,7 +286,9 @@ POST   /publications/:id/targets/:platform/metrics → registra snapshot
 ```
 
 Cada POST es una fila (serie temporal, índice `[publicationTargetId,
-capturedAt]`); la tasa de engagement se calcula al leer, nunca se almacena.
+capturedAt]`); la tasa de engagement se calcula al leer, nunca se almacena. El
+dashboard usa esta vía con JWT; n8n usa la superficie de servicio equivalente
+de §7 (`/api/v1/dispatch/targets/:id/metrics`).
 
 ## 5. Módulo brand (Gestión de Marcas)
 
@@ -333,19 +377,117 @@ Facebook también se desvincula Instagram (regla de dependencia confirmada).
   misma Page sincroniza el token de Facebook **e** Instagram.
 - Si Graph rechaza el token compartido (código 190/102), ambas cuentas quedan
   `EXPIRED` conservando tokens, para que la UI pida reconectar Facebook.
-- Errores del flujo: `MetaOAuthError` lleva `code` y `httpStatus` propios
-  (`META_OAUTH_NOT_CONFIGURED` 503, `META_OAUTH_INVALID_STATE`,
-  `META_OAUTH_EXPIRED`, `META_OAUTH_EXCHANGE_FAILED`, `META_OAUTH_DENIED`,
-  `META_NO_PAGES`, `META_PAGE_NOT_FOUND`, `META_GRAPH_ERROR` 400;
-  `META_FACEBOOK_NOT_CONNECTED` y `META_PAGE_MISMATCH` 409). El filtro global
-  los serializa con `{ statusCode, code, message }`.
-- Variables: `META_APP_ID`, `META_APP_SECRET`, `META_OAUTH_REDIRECT_URI`
-  (debe coincidir exacto con el panel de Meta), `META_OAUTH_CONFIG_ID`
-  (configuración de Facebook Login for Business; opcional),
-  `WEB_APP_URL` (destino del redirect final) y, opcionales,
-  `META_GRAPH_VERSION` (default `v25.0`) y `META_OAUTH_SCOPES`. Si faltan las
-  obligatorias el API arranca y los endpoints responden 503
-  `META_OAUTH_NOT_CONFIGURED` (no se tumba el resto del API).
+- Errores del flujo: `MetaOAuthError` lleva `code` y `httpStatus` propios; el
+  filtro global los serializa con `{ statusCode, code, message }`. La tabla de
+  **Errores del flujo y qué hacer** lista todos los códigos y su acción.
+- Configuración: ver **Conexión con una cuenta real** más abajo. Si faltan
+  `META_APP_ID`, `META_APP_SECRET`, `META_OAUTH_REDIRECT_URI` o `WEB_APP_URL`,
+  el API arranca y los endpoints responden 503 `META_OAUTH_NOT_CONFIGURED`
+  (no se tumba el resto del API).
+
+**Conexión con una cuenta real (checklist operativo)**
+
+La implementación está completa; para una cuenta que no sea de prueba hace
+falta preparar la app de Meta. Antes de conectar:
+
+1. Crear una app **Business** en `developers.facebook.com` y agregar
+   **Facebook Login for Business** e **Instagram** (Instagram API with
+   Facebook Login). El flujo usa Pages y Page tokens; una configuración de
+   *System user* no aplica.
+2. Copiar **App ID** y **App Secret** (*App settings → Basic*) a
+   `META_APP_ID`/`META_APP_SECRET`. El secret solo lo usa el backend (cambio
+   de `code` y `debug_token`); nunca debe llegar al navegador.
+3. Registrar el redirect **exacto** en *Facebook Login for Business →
+   Settings → Valid OAuth Redirect URIs* y en `META_OAUTH_REDIRECT_URI`. El
+   callback es `https://<api>/api/connected-accounts/meta/oauth/callback`.
+   En Live Meta exige **HTTPS**; `localhost` solo funciona en Development.
+4. Poner la app en **Live** para cuentas sin rol Admin/Developer/Tester. Para
+   usuarios externos se necesita **Business Verification** y **Advanced
+   Access** (App Review) de los permisos de Pages e Instagram. En
+   Development solo autorizan las cuentas con rol en la app.
+5. Completar *App Domains*, sitio web, política de privacidad y eliminación de
+   datos; Meta bloquea el modo Live si faltan.
+6. (Recomendado) Crear una configuración de Facebook Login for Business de
+   tipo **User access token** (no System user) con las Pages/IG y los permisos
+   del punto 4, y guardar su ID en `META_OAUTH_CONFIG_ID`. Con `config_id` el
+   diálogo envía `response_type=code` + `override_default_response_type=true`
+   y **no** envía `scope`. Sin `config_id` se usa `META_OAUTH_SCOPES`.
+7. Verificar Page e Instagram: el usuario necesita tareas
+   `MANAGE`/`CREATE_CONTENT` (o `PROFILE_PLUS_*`) en la Page, y la cuenta IG
+   debe ser profesional y estar vinculada a esa Page. Si el rol viene de
+   Business Manager, Meta exige además `ads_read` o `ads_management` para
+   publicar en Instagram. PPA (*Page Publishing Authorization*) y 2FA pueden
+   bloquear la publicación aunque el token sea válido.
+
+| Variable | Obligatoria | Detalle |
+| --- | --- | --- |
+| `META_APP_ID` | Sí | App Business de Meta. |
+| `META_APP_SECRET` | Sí | Solo backend; no se registra ni se envía al frontend. |
+| `META_OAUTH_REDIRECT_URI` | Sí | Igual al panel de Meta, carácter por carácter; HTTPS en Live. |
+| `WEB_APP_URL` | Sí | URL absoluta del dashboard; destino del 302 del callback. |
+| `META_OAUTH_CONFIG_ID` | No | Configuración *User access token*; si existe, define permisos/activos y se ignora `META_OAUTH_SCOPES`. |
+| `META_OAUTH_SCOPES` | No | Default: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`. |
+| `META_GRAPH_VERSION` | No | Default `v25.0`. `v26.0` es la última (jul. 2026); `v25.0` sigue soportada hasta 2028-07-29. |
+
+**Estados y tiempos de la sesión**
+
+`PENDING` (creada por `start`) → `READY` (el callback obtuvo páginas) o
+`FAILED` (cancelación o error de Graph); `COMPLETED` al guardar la Page. El TTL
+es de **10 minutos desde `start`** y no se extiende. `start` invalida las
+sesiones activas anteriores del mismo usuario/marca. El callback es público y
+siempre responde 302: con `meta_session`/`meta_brand` para que la UI consulte
+el estado, o `meta_error=invalid_state|expired` si el state no existe. El state
+se consume **antes** del intercambio; un fallo de red posterior obliga a
+iniciar el flujo de nuevo. `complete` revalida marca/usuario/TTL, exige
+`READY`, busca la Page en el payload, verifica el token con `debug_token` y
+persiste Facebook (sincronizando Instagram solo si es la misma cuenta ya
+conectada).
+
+**Errores del flujo y qué hacer**
+
+| Código | HTTP | Causa típica | Acción |
+| --- | --- | --- | --- |
+| `META_OAUTH_NOT_CONFIGURED` | 503 | Faltan envs obligatorias | Completar `.env` y reiniciar el API. |
+| `META_OAUTH_INVALID_STATE` | 400 | La sesión no está `READY` o el state no es válido | Reiniciar la conexión desde Facebook. |
+| `META_OAUTH_SESSION_NOT_FOUND` | 404 | Sesión de otra marca/usuario o eliminada | Iniciar el flujo con el usuario correcto. |
+| `META_OAUTH_EXPIRED` | 400 | Pasaron más de 10 minutos o el callback llegó tarde | Volver a conectar. |
+| `META_OAUTH_EXCHANGE_FAILED` | 400 | `code` vencido, redirect URI distinto o app mal configurada | Revisar redirect URI y modo de la app; reintentar. |
+| `META_OAUTH_DENIED` | 400 | El usuario canceló el diálogo | Reintentar y aceptar todos los permisos. |
+| `META_NO_PAGES` | 400 | La cuenta no administra ninguna Page | Crear/pedir acceso a una Page o revisar tareas. |
+| `META_PAGE_NOT_FOUND` | 400 | La Page ya no está en el payload | Reiniciar la conexión. |
+| `META_TOKEN_EXPIRED` | 400 | `debug_token` inválido o Graph 190/102 | Reconectar Facebook. |
+| `META_FACEBOOK_NOT_CONNECTED` | 409 | Se intentó conectar IG sin Facebook | Conectar Facebook primero. |
+| `META_PAGE_MISMATCH` | 409 | Instagram ya está vinculado a otra Page | Desconectar Instagram antes de cambiar de Page. |
+| `META_INSTAGRAM_NOT_LINKED` | 400 | La Page no expone una cuenta IG profesional | Vincularla en Instagram o Meta Business Suite. |
+| `META_PAGE_PERMISSION` | 400 | La Page no tiene tareas de publicación o el token no incluye `pages_manage_posts`/permisos de Instagram | Pedir `MANAGE`/`CREATE_CONTENT` en la Page, reconectar aceptando todos los permisos o revisar el `config_id`. |
+| `META_GRAPH_ERROR` | 400/502 | Error de Meta o de red | Revisar el estado de Meta y reintentar. |
+
+Diagnóstico: el callback conserva el `error_description` de Meta en la sesión
+`FAILED` (ya no etiqueta cualquier error como “cancelaste”), y
+`MetaGraphOAuthClient` registra en el log el endpoint, HTTP, código/subcódigo y
+`fbtrace_id`, **sin** tokens ni query strings. Al completar la Page se validan
+`tasks` y `scopes` disponibles: si Meta informa que faltan permisos de
+publicación, responde `META_PAGE_PERMISSION` antes de guardar una conexión que
+fallaría en n8n.
+
+**Límites y comportamientos conocidos**
+
+- `GET /me/accounts` se pide con `limit=200` y sin paginación: una cuenta con
+  más de 200 Pages no verá las restantes. Si hiciera falta, habría que seguir
+  `paging.next`.
+- Los Page tokens derivados de un user token de larga duración suelen no
+  vencer (`debug_token` devuelve `expires_at: 0` → `expiresAt: null`), pero
+  pueden invalidarse si el usuario cambia la contraseña, revoca la app o
+  pierde el rol. Ante 190/102, Facebook e Instagram quedan `EXPIRED`. No hay
+  refresh token: la renovación es reconectar por OAuth.
+- `appsecret_proof` no está implementado. Si se activa **Require App Secret**
+  en Meta, las llamadas del API y de n8n fallarán; dejarlo desactivado o
+  implementar la firma (HMAC-SHA256 del token con el App Secret) antes de
+  activarlo.
+- `META_GRAPH_VERSION` aplica al cliente OAuth; `HttpAccountVerifier` (token
+  manual) sigue fijado a `v25.0`. Al subir la versión conviene alinear ambos.
+- El flujo solo obtiene y guarda tokens; publicar es responsabilidad de n8n
+  con el Page token del claim.
 
 **OAuth de LinkedIn (authorization code)**:
 
@@ -427,7 +569,7 @@ Solo-lectura, sin publicar nada; el rechazo del proveedor es
   `organizationAcls` al completar la página.
 - **TikTok:** `GET open.tiktokapis.com/v2/user/info/` (Bearer).
 
-**Tests**: 58 unitarios (`test/unit/modules/connected-accounts/`: 37 previos + 21 del OAuth de LinkedIn) y tres flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir), `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso y `test/linkedin-oauth.e2e-spec.ts` con cliente de LinkedIn falso (start → callback 302 → sesión sin tokens → completar organización → cuenta `LINKEDIN_OAUTH` cifrada → refresh automático → expiración sin refresh token → desconexión; verifica cifrado en reposo y no reuso del state).
+**Tests**: 69 unitarios (`test/unit/modules/connected-accounts/`: 48 previos de Meta + 21 del OAuth de LinkedIn) y tres flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir), `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso y `test/linkedin-oauth.e2e-spec.ts` con cliente de LinkedIn falso (start → callback 302 → sesión sin tokens → completar organización → cuenta `LINKEDIN_OAUTH` cifrada → refresh automático → expiración sin refresh token → desconexión; verifica cifrado en reposo y no reuso del state).
 
 ## 7. Módulo dispatch (superficie n8n)
 
@@ -447,11 +589,24 @@ POST /api/v1/dispatch/claim               → próxima vencida + credenciales,
                                             para publicar y failure/retryCount)
 POST /api/v1/dispatch/targets/:id/report  → dispatchAttemptId + status + stage
                                             + externalPostId/Url o errorMessage/
-                                            error (+ metrics opcional);
+                                            error (+ metrics opcional por
+                                            compatibilidad; el workflow vigente
+                                            no las envía);
                                             recalcula PUBLISHED/PARTIAL/FAILED
                                             cuando no quedan PENDING (200; 409
                                             si el intento es viejo o el target
                                             ya se reportó con otro estado)
+GET  /api/v1/dispatch/metrics-targets?limit=50
+                                          → targets SUCCESS de FB/IG con
+                                            externalPostId que toca refrescar;
+                                            { targets: [{ target, credentials,
+                                            lastCapturedAt }] } (200; sin
+                                            reserva ni lock)
+POST /api/v1/dispatch/targets/:id/metrics → snapshot plano
+                                            { impressions?, likes?, comments?,
+                                            shares?, clicks? } (≥1 métrica;
+                                            201; 404 target inexistente; 400 si
+                                            el target no está SUCCESS)
 ```
 
 Cada elemento de `targets` llega como `{ target, credentials, caption }`;
@@ -479,7 +634,22 @@ si otro worker la tomó, se intenta con la siguiente); sin nada vencido responde
 200 con `{ publication: null, targets: [] }` (nunca 204): el flujo espera una
 señal explícita de "sin trabajo"; sin credenciales para algún canal no se
 reclama (400 visible, la pieza queda SCHEDULED para reintento); el reporte con
-métricas las registra en la misma transacción.
+`metrics` las registra en la misma transacción (compatibilidad), pero el
+workflow de publicación ya no las envía.
+
+**Recolección periódica de métricas:** el workflow `Collect Metrics` llama a
+`metrics-targets` cada 6 horas y luego registra un snapshot por target con
+`targets/:id/metrics`. El claim de métricas no es un lease: leer insights es
+idempotente y no compite con otro worker, así que no cambia estados ni bloquea
+publicaciones. Filtros del repositorio: target `SUCCESS`, plataforma
+`FACEBOOK | INSTAGRAM`, `externalPostId` no nulo, `publishedAt` dentro de los
+últimos 30 días (`METRICS_LOOKBACK_DAYS`) y sin `TargetMetric` en las últimas 6
+horas (`METRICS_REFRESH_HOURS`). Las credenciales se agrupan por marca y
+plataforma; si una cuenta está desconectada o el token no se puede descifrar,
+se omite ese grupo con log y las demás marcas siguen. El endpoint de registro
+solo acepta snapshots de targets ya `SUCCESS`; no se mide lo que no se publicó.
+n8n mapea `views`/`post_media_view` a `impressions`; Analytics usa solo el
+último snapshot por destino.
 
 Lease del reclamo: si n8n reclama y no reporta en 15 min, el siguiente claim
 expira la pieza según lo reportado. Sin ningún reporte (murió antes de
@@ -499,49 +669,94 @@ igual responde 202: la pieza queda SCHEDULED vencida y el cron la levanta; el
 webhook acelera, el cron es la garantía. El cron (1 min) debe seguir también
 para el barrido perezoso de leases vencidos.
 
-## 8. Módulo analytics (solo lectura)
+## 8. Módulo analytics (agregados + Insights IA)
 
-Agregados para la pestaña Analytics del dashboard. Sin persistencia propia:
-reutiliza los puertos exportados por Publications.
+Los agregados de la pestaña Analytics son solo lectura y se derivan de los
+puertos exportados por Publications. Los Insights IA sí se persisten en
+`AnalyticsInsight` (cache por marca) para no llamar a Gemini en cada visita.
 
 ```text
 GET /analytics/summary?brandId= → { totalPublications, byStatus,
   totalImpressions, totalInteractions, engagementRate, byPlatform[] }
+
+POST /analytics/insights
+  body: { brandId, refresh?: boolean }
+  → 200 {
+      insight: {
+        headline, summary, recommendations[3]
+      },
+      model, generatedAt,
+      cached: boolean,   // vino del cache, no de Gemini
+      stale: boolean     // los datos cambiaron después de generarlo
+    }
+  // 404 marca inexistente; 422 si no hay métricas publicadas
 ```
 
 Regla CLAVE: por destino solo cuenta su snapshot más reciente (sumar el
 historial duplicaría impresiones); sin impresiones el engagement es 0
 (nunca división por cero).
 
+Los snapshots los escribe `Collect Metrics` vía
+`POST /api/v1/dispatch/targets/:id/metrics` (ver §7). El resumen no consulta
+Meta en vivo: si el workflow periódico no corrió, Analytics sigue mostrando el
+último snapshot disponible. Los targets sin ningún snapshot no aparecen en
+`byPlatform`.
+
+### 8.1 Política de cache de Insights IA
+
+La generación es **perezosa** (solo al abrir la vista) y no se repite por cada
+consulta ni por cada cambio de datos:
+
+- La huella es SHA-256 de: contexto de marca (`name`, `aiTone`, `aiBrandVoice`,
+  `aiTargetAudience`), resumen agregado (`byStatus`, totales y `byPlatform`) y
+  versión del prompt. Mismo hash → mismo insight.
+- **Mismo hash y menos de 24 h** → se devuelve el cache; cero llamadas a Gemini.
+- **Datos nuevos con cache de menos de 6 h** → se devuelve el insight anterior
+  con `stale: true`; la UI avisa y ofrece actualizar. La recolección de métricas
+  corre cada 6 h, así que se evita regenerar por ráfagas.
+- **Datos nuevos y cache de 6 h o más, o cache de más de 24 h** → se regenera
+  cuando el usuario abre la vista.
+- **`refresh: true`** fuerza el análisis, salvo dentro de los 10 min posteriores
+  a la última generación (cooldown).
+- Un `Map` de promesas en vuelo aplica *single-flight* por marca en la
+  instancia: dos pestañas con cache frío comparten la misma llamada.
+- Sin destinos con métricas se responde `422` sin gastar cuota.
+
+Gemini usa el mismo adaptador de texto (`LlmTextTask = ... | 'INSIGHTS'`) con
+`responseSchema` propio y temperatura 0.4. La respuesta se valida con Zod:
+`headline` (≤160), `summary` (≤1200) y **exactamente 3** recomendaciones
+(≤400 cada una). El prompt prohíbe inventar métricas, tendencias, horarios o
+causas que el agregado no demuestra. Se guardan `model` y `tokensUsed` para
+auditoría.
+
 ## 9. Módulo generation (Gemini + modo agente fal.ai/R2)
 
-Tiene dos superficies: `text` genera ideas y copy con el contexto de una marca
-**sin persistir nada** (no crea `Publication`, solo lee `Brand`; la respuesta
-prellena el formulario) y `agent` orquesta texto → media → almacenamiento
-propio → borrador persistido.
+Tiene dos superficies: `text` genera ideas con el contexto de una marca
+**sin persistir nada** (no crea `Publication`, solo lee `Brand`) y `agent`
+orquesta texto → media → almacenamiento propio → borrador persistido.
 
-### 9.1 Texto (stateless)
+### 9.1 Ideas (stateless)
 
 ```text
 POST /api/v1/generations/text
 body: {
   brandId,
-  mode: IDEAS | COPY | IMPROVE,
-  prompt?, platform?, format?, mediaType?,
-  excludeIdeas?, currentCopy?, feedback?
+  mode: IDEAS,
+  prompt, platform?, format?, mediaType?,
+  excludeIdeas?
 }
 response: { model, tokensUsed, ideas[], variants[] }
 ```
 
-Reglas de entrada: `prompt` es obligatorio en `IDEAS` y `COPY`;
-`currentCopy` es obligatorio en `IMPROVE`; `excludeIdeas` (máximo 30) se usa
+Reglas de entrada: `prompt` es obligatorio; `excludeIdeas` (máximo 30) se usa
 para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 
 - `IDEAS`: 3 tarjetas con `title`, `angle`, `hook`, `whyItWorks` y
   `suggestedFormat`.
-- `COPY` / `IMPROVE`: 3 variantes con `title`, `copy`, `hashtags`, `cta`,
-  `mediaPrompt` y `altText`. El `title` (≤200) prellena el título del borrador
-  y es el que usa el modo agente.
+- `COPY`: modo interno que reutiliza el Agente para generar 3 variantes con
+  `title`, `copy`, `hashtags`, `cta`, `mediaPrompt` y `altText`. El `title`
+  (≤200) prellena el título del borrador. No se expone en el endpoint público
+  ni en la UI.
 - El prompt de sistema se arma con `Brand.name`, `aiTone`, `aiBrandVoice`,
   `aiTargetAudience` y `defaultHashtags` (`application/build-brand-prompt.ts`);
   los datos de marca son contexto, no instrucciones. Las instrucciones se
@@ -620,7 +835,10 @@ Etapas dentro del mismo request:
 3. **Storage**: `MediaStorage` (`R2MediaStorage`) descarga la URL temporal de
    fal.ai en streaming y la sube a R2 con `@aws-sdk/lib-storage` bajo
    `brands/{brandId}/publications/{uuid}.{ext}`, devolviendo la URL pública
-   (`R2_PUBLIC_BASE_URL`) que queda en `Publication.mediaUrl`. Guarda el
+   (`R2_PUBLIC_BASE_URL`) que queda en `Publication.mediaUrl`. **La base debe
+   ser la URL pública (`*.r2.dev` o dominio propio), nunca el endpoint S3
+   `*.r2.cloudflarestorage.com`**: ese endpoint exige credenciales y el
+   navegador no puede renderizar la media. Guarda el
    `Content-Type` real, `Cache-Control: public, max-age=31536000, immutable`
    (la clave es un UUID) y `Content-Disposition: inline`. `lib-storage` activa
    multipart automáticamente para los videos grandes.
@@ -677,7 +895,45 @@ Nota de privacidad: en el free tier de Gemini, Google puede usar el contenido
 enviado para mejorar sus productos. Para demos/tests usar datos sintéticos y no
 pegar información confidencial de la empresa.
 
-## 10. Tests y comandos
+## 10. Módulo uploads (archivos manuales a R2)
+
+El logo de una marca y la media manual de una publicación ya no se piden como
+URL: el dashboard sube el archivo real y el backend lo guarda en R2.
+
+```text
+POST /uploads?kind=brand-logo|publication-media&brandId=<opcional>
+  header: Cookie de sesión (guard JWT global)
+  body: multipart/form-data con `file`
+  → 201 {
+      url: string,         // URL pública de R2
+      key: string,
+      contentType: string,
+      mediaType: "IMAGE" | "VIDEO"
+    }
+```
+
+Reglas:
+
+- `brand-logo`: solo PNG/JPG/WebP/GIF, máximo 5 MB. El `logoUrl` devuelto se
+  envía después en `POST/PATCH /brands`.
+- `publication-media`: imágenes PNG/JPG/WebP/GIF hasta 25 MB o videos
+  MP4/MOV/WebM hasta 100 MB. La URL devuelta se envía como `mediaUrl` al crear
+  o editar el borrador.
+- El tipo real se valida con `file-type` por magic bytes, no solo por el
+  `Content-Type` del navegador. Un archivo desconocido → 400; demasiado grande
+  → 413.
+- El archivo se escribe temporalmente en `/tmp`, se sube por stream a R2 y el
+  temporal se borra en un `finally` (Render free no tiene disco persistente).
+- Keys: `brands/{brandId}/logo/...` o
+  `brands/{brandId}/publications/...`; si la marca aún no existe al crear el
+  logo, `brands/logos/...`.
+- `brandId` se valida contra `BRANDS_REPOSITORY` cuando viene; marca
+  inexistente → 404.
+- Reutiliza `MEDIA_STORAGE` (`R2MediaStorage.uploadFromStream`) y las mismas
+  reglas de configuración/errores que el modo agente (`R2_NOT_CONFIGURED`,
+  `R2_AUTH_FAILED`, etc.).
+
+## 11. Tests y comandos
 
 - Unitarios en `test/unit/` como espejo de `src/` (nunca `.spec` junto al código);
   casos de uso con puertos stub tipados, sin DB. E2E en `test/*.e2e-spec.ts`
@@ -688,6 +944,10 @@ pegar información confidencial de la empresa.
   `test/generation.e2e-spec.ts` (stubs de LLM, media y storage: auth, `v1`,
   validación Zod, preflight de R2, errores reintentables/no reintentables, que
   `text` no crea publicaciones y que `agent` crea el DRAFT con auditoría).
+- Uploads: 4 unitarios (`test/unit/modules/uploads/`: logo válido, archivo no
+  reconocido, límite y marca inexistente; el temporal se borra) y 3 e2e en
+  `test/uploads.e2e-spec.ts` (logo → PATCH de marca → listado, media manual y
+  auth/archivo inválido) con `MEDIA_STORAGE` reemplazado por un fake.
 
 ```bash
 pnpm --filter api run start:dev     # backend en watch

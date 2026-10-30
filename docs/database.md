@@ -29,8 +29,10 @@ Brand 1 ──N Publication 1 ──N PublicationTarget 1 ──N TargetMetric
 Brand 1 ──N ConnectedAccount
 Brand 1 ──N MetaOAuthSession
 Brand 1 ──N LinkedInOAuthSession
+Brand 1 ──1 AnalyticsInsight
 User  1 ──N Publication (como creador)
 User  1 ──N Publication (como aprobador)
+User  1 ──N AuthSession 1 ──N RefreshToken
 ```
 
 **Tablas.**
@@ -47,6 +49,16 @@ User  1 ──N Publication (como aprobador)
   Relaciones renombradas: `createdPublications` (lo que redactó) y
   `approvedPublications` (lo que aprobó); las cuentas conectadas se movieron a
   `Brand`. Índice `[role]`.
+- `AuthSession` — una fila por login/dispositivo (multisesión): `userId`,
+  `persistent` (eligió “Mantener sesión activa”), `userAgent`/`ip` acotados,
+  `expiresAt`, `lastUsedAt`, `revokedAt` (NULL = activa), `createdAt`/`updatedAt`.
+  Índices `[userId, revokedAt]` (listar activas) y `[expiresAt]` (limpieza).
+- `RefreshToken` — cadena de refresh de una sesión: `sessionId`, `tokenHash`
+  **único** (SHA-256; el token en claro nunca se guarda), `expiresAt`,
+  `usedAt` (rotación), `replacedByTokenId` (enlace al siguiente, único) y
+  `createdAt`. Cada refresh consume el actual y crea el siguiente; reusar uno
+  fuera de la ventana de gracia revoca la `AuthSession`. Índices
+  `[sessionId]` y `[expiresAt]`.
 - `Publication` — pieza de contenido **por marca** (`brandId` requerido) +
   trazabilidad de IA. Guarda `originalPrompt`
   (lo que escribió marketing), `systemPrompt` (plantilla de tono por canal,
@@ -74,6 +86,12 @@ User  1 ──N Publication (como aprobador)
   `expiresAt` guarda el vencimiento del access token y `refreshTokenExpiresAt`
   el del refresh token (LinkedIn, si la app lo entrega). `authType` distingue
   `MANUAL`, `META_OAUTH` y `LINKEDIN_OAUTH`. Índice `[brandId, status]`.
+- `MetaOAuthSession` — sesión efímera del OAuth de Meta: `brandId`/`userId`,
+  `stateHash` único (solo SHA-256, nunca el state en claro), `status`
+  (`PENDING` | `READY` | `FAILED` | `COMPLETED`), `encryptedPayload` (Pages con
+  Page tokens, AES-256-GCM), `errorCode`/`errorMessage`, `stateConsumedAt`,
+  `expiresAt` (10 min desde `start`) y `completedAt`. Índices `[brandId,
+  userId]` y `[expiresAt]`; el payload se borra al completar o fallar.
 - `LinkedInOAuthSession` — sesión temporal del OAuth de LinkedIn:
   `brandId`, `userId`, `stateHash` único (SHA-256), `status`
   (`PENDING` | `READY` | `FAILED` | `COMPLETED`), `encryptedPayload`
@@ -98,22 +116,31 @@ User  1 ──N Publication (como aprobador)
   `comments`, `shares`, `clicks`, `capturedAt`). La tasa de engagement se
   **calcula** (`(likes+comments+shares)/impressions*100`), no se almacena. Alimenta la pestaña
   Analytics (ver `docs/frontend.md`).
+- `AnalyticsInsight` — cache del análisis estratégico de Gemini, **uno por
+  marca** (`brandId` único): `headline`, `summary` (Text), `recommendations`
+  (array de exactamente 3), `dataHash` (SHA-256 del resumen + contexto de marca
+  + versión del prompt), `model`, `tokensUsed` y `generatedAt`. Evita llamar a
+  Gemini en cada visita; se regenera cuando cambia el hash y venció la ventana
+  de 6 h, o cada 24 h. Cascada `Brand → AnalyticsInsight`.
 
 **Reglas de integridad:** cascadas `Brand → Publication → PublicationTarget →
-TargetMetric`, `Brand → ConnectedAccount` y `User → Publication` (creador)
+TargetMetric`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
+`User → AuthSession → RefreshToken` y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra
 lo que aprobó); índices `[userId, status]` (bandeja por estado),
 `[brandId, createdAt]` (biblioteca de medios, más recientes primero) e índice
 `[publicationTargetId, capturedAt]` (series temporales).
 
-**Cobertura de requisitos:** roles + credenciales para auth ✓, multi-marca con
+**Cobertura de requisitos:** roles + credenciales para auth ✓, multisesión con
+refresh rotatorio y revocación ✓, multi-marca con
 contexto IA por marca ✓, trazabilidad de
 prompts/modelos/tokens ✓, flujo de estados para n8n (con aprobación
 `PENDING_APPROVAL` y `dispatchedAt`) ✓, tokens OAuth por marca y plataforma
 con ciclo de vida ✓ (Meta y LinkedIn; LinkedIn además con refresh token y
 sesión temporal de organización),
 publicación por canal con reintentos (`status` + `errorMessage`) ✓, formato
-Feed/Reel por destino ✓, auditoría de aprobación ✓, métricas para Analytics ✓.
+Feed/Reel por destino ✓, auditoría de aprobación ✓, métricas para Analytics ✓,
+Insights IA cacheados por marca (`AnalyticsInsight`) ✓.
 
 **Decisión (resuelta):** `copy`/`mediaUrl` son **obligatorios** — el enum lo
 confirma: DRAFT = "creado o generado por IA, editable", es decir, la fila solo
@@ -134,12 +161,18 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
   los targets existentes quedan `FEED` por el default).
 + `prisma/migrations/20261021112955_add_publication_title/` (`Publication.title`
   opcional, SQL manual de 1 línea; las filas existentes quedan en NULL).
++ `prisma/migrations/20261023120000_auth_sessions/` (`AuthSession` +
+  `RefreshToken`: multisesión, refresh opaco hasheado y rotación; aplicada con
+  `migrate deploy`).
 + `prisma/migrations/20261024150836_publication_gallery_index/` (índice
   `[brandId, createdAt]` para la biblioteca de medios; SQL manual de 1 línea).
 + `prisma/migrations/20261025020528_linkedin_oauth_accounts/`
   (`AccountAuthType.LINKEDIN_OAUTH`, `ConnectedAccount.refreshTokenExpiresAt`
   y la tabla `LinkedInOAuthSession` con su enum de estado; generada con
   `migrate dev`).
++ `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
+  cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
+  `dataHash`; aplicada con `migrate deploy`).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: único bootstrap
 del rol ADMIN, pues `register` siempre crea MARKETING) + 1 marca + 1 usuario
 marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED

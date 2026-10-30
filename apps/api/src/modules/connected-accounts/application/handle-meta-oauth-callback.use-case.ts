@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MetaOAuthError } from '../../../shared/errors.js';
 import {
   META_OAUTH_CLIENT,
@@ -32,6 +32,8 @@ export interface MetaOAuthCallbackResult {
  */
 @Injectable()
 export class HandleMetaOAuthCallbackUseCase {
+  private readonly logger = new Logger(HandleMetaOAuthCallbackUseCase.name);
+
   constructor(
     @Inject(META_OAUTH_SESSIONS_REPOSITORY)
     private readonly sessions: MetaOAuthSessionsRepository,
@@ -58,12 +60,23 @@ export class HandleMetaOAuthCallbackUseCase {
       return this.sessionRedirect(session);
     }
 
-    // El usuario canceló en el diálogo de Meta (error=access_denied).
+    // El usuario canceló en el diálogo de Meta (error=access_denied) o Meta
+    // rechazó la solicitud por configuración/permisos. No perder el detalle:
+    // sin él la UI decía "cancelaste" incluso ante un error de scopes.
     if (input.error !== undefined && input.error !== '') {
+      const denied = input.error === 'access_denied';
+      const detail = normalizeDetail(
+        input.errorDescription?.trim() || input.error,
+      );
+      this.logger.warn(
+        `[meta-oauth] Meta dialog error=${input.error} detail=${detail}`,
+      );
       await this.sessions.markFailed(
         session.id,
-        'META_OAUTH_DENIED',
-        'Cancelaste la conexión con Meta. Puedes intentarlo de nuevo.',
+        denied ? 'META_OAUTH_DENIED' : 'META_GRAPH_ERROR',
+        denied
+          ? 'Cancelaste la conexión con Meta. Puedes intentarlo de nuevo.'
+          : `Meta rechazó la autorización: ${detail}`,
       );
       return this.sessionRedirect(session);
     }
@@ -124,4 +137,10 @@ export class HandleMetaOAuthCallbackUseCase {
       redirectUrl: this.client.buildFrontendUrl(`${ACCOUNTS_PATH}?${params.toString()}`),
     };
   }
+}
+
+/** Texto externo acotado para no guardar/loguear mensajes enormes. */
+function normalizeDetail(value: string): string {
+  const normalized = value.replace(/\s+/g, ' ').trim();
+  return normalized.length > 300 ? `${normalized.slice(0, 297)}...` : normalized;
 }

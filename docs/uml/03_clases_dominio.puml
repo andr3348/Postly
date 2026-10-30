@@ -1,0 +1,212 @@
+@startuml 03_clases_dominio
+!include _style.puml
+
+title Diagrama de clases del dominio\nNúcleo de publicaciones, identidad y canales
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam nodesep 26
+skinparam ranksep 34
+
+package "publicaciones" {
+  class Publication <<Entity>> {
+    +id: string
+    +brandId: string
+    +userId: string
+    +approvedById: string?
+    +approvedAt: Date?
+    +originalPrompt: string
+    +systemPrompt: string?
+    +modelText: string
+    +modelMedia: string?
+    +tokensUsed: number?
+    +title: string?
+    +copy: string
+    +mediaUrl: string
+    +mediaType: PublicationMediaType
+    +status: PublicationStatus
+    +scheduledAt: Date?
+    +dispatchedAt: Date?
+    +dispatchAttemptId: string?
+    +createdAt: Date
+    +updatedAt: Date
+  }
+
+  class PublicationTarget <<Entity>> {
+    +id: string
+    +publicationId: string
+    +platform: TargetPlatform
+    +format: TargetFormat
+    +status: TargetStatus
+    +externalPostId: string?
+    +externalPostUrl: string?
+    +errorMessage: string?
+    +retryCount: number
+    +publishedAt: Date?
+    +createdAt: Date
+    +updatedAt: Date
+  }
+
+  class TargetMetric <<Entity>> {
+    +id: string
+    +publicationTargetId: string
+    +impressions: number
+    +likes: number
+    +comments: number
+    +shares: number
+    +clicks: number
+    +capturedAt: Date
+  }
+
+  class TargetFailure <<Value Object>> {
+    +kind: FailureKind
+    +stage: FailureStage
+    +retryable: boolean
+    +requiresAction: boolean
+    +code: number?
+    +subcode: number?
+    +httpStatus: number?
+    +type: string?
+    +isTransient: boolean?
+    +message: string
+    +action: string
+    +providerMessage: string?
+    +traceId: string?
+    +retryAfterSeconds: number?
+  }
+}
+
+package "identidad, marcas y canales" {
+  class User <<Entity>> {
+    +id: string
+    +email: string
+    +name: string
+    +passwordHash: string
+    +role: UserRole
+    +createdAt: Date
+    +updatedAt: Date
+  }
+
+  enum UserRole {
+    ADMIN
+    MARKETING
+  }
+
+  class AuthSession <<Entity>> {
+    +id: string
+    +userId: string
+    +persistent: boolean
+    +userAgent: string?
+    +ip: string?
+    +expiresAt: Date
+    +lastUsedAt: Date
+    +revokedAt: Date?
+    +createdAt: Date
+    +updatedAt: Date
+  }
+
+  class Brand <<Entity>> {
+    +id: string
+    +name: string
+    +logoUrl: string?
+    +websiteUrl: string?
+    +aiTone: string
+    +aiBrandVoice: string?
+    +aiTargetAudience: string?
+    +defaultHashtags: string[]
+    +createdAt: Date
+    +updatedAt: Date
+  }
+
+  class ConnectedAccount <<Entity>> {
+    +id: string
+    +brandId: string
+    +platform: AccountPlatform
+    +status: AccountStatus
+    +authType: AccountAuthType
+    +metaPageId: string?
+    +accountName: string
+    +externalAccountId: string?
+    +createdAt: Date
+    +updatedAt: Date
+  }
+
+  class ConnectedAccountWithCredentials <<Entity>> {
+    +accessToken: string?
+    +refreshToken: string?
+    +expiresAt: Date?
+    +scope: string?
+  }
+
+  class MetaOAuthSession <<Entity>> {
+    +id: string
+    +brandId: string
+    +userId: string
+    +status: MetaOAuthSessionStatus
+    +pages: MetaPageAsset[]
+    +errorCode: string?
+    +errorMessage: string?
+    +expiresAt: Date
+    +createdAt: Date
+    +completedAt: Date?
+  }
+
+  class MetaPageAsset <<Value Object>> {
+    +id: string
+    +name: string
+    +accessToken: string
+    +tasks: string[]
+    +instagram: MetaInstagramAsset?
+  }
+
+  class MetaInstagramAsset <<Value Object>> {
+    +id: string
+    +username: string
+  }
+}
+
+' ---------------------------------------------------------------------------
+' Relaciones de dominio
+' ---------------------------------------------------------------------------
+User "1" -- "0..*" AuthSession : inicia
+Brand "1" -- "0..*" Publication : publica
+Brand "1" -- "0..*" ConnectedAccount : posee
+Brand "1" -- "0..*" MetaOAuthSession : autoriza
+User "1" -- "0..*" Publication : crea
+User "0..1" -- "0..*" Publication : aprueba
+User ..> UserRole : rol
+
+Publication "1" *-- "1..*" PublicationTarget : destinos
+PublicationTarget "1" *-- "0..*" TargetMetric : snapshots
+PublicationTarget "1" *-- "0..1" TargetFailure : fallo
+ConnectedAccount <|-- ConnectedAccountWithCredentials
+MetaOAuthSession "1" o-- "0..*" MetaPageAsset : pages
+MetaPageAsset "1" o-- "0..1" MetaInstagramAsset : instagram
+
+note right of Publication
+  Entidad central del human-in-the-loop.
+  PROCESSING solo lo asigna el claim de n8n.
+end note
+
+note bottom of TargetFailure
+  UNKNOWN_OUTCOME no se reintenta:
+  el post pudo haberse creado.
+end note
+
+note top of User
+  Vista de dominio: no incluye DTOs,
+  controladores, puertos ni modelos Prisma.
+  Puertos y adaptadores: 03b.
+end note
+
+legend right
+  Enums del dominio:
+  PublicationStatus · PublicationMediaType
+  TargetPlatform · TargetStatus · TargetFormat
+  FailureKind · FailureStage
+  AccountPlatform · AccountStatus
+  AccountAuthType · MetaOAuthSessionStatus
+endlegend
+
+@enduml

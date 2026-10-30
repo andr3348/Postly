@@ -1,10 +1,12 @@
-# n8n — Publicación programada e inmediata
+# n8n — Publicación programada y recolección de métricas
 
-> Estado: workflow `Post Content` activo en el n8n local (`http://localhost:5678`).
-> Publicado con los cambios de §7; el cron corre cada minuto.
-> El backend es la fuente de verdad de la cola; n8n solo reclama, publica y reporta.
-> Snapshot importable: [`n8n/post-content.workflow.json`](./n8n/post-content.workflow.json).
-> Es solo para importación manual; el backend no lo lee en runtime.
+> Estado: dos workflows activos en el n8n local (`http://localhost:5678`):
+> `Post Content` (cron cada minuto + webhook) y `Collect Metrics` (cron cada
+> 6 horas). El backend es la fuente de verdad de la cola; n8n solo reclama,
+> publica, reporta y recolecta métricas.
+> Snapshots importables: [`n8n/post-content.workflow.json`](./n8n/post-content.workflow.json)
+> y [`n8n/collect-metrics.workflow.json`](./n8n/collect-metrics.workflow.json).
+> Son solo para importación manual; el backend no los lee en runtime.
 
 ## 1. Contrato con el backend
 
@@ -31,6 +33,20 @@ POST /api/v1/dispatch/targets/:targetId/report
     },
     metrics?: { impressions?, likes?, comments?, shares?, clicks? }
   }
+
+GET /api/v1/dispatch/metrics-targets?limit=50
+  header: x-api-key: <N8N_API_KEY>
+  → 200 {
+      targets: [{
+        target, credentials,
+        lastCapturedAt: string | null
+      }]
+    }
+
+POST /api/v1/dispatch/targets/:targetId/metrics
+  header: x-api-key: <N8N_API_KEY>
+  body: { impressions?, likes?, comments?, shares?, clicks? }  // ≥1 métrica
+  → 201 TargetMetric
 ```
 
 - Un claim vacío responde `200` con `{ publication: null, targets: [] }`; el
@@ -52,13 +68,21 @@ POST /api/v1/dispatch/targets/:targetId/report
   expresiones que arman `caption`/`description`.
 - Las credenciales quedan congeladas en el claim: si se cambia la cuenta o el
   token, hay que volver a reclamar (o esperar al siguiente ciclo).
+- `metrics` en el reporte sigue existiendo por compatibilidad, pero el workflow
+  de publicación **no lo envía**: las métricas crecen con el tiempo y las
+  recolecta el workflow periódico §8. `metrics-targets` solo devuelve targets
+  `SUCCESS` de Facebook/Instagram con `externalPostId`, publicados en los
+  últimos 30 días y sin un snapshot en las últimas 6 horas. No reserva nada:
+  leer insights es idempotente, así que repetir la llamada puede devolver el
+  mismo target hasta que se registre su snapshot.
 
 ## 2. Disparadores
 
-| Disparador | Ruta | Uso |
-| --- | --- | --- |
-| Schedule | cada 1 minuto | Red de seguridad; publica lo que esté vencido. |
-| Webhook | `POST /webhook/publish-now` | Solo despierta el flujo tras un “publicar ahora”. |
+| Disparador | Workflow | Ruta | Uso |
+| --- | --- | --- | --- |
+| Schedule | `Post Content` | cada 1 minuto | Red de seguridad; publica lo que esté vencido. |
+| Webhook | `Post Content` | `POST /webhook/publish-now` | Solo despierta el flujo tras un “publicar ahora”. |
+| Schedule | `Collect Metrics` | cada 6 horas | Refresca los insights de los targets publicados. |
 
 El webhook:
 
@@ -128,11 +152,14 @@ Notas de Meta (Graph API `v25.0`):
 
 Cada rama termina en un nodo de reporte:
 
-- Éxito: `status=SUCCESS` + `externalPostId` (el `id` del post o video) y
-  `externalPostUrl`. Facebook lo obtiene con `permalink_url` y, si esa consulta
-  falla, lo construye desde `post_id`/`id`; Instagram lo obtiene con
-  `permalink` después de `media_publish` y, si falla, reporta el éxito sin URL
-  (la publicación ya existe; no se debe convertir en fallo).
+- Éxito: `status=SUCCESS` + `externalPostId` (el `post_id` de una foto de
+  Facebook, o el `id` del video/Reel/medio de Instagram) y `externalPostUrl`.
+  Facebook lo obtiene con `permalink_url` y, si esa consulta falla, lo
+  construye desde `post_id`/`id`; Instagram lo obtiene con `permalink` después
+  de `media_publish` y, si falla, reporta el éxito sin URL (la publicación ya
+  existe; no se debe convertir en fallo). En fotos de Facebook se reporta
+  `post_id` (no el id interno de la foto) porque es el identificador que acepta
+  `/insights` en la recolección de métricas.
 - Error: `status=FAILED` + `stage` + `errorMessage` (mensaje de Graph o
   timeout) y, si se puede, `error` estructurado. El backend clasifica el fallo:
   causa, acción sugerida, código/subcódigo y si es seguro reintentar.
@@ -191,26 +218,46 @@ Ejemplo de mapeo del error crudo de Graph en el nodo de reporte:
 
 ## 5. Operación
 
-1. Importar/editar el workflow en n8n y activarlo. El snapshot saneado y las
-   instrucciones de importación están en
-   [`n8n/post-content.workflow.json`](./n8n/post-content.workflow.json) y
-   [`n8n/README.md`](./n8n/README.md).
+1. Importar/editar los dos workflows en n8n y activarlos. Los snapshots
+   saneados y las instrucciones de importación están en
+   [`n8n/post-content.workflow.json`](./n8n/post-content.workflow.json),
+   [`n8n/collect-metrics.workflow.json`](./n8n/collect-metrics.workflow.json)
+   y [`n8n/README.md`](./n8n/README.md).
 2. Configurar el webhook con Header Auth (`x-webhook-secret`) y respuesta
    inmediata.
 3. Configurar la API key del backend como credencial Header Auth
-   (`x-api-key`), no como texto fijo en un nodo. Si estuvo hardcodeada, rotarla
-   y actualizar `N8N_API_KEY` en el API y en n8n.
+   (`x-api-key`) para el claim, los reportes y la recolección; no como texto
+   fijo en un nodo. Si estuvo hardcodeada, rotarla y actualizar `N8N_API_KEY` en
+   el API y en n8n.
 4. Verificar `N8N_DISPATCH_WEBHOOK_URL` en `apps/api/.env`:
    `http://localhost:5678/webhook/publish-now`.
 5. Reiniciar el API después de cambiar el `.env`.
 6. Probar el disparo inmediato solo con una publicación de prueba. Para pruebas
-   de contrato/backend, **pausar el workflow en n8n** para que el cron no
-   publique de verdad; el backend permite simular claim/report con la API key.
-7. Mantener el cron en **cada 1 minuto**; también es el barrido perezoso de
-   leases vencidos.
+   de contrato/backend, **pausar los workflows en n8n** para que los crons no
+   publiquen ni midan de verdad; el backend permite simular claim/report y
+   métricas con la API key.
+7. Mantener el cron de publicación en **cada 1 minuto**; también es el barrido
+   perezoso de leases vencidos. El de métricas va **cada 6 horas**: el backend
+   excluye los targets con un snapshot más reciente que esa ventana y deja de
+   consultar posts con más de 30 días.
 
 El workflow no guarda secretos en el repositorio: la API key y el secreto del
 webhook viven en las credenciales de n8n y en el `.env` local.
+
+**Requisitos de Meta para que el workflow publique**
+
+- El Page token del claim viene del OAuth del dashboard (o de un token manual
+  verificado). Facebook e Instagram comparten el mismo token; si la cuenta
+  está `EXPIRED`, hay que reconectar Facebook antes de reintentar.
+- La Page debe tener tareas `MANAGE`/`CREATE_CONTENT` (o `PROFILE_PLUS_*`) y
+  una cuenta de Instagram profesional vinculada. Si el rol viene de Business
+  Manager, Meta exige además `ads_read` o `ads_management` para IG.
+- PPA (*Page Publishing Authorization*) y 2FA pueden bloquear la publicación
+  aunque el token sea válido.
+- Si en la app de Meta se activa **Require App Secret**, n8n debe enviar
+  `appsecret_proof` (HMAC-SHA256 del token con el App Secret) en cada llamada
+  a Graph. La API no lo implementa; la opción recomendada es dejar esa
+  configuración desactivada. Ver `docs/backend.md` §6.
 
 ## 6. Diagnóstico
 
@@ -232,6 +279,19 @@ webhook viven en las credenciales de n8n y en el `.env` local.
 - n8n distingue **draft** y versión publicada: tras editar/importar hay que
   publicar y reiniciar; una edición en el editor no cambia el workflow activo
   hasta ese paso.
+- `GET /api/v1/dispatch/metrics-targets` vacío justo después de publicar es
+  normal si el snapshot ya se registró o si el post tiene más de 30 días. Las
+  métricas no llegan en el reporte de publicación: las agrega
+  `Collect Metrics` cada 6 horas.
+- Si `Collect Metrics` falla para una marca, revisar que Facebook/Instagram
+  sigan `CONNECTED` y que el token sea descifrable. El claim de métricas omite
+  esa marca y registra el error en el log de n8n; las demás siguen procesándose.
+- Un target con `externalPostId` incorrecto no devuelve insights. En Facebook
+  feed imagen debe ser el `post_id` (`<page>_<photo>`), no el id de la foto.
+- Para comprobar que Analytics cambió: consultar el historial del target
+  (`GET /publications/:id/targets/:platform/metrics`) y luego
+  `GET /analytics/summary?brandId=...`. El resumen usa solo el último snapshot
+  de cada destino.
 - Un post de Instagram ya publicado no puede cambiarse a `share_to_feed=true`
   por API; si se creó como Reel-only, hay que borrarlo y volver a publicarlo.
 
@@ -246,7 +306,14 @@ El workflow local ya refleja este contrato:
   (`x-webhook-secret`): reemplaza la referencia a `Nest.js Backend`, que ya no
   existía en n8n. Su valor coincide con `INTERNAL_WEBHOOK_SECRET`.
 - **`Split Out`** con `options.destinationFieldName = "targets"`, de modo que
-  cada item conserva `publication` y agrega `targets: { target, credentials }`.
+  cada item conserva `publication` y agrega
+  `targets: { target, credentials, caption }`.
+- **Texto publicado**: las ramas de Facebook/Instagram usan
+  `targets.caption`, no `publication.copy`. El backend ya fusionó título +
+  descripción; n8n no compone texto.
+- **Identificador de Facebook feed imagen**: `FB Report OK` reporta
+  `post_id ?? id` y construye el permalink desde `post_id`. El id interno de la
+  foto no sirve para consultar insights después.
 - **Reportes con body JSON** y `dispatchAttemptId`:
   - `FB Report OK`, `IG Report OK` y `FB Reel Report OK` leen el intento con
     `$('Split Out').item.json.publication.dispatchAttemptId`.
@@ -278,9 +345,132 @@ Mapeo de `stage`:
 | `IG Container`, `IG Feed Video Container`, `IG Reel Container`, `IG Video Check`, `IG Video Failed?` | `MEDIA_PREPARATION` |
 | `FB Publish`, `FB Feed Video`, `FB Reel Finish`, `IG Publish` | `PUBLISH` |
 
-El workflow quedó **publicado y activo** (35 nodos) con
-`n8n publish:workflow --id=9TMR2mCw0aftMMz7`; el `Schedule Trigger` quedó
-explícito en 1 minuto. El 21/10/2026 se probó el
-webhook con `x-webhook-secret`: respondió `200`, el claim devolvió
-`{ publication: null, targets: [] }` y no se publicó nada; el cron también
-ejecutó un claim vacío. Para pausarlo, desactívalo desde n8n.
+El workflow quedó **publicado y activo** (35 nodos) con el `Schedule Trigger`
+explícito en 1 minuto. El 25/10/2026 se verificó contra un mock local de Graph:
+el webhook respondió `200`, la foto de Facebook se publicó con la caption
+`Título\n\nDescripción` y se reportó `externalPostId=page-mock-1_fb_photo_1`
+(`post_id`), mientras Instagram reportó `ig_media_3`. El cron también ejecutó
+claims vacíos sin error. Para pausarlo, desactívalo desde n8n.
+
+## 8. Workflow `Collect Metrics`
+
+Snapshot: [`n8n/collect-metrics.workflow.json`](./n8n/collect-metrics.workflow.json)
+(14 nodos). Recolecta insights **después** de publicar; no forma parte del
+reporte de éxito porque las métricas crecen con el tiempo.
+
+### 8.1 Flujo
+
+1. `Schedule Trigger` cada 6 horas.
+2. `GET /api/v1/dispatch/metrics-targets?limit=50` con `x-api-key`.
+3. `Split Out` de `targets` y `Switch` por `targets.target.platform`.
+4. Facebook: `GET /{post-id}/insights` +
+   `GET /{post-id}?fields=likes.summary(true).limit(0),comments.summary(true).limit(0),shares`.
+   Instagram: `GET /{media-id}/insights`.
+5. Un nodo `Code` normaliza y descarta el item si Graph devolvió error (el
+   workflow sigue con los demás targets).
+6. `POST /api/v1/dispatch/targets/:targetId/metrics` con el snapshot plano.
+
+Si el backend no devuelve targets, termina sin escribir nada. No hay lease ni
+reserva: el backend excluye los targets medidos en las últimas 6 horas, así que
+dos ejecuciones simultáneas pueden repetir la lectura, pero no publican nada.
+
+### 8.2 Mapeo de métricas
+
+| Destino | Graph | Campo backend |
+| --- | --- | --- |
+| Facebook imagen/video/Reel | `post_media_view` (fallback `post_total_media_view_unique`) | `impressions` |
+| Facebook (todas las ramas) | `likes.summary.total_count`, `comments.summary.total_count`, `shares.count` | `likes`, `comments`, `shares` |
+| Facebook (todas las ramas) | `post_clicks` | `clicks` |
+| Instagram | `views`, `likes`, `comments`, `shares` | `impressions`, `likes`, `comments`, `shares` |
+| Instagram | — | `clicks = 0` |
+
+`v25.0` usa `post_media_view`/`post_total_media_view_unique` porque las
+métricas clásicas de impresiones de página están en deprecación. El backend
+guarda `views` en `impressions` para que Analytics tenga una sola columna.
+
+### 8.3 Reglas y errores
+
+- Solo targets `SUCCESS` de Facebook/Instagram, con `externalPostId`, publicados
+  en los últimos 30 días.
+- Se refresca un target como máximo cada 6 horas (`METRICS_REFRESH_HOURS`).
+- El endpoint de registro exige al menos una métrica y un target `SUCCESS`;
+  target inexistente → 404, no publicado → 400.
+- Si una marca no tiene cuenta conectada o el token no se puede descifrar, el
+  claim la omite y lo registra en el log; las demás marcas siguen.
+- Si Graph devuelve error para un target, el `Code` lo descarta; el próximo
+  ciclo lo reintenta. No se guardan ceros inventados.
+- El 25/10/2026 se verificó con el mock: Facebook
+  `1200/42/7/3/11` e Instagram `2600/95/14/6/0` (impresiones, likes,
+  comentarios, shares, clicks), y el historial y `GET /analytics/summary`
+  reflejaron los snapshots.
+
+## 9. Pendientes para cerrar n8n
+
+n8n cumple hoy el alcance **Facebook/Instagram**. No genera contenido (eso es
+responsabilidad de Gemini/fal.ai y del backend): lo que falta es ampliar la
+publicación y las métricas a las redes restantes y llevar la automatización a
+producción con operación real. Mientras estos puntos sigan abiertos, el Obj. 5
+del README queda pendiente.
+
+### 9.1 LinkedIn y TikTok
+
+- [ ] Agregar ramas de publicación en `Post Content`, con los formatos y
+      límites que permita cada API (texto/imagen/video).
+- [ ] Extender la recolección de métricas: `Switch` del workflow, mapeo de
+      insights y filtros de `findDueTargets` (hoy solo FB/IG).
+- [ ] Habilitar el reintento manual para sus targets fallidos; hoy el backend
+      responde `UnsupportedRetryPlatformError`.
+- [ ] Documentar credenciales, permisos y requisitos de revisión de cada red.
+
+**Dependencia externa:** LinkedIn y TikTok exigen apps y permisos de
+publicación aprobados; sin eso no se puede validar el flujo completo.
+
+**Criterio de cierre:** publicar al menos un target de cada red, reportar
+éxito/fallo correctamente y ver su snapshot reflejado en Analytics.
+
+### 9.2 Validación con Meta real
+
+- [ ] Ejecutar el flujo con una Page y una cuenta de Instagram profesional
+      reales (no el mock), incluidos Feed/Reel e imagen/video.
+- [ ] Verificar permisos de publicación, PPA/2FA y cuentas `EXPIRED`.
+- [ ] Decidir si se exige `appsecret_proof`; si se activa en la app de Meta,
+      implementarlo en los nodos HTTP (hoy la recomendación es desactivarlo).
+- [ ] Probar tokens vencidos, rate limits, timeouts y el caso
+      `UNKNOWN_OUTCOME` antes de confiar en el reintento.
+
+**Criterio de cierre:** al menos una foto y un Reel publicados en Facebook e
+Instagram reales, con URL/ID correctos y métricas recolectadas.
+
+### 9.3 Despliegue en VPS
+
+- [ ] Publicar n8n con dominio y HTTPS detrás de un reverse proxy; no exponer
+      el puerto `5678` en claro.
+- [ ] Definir `N8N_ENCRYPTION_KEY` estable, backups del volumen y una prueba
+      de restauración.
+- [ ] Configurar retención de ejecuciones y política de actualización de la
+      imagen.
+- [ ] Actualizar `N8N_DISPATCH_WEBHOOK_URL` y las credenciales de producción;
+      activar ambos workflows y reiniciar n8n.
+
+**Criterio de cierre:** publicación programada, publicación inmediata y
+recolección de métricas funcionando en el VPS con las URLs públicas.
+
+### 9.4 Operación y robustez
+
+- [ ] Agregar un workflow de error de n8n que avise cuando falle una ejecución.
+- [ ] Monitorear ejecuciones fallidas, claims vacíos y antigüedad de la cola.
+- [ ] Documentar la rotación de `N8N_API_KEY` y `INTERNAL_WEBHOOK_SECRET`.
+- [ ] Mantener una prueba de regresión de los snapshots importados contra el
+      mock (hoy la verificación es manual).
+
+**Criterio de cierre:** una falla de n8n genera una alerta accionable y existe
+un runbook para diagnosticar y recuperar el servicio.
+
+### 9.5 Hosting free para la muestra
+
+Render free **no sirve** para los workflows programados: el servicio duerme a
+los 15 min, no tiene disco persistente y comparte las 750 h del workspace con
+el API. Si n8n duerme, los Schedule Trigger de publicación y métricas no
+ejecutan. Opciones: n8n en Render paid, una VM always-free (Oracle Cloud) o
+n8n local con Cloudflare Tunnel durante la demo. El detalle y la comparación
+están en [`deployment.md`](./deployment.md) §4.

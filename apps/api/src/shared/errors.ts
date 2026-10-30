@@ -59,6 +59,22 @@ export class InvalidTargetFormatError extends Error {
   }
 }
 
+/** Archivo manual no reconocido o no permitido para el tipo de subida. */
+export class InvalidMediaUploadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidMediaUploadError';
+  }
+}
+
+/** Archivo manual que supera el límite del tipo de subida. */
+export class MediaUploadTooLargeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'MediaUploadTooLargeError';
+  }
+}
+
 export class PublicationWithoutTargetsError extends Error {
   constructor(id: string, action = 'submitted') {
     super(`Publication ${id} has no targets and cannot be ${action}`);
@@ -70,6 +86,19 @@ export class TargetNotPublishedError extends Error {
   constructor(publicationId: string, platform: string) {
     super(`Target ${platform} of publication ${publicationId} is not published`);
     this.name = 'TargetNotPublishedError';
+  }
+}
+
+/**
+ * No hay snapshots de métricas publicadas para interpretar. Evita gastar una
+ * llamada a Gemini cuando Analytics todavía está vacío.
+ */
+export class AnalyticsInsightUnavailableError extends Error {
+  constructor() {
+    super(
+      'Aún no hay métricas publicadas para analizar. Publica contenido y espera la recolección de métricas.',
+    );
+    this.name = 'AnalyticsInsightUnavailableError';
   }
 }
 
@@ -173,6 +202,7 @@ export type MetaOAuthErrorCode =
   | 'META_TOKEN_EXPIRED'
   | 'META_PAGE_MISMATCH'
   | 'META_INSTAGRAM_NOT_LINKED'
+  | 'META_PAGE_PERMISSION'
   | 'META_GRAPH_ERROR';
 
 /**

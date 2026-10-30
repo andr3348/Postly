@@ -1,0 +1,581 @@
+[
+  {
+    "name": "Collect Metrics",
+    "active": false,
+    "nodes": [
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "hours",
+                "hoursInterval": 6
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.4,
+        "position": [
+          -220,
+          0
+        ],
+        "id": "41df1a6b-8c8a-4089-bf61-d0fc724f768d",
+        "name": "Metrics Schedule"
+      },
+      {
+        "parameters": {
+          "url": "http://host.docker.internal:3001/api/v1/dispatch/metrics-targets?limit=50",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "options": {
+            "timeout": 15000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          0,
+          0
+        ],
+        "id": "a7e746fe-70b9-4ca4-9e26-4e56009a3fdf",
+        "name": "Claim Metrics",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PostlyApiKey0001",
+            "name": "Postly Dispatch API"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "25c725f9-0e96-47cd-9555-7434c56e9d61",
+                "leftValue": "={{ $json.targets.length > 0 }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          220,
+          0
+        ],
+        "id": "d981d011-4504-42c8-8818-29a1d14d3a42",
+        "name": "Has Targets?"
+      },
+      {
+        "parameters": {
+          "fieldToSplitOut": "targets",
+          "include": "allOtherFields",
+          "options": {
+            "destinationFieldName": "targets"
+          }
+        },
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1.1,
+        "position": [
+          440,
+          0
+        ],
+        "id": "ae5e86cb-5489-47a7-bc5d-58a6aee28fb8",
+        "name": "Split Targets"
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 3
+                  },
+                  "conditions": [
+                    {
+                      "id": "dc6be179-0420-41ba-8f05-da5ee709e0d3",
+                      "leftValue": "={{ $json.targets.target.platform }}",
+                      "rightValue": "FACEBOOK",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Facebook"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 3
+                  },
+                  "conditions": [
+                    {
+                      "id": "e01a2775-6040-4d7a-b0dd-848895bd8071",
+                      "leftValue": "={{ $json.targets.target.platform }}",
+                      "rightValue": "INSTAGRAM",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Instagram"
+              }
+            ]
+          },
+          "options": {
+            "fallbackOutput": "extra"
+          }
+        },
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.4,
+        "position": [
+          660,
+          0
+        ],
+        "id": "377a4ce5-d309-44ec-9e1a-569dc810c1b5",
+        "name": "Platform"
+      },
+      {
+        "parameters": {
+          "method": "GET",
+          "url": "=https://graph.facebook.com/v25.0/{{ $json.targets.target.externalPostId }}/insights",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "metric",
+                "value": "post_media_view,post_total_media_view_unique,post_clicks"
+              },
+              {
+                "name": "period",
+                "value": "lifetime"
+              },
+              {
+                "name": "access_token",
+                "value": "={{ $json.targets.credentials.accessToken }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          900,
+          -100
+        ],
+        "id": "a028dc09-5cff-432c-bd0c-e51d41477fd3",
+        "name": "FB Insights",
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "method": "GET",
+          "url": "=https://graph.facebook.com/v25.0/{{ $('Split Targets').item.json.targets.target.externalPostId }}",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "fields",
+                "value": "likes.summary(true).limit(0),comments.summary(true).limit(0),shares"
+              },
+              {
+                "name": "access_token",
+                "value": "={{ $('Split Targets').item.json.targets.credentials.accessToken }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1120,
+          -100
+        ],
+        "id": "efa6d312-19f3-42c0-a0ff-8158be71f660",
+        "name": "FB Engagement",
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "jsCode": "const insight = $('FB Insights').item.json ?? {};\nconst engagement = $('FB Engagement').item.json ?? {};\nconst targetId = $('Split Targets').item.json.targets.target.id;\n\nif (insight.error !== undefined || engagement.error !== undefined) {\n  console.warn(`[metrics] Facebook target ${targetId} skipped`, insight.error ?? engagement.error);\n  return { json: { targetId, skipped: true } };\n}\n\nconst insights = Array.isArray(insight.data) ? insight.data : [];\nconst metricValue = (name) => {\n  const entry = insights.find((candidate) => candidate.name === name);\n  return Number(entry?.values?.[0]?.value ?? 0);\n};\n\nreturn {\n  json: {\n    targetId,\n    metrics: {\n      impressions: metricValue('post_media_view') || metricValue('post_total_media_view_unique'),\n      likes: Number(engagement.likes?.summary?.total_count ?? 0),\n      comments: Number(engagement.comments?.summary?.total_count ?? 0),\n      shares: Number(engagement.shares?.count ?? 0),\n      clicks: metricValue('post_clicks'),\n    },\n  },\n};",
+          "mode": "runOnceForEachItem"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1340,
+          -100
+        ],
+        "id": "2db7eba9-ab6c-4aa3-a91f-1daed4bdbccb",
+        "name": "Build FB Snapshot"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "2a5c1280-bb55-4464-a8f5-de9671cda9e1",
+                "leftValue": "={{ $json.metrics !== undefined }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          1500,
+          -100
+        ],
+        "id": "fe91e040-34c7-4b0c-abd8-b65cdb0b3d22",
+        "name": "FB Metrics OK?"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "=http://host.docker.internal:3001/api/v1/dispatch/targets/{{ $json.targetId }}/metrics",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.metrics) }}",
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1700,
+          -100
+        ],
+        "id": "d2a9a517-6696-4455-830f-a020d6eddb2a",
+        "name": "Record FB Metrics",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PostlyApiKey0001",
+            "name": "Postly Dispatch API"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "method": "GET",
+          "url": "=https://graph.facebook.com/v25.0/{{ $json.targets.target.externalPostId }}/insights",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "metric",
+                "value": "views,likes,comments,shares"
+              },
+              {
+                "name": "period",
+                "value": "lifetime"
+              },
+              {
+                "name": "access_token",
+                "value": "={{ $json.targets.credentials.accessToken }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          900,
+          100
+        ],
+        "id": "04e91988-5671-46b4-aa6a-8bc37f8f6676",
+        "name": "IG Insights",
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "jsCode": "const insight = $('IG Insights').item.json ?? {};\nconst targetId = $('Split Targets').item.json.targets.target.id;\n\nif (insight.error !== undefined) {\n  console.warn(`[metrics] Instagram target ${targetId} skipped`, insight.error);\n  return { json: { targetId, skipped: true } };\n}\n\nconst insights = Array.isArray(insight.data) ? insight.data : [];\nconst metricValue = (name) => {\n  const entry = insights.find((candidate) => candidate.name === name);\n  return Number(entry?.values?.[0]?.value ?? 0);\n};\n\nreturn {\n  json: {\n    targetId,\n    metrics: {\n      impressions: metricValue('views'),\n      likes: metricValue('likes'),\n      comments: metricValue('comments'),\n      shares: metricValue('shares'),\n      clicks: 0,\n    },\n  },\n};",
+          "mode": "runOnceForEachItem"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1120,
+          100
+        ],
+        "id": "81817bb5-7077-4b80-9991-8db656324ced",
+        "name": "Build IG Snapshot"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "cff01b2a-21cf-4490-898b-4cbc83cf7a55",
+                "leftValue": "={{ $json.metrics !== undefined }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          1280,
+          100
+        ],
+        "id": "5805b1eb-be24-47ba-a447-dbadb787b51f",
+        "name": "IG Metrics OK?"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "=http://host.docker.internal:3001/api/v1/dispatch/targets/{{ $json.targetId }}/metrics",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.metrics) }}",
+          "options": {
+            "timeout": 10000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.5,
+        "position": [
+          1480,
+          100
+        ],
+        "id": "8ad6250b-aee0-4014-af34-cbc207c14eb1",
+        "name": "Record IG Metrics",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "PostlyApiKey0001",
+            "name": "Postly Dispatch API"
+          }
+        },
+        "onError": "continueRegularOutput"
+      }
+    ],
+    "connections": {
+      "Metrics Schedule": {
+        "main": [
+          [
+            {
+              "node": "Claim Metrics",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Claim Metrics": {
+        "main": [
+          [
+            {
+              "node": "Has Targets?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Has Targets?": {
+        "main": [
+          [
+            {
+              "node": "Split Targets",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      },
+      "Split Targets": {
+        "main": [
+          [
+            {
+              "node": "Platform",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Platform": {
+        "main": [
+          [
+            {
+              "node": "FB Insights",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "IG Insights",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      },
+      "FB Insights": {
+        "main": [
+          [
+            {
+              "node": "FB Engagement",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "FB Engagement": {
+        "main": [
+          [
+            {
+              "node": "Build FB Snapshot",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build FB Snapshot": {
+        "main": [
+          [
+            {
+              "node": "FB Metrics OK?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "IG Insights": {
+        "main": [
+          [
+            {
+              "node": "Build IG Snapshot",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build IG Snapshot": {
+        "main": [
+          [
+            {
+              "node": "IG Metrics OK?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "FB Metrics OK?": {
+        "main": [
+          [
+            {
+              "node": "Record FB Metrics",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      },
+      "IG Metrics OK?": {
+        "main": [
+          [
+            {
+              "node": "Record IG Metrics",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "timeSavedMode": "fixed",
+      "timezone": "America/Lima",
+      "callerPolicy": "workflowsFromSameOwner",
+      "availableInMCP": false
+    },
+    "meta": {
+      "templateCredsSetupCompleted": true
+    }
+  }
+]

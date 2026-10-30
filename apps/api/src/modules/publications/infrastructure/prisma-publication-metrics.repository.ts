@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import type { MetricSnapshot, TargetMetric } from '../domain/metric.entity.js';
-import type { PublicationMetricsRepository } from '../domain/ports/publication-metrics.repository.js';
+import type {
+  FindDueMetricsInput,
+  MetricsDueTarget,
+  PublicationMetricsRepository,
+} from '../domain/ports/publication-metrics.repository.js';
+import { toDomainTarget } from './prisma-publication-mappers.js';
 
 /** Adaptador Prisma de `PublicationMetricsRepository`. */
 @Injectable()
@@ -28,6 +33,35 @@ export class PrismaPublicationMetricsRepository implements PublicationMetricsRep
       orderBy: { capturedAt: 'asc' },
     });
     return rows.map(toDomainMetric);
+  }
+
+  async findDueTargets(input: FindDueMetricsInput): Promise<MetricsDueTarget[]> {
+    const rows = await this.prisma.client.publicationTarget.findMany({
+      where: {
+        status: 'SUCCESS',
+        platform: { in: ['FACEBOOK', 'INSTAGRAM'] },
+        externalPostId: { not: null },
+        publishedAt: { not: null, gte: input.publishedAfter },
+        // `none` de snapshots recientes = nunca medido o último snapshot viejo.
+        metrics: { none: { capturedAt: { gte: input.capturedBefore } } },
+      },
+      include: {
+        publication: { select: { brandId: true } },
+        metrics: {
+          orderBy: { capturedAt: 'desc' },
+          take: 1,
+          select: { capturedAt: true },
+        },
+      },
+      orderBy: [{ publishedAt: 'asc' }, { id: 'asc' }],
+      take: input.limit,
+    });
+
+    return rows.map((row) => ({
+      target: toDomainTarget(row),
+      brandId: row.publication.brandId,
+      lastCapturedAt: row.metrics[0]?.capturedAt ?? null,
+    }));
   }
 }
 

@@ -1,0 +1,54 @@
+@startuml 08_paquetes_monorepo
+!include _style.puml
+
+title Diagrama de paquetes del monorepo\nOrganización física y regla de dependencia
+
+package "Postly monorepo" {
+
+  package "apps/web\nNext.js 16.3.5" as WEB {
+    [src/app\nApp Router] as WEBAPP
+    [src/features\nauth · dashboard · brands\npublications · analytics · ai] as FEATURES
+    [src/shared\nUI · tema · iconos] as WEBSHARED
+  }
+
+  package "apps/api\nNestJS 12" as API {
+    package "src/modules" as MODULES {
+      [auth] as AUTH
+      [brand] as BRAND
+      [connected-accounts] as ACCOUNTS
+      [publications] as PUBS
+      [dispatch] as DISPATCH
+      [generation] as GEN
+      [analytics] as ANALYTICS
+    }
+    [src/shared\nerrores · filtros · decoradores] as APISHARED
+  }
+
+  package "packages/database\nPrisma 7.10.0" as DB {
+    [schema.prisma] as SCHEMA
+    [migrations] as MIGRATIONS
+    [seed] as SEED
+  }
+}
+
+WEBAPP --> FEATURES
+FEATURES --> WEBSHARED
+WEB --> API : REST /api\ncookies HttpOnly
+API --> DB : Prisma Client
+
+note right of MODULES
+  Cada módulo replica:
+  domain → application →
+  infrastructure → presentation.
+  Regla: las capas externas
+  dependen de las internas.
+end note
+
+note bottom of DB
+  Única fuente de verdad
+  del esquema relacional.
+  n8n consume la API por
+  claim/report, no la BD.
+end note
+
+@enduml

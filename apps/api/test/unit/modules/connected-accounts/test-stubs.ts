@@ -189,7 +189,7 @@ export function stubMetaOAuthClient(
     debugPageToken: async () => ({
       isValid: true,
       expiresAt: null,
-      scopes: ['pages_show_list'],
+      scopes: ['pages_show_list', 'pages_manage_posts'],
     }),
     getPageInstagram: async () => ({ id: 'ig-1', username: 'ig_e2e' }),
     ...overrides,

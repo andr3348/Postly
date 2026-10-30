@@ -24,6 +24,7 @@ import {
   getAnalyticsSummaryCached,
   type AnalyticsSummary,
 } from "@/features/analytics/api";
+import { StrategicInsightsCard } from "@/features/analytics/components/StrategicInsightsCard";
 
 /**
  * Vista Informes: agregados reales de publications (solo lectura).
@@ -127,6 +128,12 @@ function SummaryContent({ brandId }: { brandId: string }) {
         <KpiCard label="Interacciones" value={numberFmt.format(summary.totalInteractions)} hint="likes + comentarios + shares" />
         <KpiCard label="Engagement" value={`${summary.engagementRate.toFixed(2)}%`} hint="interacciones / impresiones" />
       </section>
+
+      <StrategicInsightsCard
+        key={brandId}
+        brandId={brandId}
+        enabled={summary.byPlatform.length > 0}
+      />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <StatusChartCard byStatus={summary.byStatus} />

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MetaOAuthError } from '../../../shared/errors.js';
 import type {
   MetaInstagramAsset,
@@ -23,6 +23,8 @@ const PAGES_PAGE_LIMIT = '200';
  */
 @Injectable()
 export class MetaGraphOAuthClient implements MetaOAuthClient {
+  private readonly logger = new Logger(MetaGraphOAuthClient.name);
+
   constructor(
     @Inject(META_OAUTH_OPTIONS) private readonly options: MetaOAuthOptions | null,
   ) {}
@@ -168,7 +170,11 @@ export class MetaGraphOAuthClient implements MetaOAuthClient {
     let response: Response;
     try {
       response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch {
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : 'error desconocido';
+      this.logger.warn(
+        `[meta-graph] ${safeEndpointPath(endpoint)} sin respuesta: ${safeDetail(detail)}`,
+      );
       throw new MetaOAuthError(
         'META_GRAPH_ERROR',
         'No se pudo contactar a Meta. Revisa la conexión e inténtalo de nuevo.',
@@ -181,12 +187,21 @@ export class MetaGraphOAuthClient implements MetaOAuthClient {
       const error = readObject(body?.['error']);
       const detail = readString(error, 'message') ?? `HTTP ${response.status}`;
       const numericCode = toNumericCode(error?.['code']);
+      const subcode = toNumericCode(error?.['error_subcode']);
+      const traceId = readString(error, 'fbtrace_id');
       const invalidToken = numericCode === 190 || numericCode === 102;
+      const safeMessage = safeDetail(detail);
+      this.logger.warn(
+        `[meta-graph] ${safeEndpointPath(endpoint)} → HTTP ${response.status}` +
+          `${numericCode !== null ? ` code=${numericCode}` : ''}` +
+          `${subcode !== null ? ` subcode=${subcode}` : ''}` +
+          `${traceId !== null ? ` trace=${traceId}` : ''}: ${safeMessage}`,
+      );
       throw new MetaOAuthError(
         invalidToken ? 'META_TOKEN_EXPIRED' : 'META_GRAPH_ERROR',
         invalidToken
           ? 'La conexión con Meta venció. Vuelve a conectar la cuenta.'
-          : `Meta rechazó la operación: ${detail}`,
+          : `Meta rechazó la operación: ${safeMessage}`,
         400,
       );
     }
@@ -233,4 +248,24 @@ function readInstagram(value: unknown): MetaInstagramAsset | null {
   const id = readString(record, 'id');
   const username = readString(record, 'username');
   return id === null || username === null ? null : { id, username };
+}
+
+/**
+ * Endpoint sin query string: nunca loguear tokens, codes ni App Secret.
+ */
+function safeEndpointPath(endpoint: string): string {
+  try {
+    return new URL(endpoint).pathname;
+  } catch {
+    return 'endpoint-inválido';
+  }
+}
+
+/** Los mensajes de Meta no deberían traer credenciales; por si acaso, se tapan. */
+function safeDetail(value: string): string {
+  const redacted = value
+    .replace(/(access_token|client_secret|code|fb_exchange_token)=([^&\s]+)/gi, '$1=[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return redacted.length > 300 ? `${redacted.slice(0, 297)}...` : redacted;
 }

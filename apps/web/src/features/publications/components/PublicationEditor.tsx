@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useState } from "react";
+import { Suspense, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AiAssistantPanel } from "@/features/ai/components/AiAssistantPanel";
@@ -9,10 +9,7 @@ import {
   invalidatePublications,
   updateDraft,
 } from "@/features/publications/api";
-import {
-  PublicationForm,
-  type PublicationFormFill,
-} from "@/features/publications/components/PublicationForm";
+import { PublicationForm } from "@/features/publications/components/PublicationForm";
 import { PublicationStatusBadge } from "@/features/publications/components/StatusBadges";
 import type {
   CreatePublicationFormInput,
@@ -21,7 +18,7 @@ import type {
 
 /**
  * Edición de un borrador con la misma vista que "Nueva publicación": panel IA
- * (Texto/Ideas, sin Agente porque crearía otro borrador) + formulario. Los
+ * (solo Ideas, sin Agente porque crearía otro borrador) + formulario. Los
  * canales y el flujo siguen viviendo en el detalle.
  */
 export function PublicationEditor({ id }: { id: string }) {
@@ -41,26 +38,7 @@ export function PublicationEditor({ id }: { id: string }) {
 function EditorInner({ id }: { id: string }) {
   const router = useRouter();
   const publication = use(getPublicationCached(id, 0));
-  const [fill, setFill] = useState<PublicationFormFill>();
   const detailHref = `/dashboard/publications/${id}`;
-
-  const handleUseText = (data: {
-    title: string;
-    copy: string;
-    originalPrompt: string;
-    modelText: string;
-  }): void => {
-    setFill((current) => ({
-      ...data,
-      nonce: (current?.nonce ?? 0) + 1,
-    }));
-    window.requestAnimationFrame(() => {
-      document.getElementById("publication-form")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    });
-  };
 
   const handleSave = async (
     data: CreatePublicationFormInput | UpdateDraftFormInput,
@@ -118,8 +96,6 @@ function EditorInner({ id }: { id: string }) {
           key={publication.brandId}
           brandId={publication.brandId}
           hideAgent
-          initialCopy={publication.copy}
-          onUseText={handleUseText}
         />
         <div
           id="publication-form"
@@ -130,11 +106,12 @@ function EditorInner({ id }: { id: string }) {
               Datos de la publicación
             </h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Puedes usar el texto del asistente o editarlo manualmente.
+              Ajusta el texto y la media del borrador manualmente.
             </p>
           </div>
           <PublicationForm
             mode="edit"
+            brandId={publication.brandId}
             initial={{
               originalPrompt: publication.originalPrompt,
               title: publication.title ?? "",
@@ -142,7 +119,6 @@ function EditorInner({ id }: { id: string }) {
               mediaUrl: publication.mediaUrl,
               mediaType: publication.mediaType,
             }}
-            fill={fill}
             submitLabel="Guardar cambios"
             onSubmit={handleSave}
             onCancel={() => router.push(detailHref)}

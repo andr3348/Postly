@@ -1,0 +1,52 @@
+' ============================================================
+' Estilo formal de los diagramas UML del Capítulo IV
+' Postly / Alma Quinta / SENATI 2026
+' Paleta neutra inspirada en Enterprise Architect / StarUML
+' ============================================================
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle normal
+skinparam shadowing false
+skinparam wrapWidth 220
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam classFontSize 12
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 38
+skinparam ArrowColor #000000
+skinparam ArrowFontColor #000000
+skinparam ArrowFontSize 11
+skinparam ArrowThickness 1
+skinparam classBorderColor #000000
+skinparam classBorderThickness 1
+skinparam classBackgroundColor #FFFFFF
+skinparam interfaceBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #000000
+skinparam enumBackgroundColor #FFFFFF
+skinparam enumBorderColor #000000
+skinparam noteBackgroundColor #FFFFF0
+skinparam noteBorderColor #000000
+skinparam actorBorderColor #000000
+skinparam actorBackgroundColor #FFFFFF
+skinparam usecaseBorderColor #000000
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam stateBackgroundColor #FFFFFF
+skinparam stateBorderColor #000000
+skinparam componentBackgroundColor #FFFFFF
+skinparam componentBorderColor #000000
+skinparam databaseBackgroundColor #FFFFFF
+skinparam databaseBorderColor #000000
+skinparam nodeBackgroundColor #FFFFFF
+skinparam nodeBorderColor #000000
+skinparam cloudBackgroundColor #FFFFFF
+skinparam cloudBorderColor #000000
+skinparam sequenceParticipantBackgroundColor #FFFFFF
+skinparam sequenceParticipantBorderColor #000000
+skinparam sequenceLifeLineBorderColor #000000
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 150

@@ -8,7 +8,8 @@
 >
 > Este README resume el proyecto y cómo ponerlo en marcha. El detalle vive en
 > [`docs/`](docs/): [`backend.md`](docs/backend.md) · [`frontend.md`](docs/frontend.md)
-> · [`database.md`](docs/database.md) · [`n8n.md`](docs/n8n.md). Si algo contradice a esos docs, los docs mandan.
+> · [`database.md`](docs/database.md) · [`n8n.md`](docs/n8n.md) ·
+> [`deployment.md`](docs/deployment.md). Si algo contradice a esos docs, los docs mandan.
 
 ## 1. El problema
 
@@ -43,7 +44,7 @@ solo orquesta estas llamadas (sin lógica propia). Leyenda de estados:
 MARKETING                          ADMIN                              n8n (x-api-key)
    |                                 |                                   |
    |-- login: POST /auth/login       |                                   |
-   |   (cookie HttpOnly)             |                                   |
+   |   (cookies HttpOnly)            |                                   |
    |-- crear: POST /publications     |                                   |
    |   --> DRAFT (generado, editable)|                                   |
    |-- canales: POST /:id/targets    |                                   |
@@ -77,15 +78,22 @@ MARKETING                          ADMIN                              n8n (x-api
    |                                 |                                   |    según target.format)
    |                                 |                                   |-- reporta:
    |                                 |                                   |   POST /api/v1/dispatch/targets/:id/report
-   |                                 |                                   |   --> SUCCESS/FAILED + métricas
+   |                                 |                                   |   --> SUCCESS/FAILED
    |                                 |                                   |   auto: PUBLISHED/PARTIAL/FAILED
+   |                                 |                                   |
+   |                                 |                                   |-- métricas (cron 6 h):
+   |                                 |                                   |   GET /api/v1/dispatch/metrics-targets
+   |                                 |                                   |   POST /api/v1/dispatch/targets/:id/metrics
+   |                                 |                                   |   --> TargetMetric (Analytics)
    |                                 |                                   |
    |-- GET /analytics/summary (ambos roles: totales, engagement, por plataforma)
 ```
 
 El webhook de "publicar ahora" solo despierta a n8n (header `x-webhook-secret`,
 sin body); el worker sigue reclamando con `/dispatch/claim`. Si el webhook falla,
-el cron de n8n (5 min) publica igual: acelera, no reemplaza.
+el cron de n8n (1 min) publica igual: acelera, no reemplaza. Las métricas se
+recolectan aparte cada 6 horas: crecen con el tiempo y no bloquean el reporte de
+publicación.
 
 En Instagram ambos formatos (`FEED` y `REEL`) se publican como `REELS` con
 `share_to_feed=true`, así que aparecen en el feed y en la pestaña Reels. En
@@ -94,9 +102,10 @@ Facebook el formato sí elige el flujo (`/videos` o `video_reels`).
 **Caso extremo ADMIN** (todo lo de MARKETING, más): aprueba/rechaza/publica
 ahora, gestiona marcas (`/brands`) y cuentas (`/brands/:id/accounts`, incluyendo
 desconectar `EXPIRED`), ve todo sin filtro de autor. Límites honestos de esta
-fase: el registro crea solo `MARKETING` (el admin nace del seed), sin
-invalidación de sesiones (stateless), y brands/accounts aún sin restricción
-por rol (endurecimiento pendiente).
+fase: el registro crea solo `MARKETING` (el admin nace del seed), el login es
+tradicional (OAuth queda fuera por ahora) y brands/accounts aún sin restricción
+por rol (endurecimiento pendiente). Las sesiones sí son revocables: multisesión
+por dispositivo con refresh rotatorio y logout en servidor.
 
 ## 4. Stack
 
@@ -106,7 +115,7 @@ por rol (endurecimiento pendiente).
 | Backend         | NestJS 12, `@nestjs/jwt` + `argon2` + `zod`, `vitest`, `oxlint`       |
 | Datos           | Prisma **7.10.0** (NO v8 RC), PostgreSQL **17-alpine**                |
 | Frontend        | Next.js 16.3.5, React 19, Tailwind 4 (Shadcn + Recharts instalados)  |
-| Orquestación/IA | n8n (workflow FB/IG activo) + Gemini texto (IDEAS/COPY/IMPROVE) + fase 2: modo agente (fal.ai + Cloudflare R2) — publicación LinkedIn/TikTok pendiente; conexión LinkedIn por OAuth lista |
+| Orquestación/IA | n8n (publicación FB/IG + recolección de métricas) + Gemini para Ideas y modo Agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados; conexión de LinkedIn por OAuth lista |
 
 ## 5. Estructura
 
@@ -115,9 +124,14 @@ Postly/
 ├── apps/api/          # NestJS — detalle en docs/backend.md
 ├── apps/web/          # Next.js — detalle en docs/frontend.md
 ├── packages/database/ # @postly/database, esquema y conexión — docs/database.md
-├── docs/              # backend.md · frontend.md · database.md · n8n.md
+├── docs/              # backend.md · frontend.md · database.md · n8n.md · deployment.md
 └── compose.yaml       # PG local: postly/postly/postly @ localhost:5433
 ```
+
+> **Despliegue de muestra:** la guía free tier (Cloudflare Workers + Render +
+> Supabase + R2) está en [`docs/deployment.md`](docs/deployment.md). Ojo: n8n
+> en Render free no es fiable para workflows programados; la guía explica las
+> alternativas.
 
 ## 6. Puesta en marcha (5 minutos)
 
@@ -134,12 +148,17 @@ pnpm --filter database exec prisma migrate deploy
 pnpm --filter database exec prisma db seed
 
 # Completar secretos reales en apps/api/.env (openssl rand -hex 32):
-#   JWT_ACCESS_SECRET · JWT_REFRESH_SECRET · ENCRYPTION_KEY · N8N_API_KEY
+#   JWT_ACCESS_SECRET · ENCRYPTION_KEY · N8N_API_KEY
 # N8N_DISPATCH_WEBHOOK_URL / INTERNAL_WEBHOOK_SECRET pueden quedar como
 # placeholder en dev: el api arranca y, sin n8n, `publish-now` cae al claim
 # del cron.
 # IA de texto (opcional para levantar; requerida para el panel Gemini):
 #   GEMINI_API_KEY (ver apps/api/.env.example)
+# Meta OAuth (opcional; sin estas variables Facebook/Instagram responden 503):
+#   META_APP_ID · META_APP_SECRET
+#   META_OAUTH_REDIRECT_URI=http://localhost:3001/api/connected-accounts/meta/oauth/callback
+#   WEB_APP_URL=http://localhost:3000
+#   META_OAUTH_CONFIG_ID (opcional; checklist completo en docs/backend.md §6)
 
 pnpm dev                            # api + web
 pnpm check-types && pnpm lint       # verificación
@@ -157,20 +176,31 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 - [x] Obj. 3: backend — campañas, persistencia, LLMs/difusión.
       Hecho: auth, marcas, cuentas conectadas (+ verificación real), publications
       con targets/métricas, superficie de despacho n8n, resumen analítico,
-      generación de texto con Gemini (`POST /api/v1/generations/text`) y modo
+      generación de ideas con Gemini (`POST /api/v1/generations/text`) y modo
       agente (`POST /api/v1/generations/agent`: Gemini → fal.ai → Cloudflare R2
       → DRAFT). Pendiente ambiental: probar con credenciales reales de fal.ai/R2
       (el código y los tests usan mocks).
 - [x] Obj. 4: dashboard — prompt → preview → aprobación + Analytics/Insights.
       Hecho: Marcas, Cuentas y Publicaciones (bandeja, crear con asistente IA,
       detalle con flujo DRAFT → … → PUBLICADO y métricas) + vista Analytics —
-      contra los contratos reales (`GET /analytics/summary` + CORS con credenciales).
-      Falta: Insights por IA (capa b de `docs/frontend.md` §5).
-- [ ] Obj. 5: n8n — workflow `Post Content` activo para Facebook/Instagram
-      (Feed/Reel, cron de 5 min + `publish-now`), con claim atómico, lease de
-      15 min que reencola o cierra despachos abandonados y reporte por target
-      (ver `docs/n8n.md`). Pendientes: publicación en LinkedIn/TikTok
-      (la conexión de LinkedIn por OAuth ya está lista) y despliegue en el VPS.
+      contra los contratos reales (`GET /analytics/summary` + CORS con credenciales)
+      + **Insights Estratégicos por IA** (`POST /analytics/insights`): Gemini
+      interpreta KPIs y gráficos, con cache por hash en `AnalyticsInsight`,
+      aviso de datos desactualizados y actualización manual con cooldown.
+- [ ] Obj. 5: n8n — **Facebook/Instagram completo; faltan LinkedIn/TikTok y
+      producción.** Dos workflows: `Post Content` (Facebook/Instagram
+      Feed/Reel, cron de 1 min + `publish-now`, claim atómico, lease de 15 min
+      que reencola o cierra despachos abandonados y reporte por target) y
+      `Collect Metrics` (insights FB/IG cada 6 h → `TargetMetric` → Analytics),
+      ver `docs/n8n.md`.
+      TODO para cerrar n8n (detalle y criterios en `docs/n8n.md` §9):
+      - [ ] LinkedIn/TikTok: ramas de publicación y recolección de insights.
+            La conexión de LinkedIn por OAuth ya está lista.
+      - [ ] Validación real con Meta (Page + Instagram profesional, Feed/Reel,
+            permisos, tokens y `appsecret_proof`).
+      - [ ] Despliegue en VPS (HTTPS, proxy, backups, retención de ejecuciones).
+      - [ ] Operación: workflow de error/alertas, monitoreo y rotación de
+            secretos.
 - [ ] Obj. 6: pruebas unitarias/integración/rendimiento.
 - [ ] Obj. 7: medición 45 min → 3–5 min y cálculo B/C.
 
@@ -181,24 +211,22 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
    engagement por canal; **Shadcn + Recharts** ya instalados y en uso.
 2. [ ] **Pulido general** (post-MVP, sobre lo ya hecho): endurecer restricciones
    por rol en `/brands` y `/brands/:id/accounts` (módulo connected-accounts);
-   paginación de la bandeja de publicaciones; cambio de contraseña; Swagger;
-   deuda menor: unificar el lockfile duplicado (`apps/web/pnpm-lock.yaml`).
-3. [x] **Generación de texto con Gemini (MVP)** — `POST /api/v1/generations/text`
-   (`IDEAS | COPY | IMPROVE`) con contexto de `Brand`, JSON estructurado, Zod y
-   fallback `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Panel en
-   `/dashboard/publications/new` con "Más ideas" acumulativo, "Desarrollar" y
-   "Usar este texto"; la generación no persiste, pero al crear el `DRAFT` se
-   audita el `modelText` real (incluido el fallback). Los errores de Gemini se
-   explican por causa y solo ofrecen **Reintentar** cuando son reintentables. La
-   media sigue manual en Texto/Ideas.
+   paginación de la bandeja de publicaciones; cambio de contraseña; Swagger.
+3. [x] **Generación de ideas con Gemini (MVP)** — `POST /api/v1/generations/text`
+   (`IDEAS`) con contexto de `Brand`, JSON estructurado, Zod y fallback
+   `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Panel en
+   `/dashboard/publications/new` con "Más ideas" acumulativo; la generación no
+   persiste publicaciones. Los errores de Gemini se explican por causa y solo
+   ofrecen **Reintentar** cuando son reintentables. La media sigue manual en
+   Ideas.
    [x] **Fase 2 — modo agente (un prompt → DRAFT con media):** desde un solo
    prompt, Gemini prellena el borrador (título + descripción + hashtags) y
    produce el guion de la media; el backend envía ese guion a `MediaGenerator`
    (fal.ai: imagen FLUX / video Kling) y guarda el resultado en `MediaStorage`
    — **Cloudflare R2** (API compatible con S3, URL pública) —, auditando
-   `modelMedia`/`tokensUsed`. El usuario revisa/edita antes de programar. Las
-   pestañas Texto/Ideas y el formulario manual se conservan como fallback, y n8n
-   sigue siendo solo despacho. Backend (`docs/backend.md` §9.2) y panel
+   `modelText`/`modelMedia`/`tokensUsed`. El usuario revisa/edita antes de
+   programar. Las pestañas Agente/Ideas y el formulario manual se conservan como
+   fallback, y n8n sigue siendo solo despacho. Backend (`docs/backend.md` §9.2) y panel
    (`docs/frontend.md` §4.2–4.3) completos; probar con credenciales reales de
    fal.ai/R2 queda pendiente (sin keys en este entorno).
    Base lista: `Publication.title` opcional (migración + UI; en el dashboard

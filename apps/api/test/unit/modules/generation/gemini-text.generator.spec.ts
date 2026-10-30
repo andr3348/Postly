@@ -292,4 +292,53 @@ describe('GeminiTextGenerator', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('usa el esquema y la temperatura de Insights para Analytics', async () => {
+    const insightText = JSON.stringify({
+      headline: 'Titular',
+      summary: 'Resumen',
+      recommendations: ['Uno', 'Dos', 'Tres'],
+    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      response({
+        candidates: [{ content: { parts: [{ text: insightText }] } }],
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const generator = new GeminiTextGenerator(
+      config({
+        GEMINI_API_KEY: 'test-key',
+        GEMINI_TEXT_MODEL: 'gemini-3.8-flash',
+        GEMINI_TEXT_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
+      }),
+    );
+
+    await generator.generate({
+      systemPrompt: 's',
+      userPrompt: 'u',
+      mode: 'INSIGHTS',
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain('gemini-3.8-flash:generateContent');
+    const body = JSON.parse(String(init.body)) as {
+      generationConfig: {
+        temperature: number;
+        responseSchema: {
+          required: string[];
+          properties: Record<string, unknown>;
+        };
+      };
+    };
+    expect(body.generationConfig.temperature).toBe(0.4);
+    expect(body.generationConfig.responseSchema.required).toEqual([
+      'headline',
+      'summary',
+      'recommendations',
+    ]);
+    expect(body.generationConfig.responseSchema.properties).toHaveProperty(
+      'recommendations',
+    );
+  });
 });

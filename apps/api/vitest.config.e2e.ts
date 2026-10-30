@@ -1,10 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
+// La DB e2e es la local de compose.yaml. Se fija antes de importar
+// @postly/database para que un `packages/database/.env` apuntando a Supabase
+// (por ejemplo, durante un despliegue) no haga que los tests escriban allí.
+process.env['DATABASE_URL'] ??= 'postgresql://postly:postly@localhost:5433/postly';
 // Secretos solo para e2e local (nunca producción). El AuthModule exige
-// JWT_* presentes y falla rápido sin ellos; aquí se fijan los de prueba.
+// JWT_ACCESS_SECRET presente y falla rápido sin él; aquí se fija el de prueba.
 process.env['JWT_ACCESS_SECRET'] ??= 'e2e-access-secret-only-for-tests';
-process.env['JWT_REFRESH_SECRET'] ??= 'e2e-refresh-secret-only-for-tests';
 // 64 hex chars (requisito de AES-256-GCM); solo pruebas, nunca producción.
 process.env['ENCRYPTION_KEY'] ??= 'ab'.repeat(32);
 // API key de servicio para n8n; solo pruebas, nunca producción.

@@ -5,21 +5,28 @@ import {
   ConflictException,
   ExceptionFilter,
   ForbiddenException,
+  InternalServerErrorException,
+  Logger,
   NotFoundException,
+  PayloadTooLargeException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
   AiGenerationError,
+  AnalyticsInsightUnavailableError,
   BrandNotFoundError,
   ConnectedAccountNotFoundError,
   EmailAlreadyTakenError,
   ForbiddenError,
   InvalidAccountCredentialsError,
   InvalidCredentialsError,
+  InvalidMediaUploadError,
   InvalidPublicationTransitionError,
   InvalidRefreshTokenError,
   InvalidTargetFormatError,
+  MediaUploadTooLargeError,
   PublicationNotFoundError,
   PublicationRetryNotAllowedError,
   PublicationTargetAlreadyAttachedError,
@@ -54,12 +61,15 @@ import {
   TargetNotPublishedError,
   InvalidPublicationTransitionError,
   InvalidTargetFormatError,
+  InvalidMediaUploadError,
+  MediaUploadTooLargeError,
   ForbiddenError,
   MissingConnectedAccountError,
   InvalidAccountCredentialsError,
   MetaOAuthError,
   LinkedInOAuthError,
   AiGenerationError,
+  AnalyticsInsightUnavailableError,
   StaleDispatchAttemptError,
   TargetAlreadyReportedError,
   InvalidTargetReportError,
@@ -68,6 +78,8 @@ import {
   UnsupportedRetryPlatformError,
 )
 export class DomainExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(DomainExceptionFilter.name);
+
   catch(exception: Error, host: ArgumentsHost): void {
     if (exception instanceof AiGenerationError) {
       const response = host.switchToHttp().getResponse<Response>();
@@ -115,9 +127,13 @@ export class DomainExceptionFilter implements ExceptionFilter {
     }
     if (
       exception instanceof InvalidTargetReportError ||
-      exception instanceof UnsupportedRetryPlatformError
+      exception instanceof UnsupportedRetryPlatformError ||
+      exception instanceof InvalidMediaUploadError
     ) {
       throw new BadRequestException(exception.message);
+    }
+    if (exception instanceof MediaUploadTooLargeError) {
+      throw new PayloadTooLargeException(exception.message);
     }
     if (
       exception instanceof BrandNotFoundError ||
@@ -140,6 +156,22 @@ export class DomainExceptionFilter implements ExceptionFilter {
     if (exception instanceof ForbiddenError) {
       throw new ForbiddenException(exception.message);
     }
-    throw new UnauthorizedException(exception.message);
+    if (exception instanceof AnalyticsInsightUnavailableError) {
+      throw new UnprocessableEntityException(exception.message);
+    }
+    if (
+      exception instanceof InvalidCredentialsError ||
+      exception instanceof InvalidRefreshTokenError
+    ) {
+      throw new UnauthorizedException(exception.message);
+    }
+
+    // Error de dominio listado en @Catch pero sin traducción explícita: no es
+    // un 401. Se registra y se responde 500 sin filtrar detalles internos.
+    this.logger.error(
+      `[domain-filter] Unhandled ${exception.name}: ${exception.message}`,
+      exception.stack,
+    );
+    throw new InternalServerErrorException('Error interno del servidor');
   }
 }

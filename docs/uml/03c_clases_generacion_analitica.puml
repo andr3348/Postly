@@ -1,0 +1,96 @@
+@startuml 03c_clases_generacion_analitica
+!include _style.puml
+
+title Clases de soporte · generación y analítica\nVista complementaria del dominio
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+
+package "domain::generation" {
+  class GeneratedContent <<Value Object>> {
+    +ideas: GenerationIdea[]
+    +variants: GenerationVariant[]
+  }
+
+  class GenerationIdea <<Value Object>> {
+    +title: string
+    +angle: string
+    +hook: string
+    +whyItWorks: string
+    +suggestedFormat: string
+  }
+
+  class GenerationVariant <<Value Object>> {
+    +title: string
+    +copy: string
+    +hashtags: string[]
+    +cta: string
+    +mediaPrompt: string
+    +altText: string
+  }
+
+  enum GenerationMode {
+    IDEAS
+    COPY
+    IMPROVE
+  }
+
+  enum GenerationPlatform {
+    FACEBOOK
+    INSTAGRAM
+    LINKEDIN
+    TIKTOK
+  }
+
+  enum GenerationFormat {
+    FEED
+    REEL
+  }
+
+  enum GenerationMediaType {
+    IMAGE
+    VIDEO
+  }
+}
+
+package "domain::analytics" {
+  class AnalyticsSummary <<Read Model>> {
+    +totalPublications: number
+    +byStatus: Map<string, number>
+    +totalImpressions: number
+    +totalInteractions: number
+    +engagementRate: number
+    +byPlatform: PlatformSummary[]
+  }
+
+  class PlatformSummary <<Read Model>> {
+    +platform: string
+    +targets: number
+    +impressions: number
+    +interactions: number
+    +engagementRate: number
+  }
+}
+
+GeneratedContent "1" o-- "0..*" GenerationIdea
+GeneratedContent "1" o-- "0..*" GenerationVariant
+AnalyticsSummary "1" *-- "0..*" PlatformSummary
+
+GeneratedContent ..> GenerationMode
+GeneratedContent ..> GenerationPlatform
+GeneratedContent ..> GenerationFormat
+GeneratedContent ..> GenerationMediaType
+
+note bottom of GeneratedContent
+  El modo decide si el arreglo poblado
+  es `ideas` o `variants`; el parser Zod
+  rechaza la respuesta incompleta.
+end note
+
+note bottom of AnalyticsSummary
+  Se calcula al leer: por destino solo
+  cuenta el snapshot más reciente.
+end note
+
+@enduml

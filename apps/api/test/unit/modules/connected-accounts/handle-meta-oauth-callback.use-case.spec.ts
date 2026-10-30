@@ -129,4 +129,32 @@ describe('HandleMetaOAuthCallbackUseCase', () => {
 
     expect(readyPages).toEqual([pages]);
   });
+
+  it('preserves the Meta description for non-denial dialog errors', async () => {
+    const failed: Array<{ code: string; message: string }> = [];
+    const sessions = stubMetaOAuthSessionsRepository({
+      findByStateHash: async () => metaSession({ status: 'PENDING', pages: null }),
+      markFailed: async (_id, code, message) => {
+        failed.push({ code, message });
+      },
+    });
+    const useCase = new HandleMetaOAuthCallbackUseCase(
+      sessions,
+      stubMetaOAuthClient(),
+    );
+
+    const result = await useCase.execute({
+      error: 'invalid_scope',
+      errorDescription: 'Invalid Scopes: instagram_basic',
+      state: STATE,
+    });
+
+    expect(failed).toEqual([
+      {
+        code: 'META_GRAPH_ERROR',
+        message: expect.stringContaining('Invalid Scopes: instagram_basic'),
+      },
+    ]);
+    expect(result.redirectUrl).toContain('meta_session=session-1');
+  });
 });
