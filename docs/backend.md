@@ -495,7 +495,9 @@ fallaría en n8n.
   SHA-256 en `LinkedInOAuthSession` (TTL 10 minutos); el navegador sale a
   `linkedin.com`. El callback (público, sin JWT) valida y consume el state una
   sola vez, intercambia el `code` por un token de miembro y lista las
-  organizaciones donde el usuario es `ADMINISTRATOR` (ACL + nombres). El
+  organizaciones donde el usuario tiene rol de publicación
+  (`ADMINISTRATOR`, `CONTENT_ADMINISTRATOR` o
+  `DIRECT_SPONSORED_CONTENT_POSTER`; ACL + nombres). El
   payload con tokens y organizaciones se guarda **cifrado** (misma
   `ENCRYPTION_KEY`) y se borra al completar o fallar. El dashboard consulta la
   sesión (`READY`) y muestra **siempre** el selector de página; `complete`
@@ -506,6 +508,10 @@ fallaría en n8n.
   aprobado **Community Management API**; si los scopes no están habilitados,
   LinkedIn rechaza el diálogo antes de volver al callback con
   `unauthorized_scope_error` (la UI muestra la guía para solicitar el producto).
+- Guard de scopes: tras intercambiar el `code`, el callback valida que el token
+  incluya `w_organization_social` y `rw_organization_admin` antes de llamar a
+  `organizationAcls`; si LinkedIn concedió menos permisos, responde
+  `LINKEDIN_SCOPE_MISSING` con el permiso faltante.
 - Diagnóstico: el callback registra el `error`/`error_description` de LinkedIn
   en el log del API (sin tokens) y guarda el código en la sesión; el dashboard
   muestra el `errorMessage` correspondiente en lugar de asumir cancelación.
@@ -563,13 +569,14 @@ Solo-lectura, sin publicar nada; el rechazo del proveedor es
 - **Meta (Facebook/Instagram):** mismo Page access token, IDs distintos —
   Page ID para Facebook (`?fields=id,name`), IG Professional ID vinculado a
   esa Page para Instagram (`?fields=id,username`), ambos en `graph.facebook.com/v25.0`.
-- **LinkedIn:** `GET api.linkedin.com/v2/userinfo` (Bearer); valida que el
-  token sea válido. El chequeo de pertenencia a la organización en el alta
-  manual queda pendiente; el flujo OAuth sí revalida la administración con
-  `organizationAcls` al completar la página.
+- **LinkedIn:** `organizationAcls` (Bearer, `LinkedIn-Version`); valida que el
+  token administre la página indicada y tenga un rol de publicación
+  (`ADMINISTRATOR`, `CONTENT_ADMINISTRATOR` o
+  `DIRECT_SPONSORED_CONTENT_POSTER`) antes de guardar el token manual. El flujo
+  OAuth aplica la misma regla al completar la página.
 - **TikTok:** `GET open.tiktokapis.com/v2/user/info/` (Bearer).
 
-**Tests**: 69 unitarios (`test/unit/modules/connected-accounts/`: 48 previos de Meta + 21 del OAuth de LinkedIn) y tres flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir), `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso y `test/linkedin-oauth.e2e-spec.ts` con cliente de LinkedIn falso (start → callback 302 → sesión sin tokens → completar organización → cuenta `LINKEDIN_OAUTH` cifrada → refresh automático → expiración sin refresh token → desconexión; verifica cifrado en reposo y no reuso del state).
+**Tests**: 76 unitarios (`test/unit/modules/connected-accounts/`: 48 previos de Meta + 28 del OAuth de LinkedIn) y tres flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir), `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso y `test/linkedin-oauth.e2e-spec.ts` con cliente de LinkedIn falso (start → callback 302 → sesión sin tokens → completar organización → cuenta `LINKEDIN_OAUTH` cifrada → refresh automático → expiración sin refresh token → desconexión; verifica cifrado en reposo y no reuso del state).
 
 ## 7. Módulo dispatch (superficie n8n)
 

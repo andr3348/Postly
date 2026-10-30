@@ -182,7 +182,9 @@ pantallas pequeñas:
   `linkedin_session`/`linkedin_brand` (o `linkedin_error`). El manager consulta
   la sesión (sin tokens) y abre **siempre** `LinkedInOrgPicker` para confirmar
   la página; al guardar hace `complete` con `organizationId`. El token manual
-  sigue disponible como respaldo.
+  sigue disponible como respaldo. La tarjeta indica que se requiere Community
+  Management API y un rol de publicación (`ADMINISTRATOR`,
+  `CONTENT_ADMINISTRATOR` o `DIRECT_SPONSORED_CONTENT_POSTER`).
 - El callback de Meta vuelve con `meta_session`/`meta_brand` (o `meta_error`).
   El manager prioriza esa marca, consulta la sesión (sin Page tokens), limpia
   la query con `router.replace` y abre `MetaPagePicker` cuando la sesión está
