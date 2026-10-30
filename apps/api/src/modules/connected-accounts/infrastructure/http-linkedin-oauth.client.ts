@@ -5,6 +5,7 @@ import type {
   LinkedInTokenSet,
 } from '../domain/linkedin-oauth.entity.js';
 import type { LinkedInOAuthClient } from '../domain/ports/linkedin-oauth-client.port.js';
+import { isLinkedInPublishingRole } from '../domain/linkedin-oauth.constants.js';
 import {
   LINKEDIN_OAUTH_OPTIONS,
   type LinkedInOAuthOptions,
@@ -83,7 +84,7 @@ export class HttpLinkedInOAuthClient implements LinkedInOAuthClient {
     if (ids.length === 0) {
       throw new LinkedInOAuthError(
         'LINKEDIN_NO_ORGANIZATIONS',
-        'La cuenta de LinkedIn no administra ninguna página. Pide acceso de administrador a una página e inténtalo de nuevo.',
+        'La cuenta de LinkedIn no tiene rol de publicación (Administrador, Administrador de contenido o Publicador de contenido patrocinado) en ninguna página. Pide acceso a una página e inténtalo de nuevo.',
       );
     }
 
@@ -105,17 +106,20 @@ export class HttpLinkedInOAuthClient implements LinkedInOAuthClient {
       {
         q: 'organization',
         organization: urn,
-        role: 'ADMINISTRATOR',
         state: 'APPROVED',
       },
       accessToken,
     );
 
     const elements = Array.isArray(body['elements']) ? body['elements'] : [];
-    if (elements.length === 0) {
+    const canPublish = elements.some((element) => {
+      const record = readObject(element);
+      return isLinkedInPublishingRole(readString(record, 'role'));
+    });
+    if (!canPublish) {
       throw new LinkedInOAuthError(
         'LINKEDIN_ORGANIZATION_NOT_ADMIN',
-        'Ya no administras la página elegida. Vuelve a conectar LinkedIn y elige otra página.',
+        'Ya no tienes rol de publicación en la página elegida. Vuelve a conectar LinkedIn y elige otra página.',
         403,
       );
     }
@@ -198,7 +202,6 @@ export class HttpLinkedInOAuthClient implements LinkedInOAuthClient {
         '/rest/organizationAcls',
         {
           q: 'roleAssignee',
-          role: 'ADMINISTRATOR',
           state: 'APPROVED',
           count: String(ACL_PAGE_SIZE),
           start: String(page * ACL_PAGE_SIZE),
@@ -210,6 +213,9 @@ export class HttpLinkedInOAuthClient implements LinkedInOAuthClient {
       let added = 0;
       for (const element of elements) {
         const record = readObject(element);
+        if (!isLinkedInPublishingRole(readString(record, 'role'))) {
+          continue;
+        }
         const id = readOrganizationId(
           readString(record, 'organizationTarget') ??
             readString(record, 'organization'),

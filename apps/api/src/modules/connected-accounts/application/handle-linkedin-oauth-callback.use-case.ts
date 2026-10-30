@@ -12,6 +12,7 @@ import {
   type LinkedInOAuthSessionsRepository,
 } from '../domain/ports/linkedin-oauth-sessions.repository.js';
 import type { LinkedInOAuthSession } from '../domain/linkedin-oauth.entity.js';
+import { assertLinkedInOrganizationScopes } from './linkedin-oauth-scopes.js';
 import { hashLinkedInOAuthState } from './linkedin-oauth-state.js';
 
 const ACCOUNTS_PATH = '/dashboard/accounts';
@@ -98,6 +99,7 @@ export class HandleLinkedInOAuthCallbackUseCase {
 
     try {
       const tokens = await this.client.exchangeCodeForToken(input.code);
+      assertLinkedInOrganizationScopes(tokens.scope);
       const organizations = await this.client.listAdministeredOrganizations(
         tokens.accessToken,
       );

@@ -1,5 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
+import {
+  LINKEDIN_DEFAULT_API_VERSION,
+  LINKEDIN_ORGANIZATION_SCOPES,
+} from '../domain/linkedin-oauth.constants.js';
 
 /**
  * Configuración del OAuth de LinkedIn.
@@ -26,7 +30,7 @@ export const LINKEDIN_OAUTH_OPTIONS: unique symbol = Symbol('LinkedInOAuthOption
  * `rw_organization_admin` listar/verificar las páginas que administra el
  * miembro. Se pueden ampliar por entorno sin tocar código.
  */
-const DEFAULT_SCOPES = ['w_organization_social', 'rw_organization_admin'] as const;
+const DEFAULT_SCOPES = LINKEDIN_ORGANIZATION_SCOPES;
 
 export function resolveLinkedInOAuthOptions(
   config: ConfigService,
@@ -62,7 +66,7 @@ export function resolveLinkedInOAuthOptions(
     clientSecret,
     redirectUri,
     webAppUrl: webAppUrl.replace(/\/+$/, ''),
-    apiVersion: config.get<string>('LINKEDIN_API_VERSION') ?? '202610',
+    apiVersion: config.get<string>('LINKEDIN_API_VERSION') ?? LINKEDIN_DEFAULT_API_VERSION,
     scopes: scopes.length > 0 ? scopes : [...DEFAULT_SCOPES],
   });
 }
