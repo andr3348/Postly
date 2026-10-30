@@ -443,7 +443,7 @@ function AccountsGrid({
                 <p className="text-[11px] text-gray-500 dark:text-gray-400">
                   {account
                     ? "Reconecta para renovar el acceso o cambiar de página."
-                    : "Inicia sesión con LinkedIn y elige la página que administras (OAuth)."}
+                    : "Requiere Community Management API y rol de administrador, administrador de contenido o publicador de contenido patrocinado en la página."}
                 </p>
               )}
               {account?.authType === "META_OAUTH" && (
