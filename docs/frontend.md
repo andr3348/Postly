@@ -235,6 +235,31 @@ pantallas pequeñas:
   - *Require App Secret*: ver la nota de `appsecret_proof` en
     `docs/backend.md` §6.
 
+### 4.5 Fallos y reintento por target
+
+- `PublicationFailures` aparece en el detalle cuando al menos un
+  `PublicationTarget` quedó `FAILED`. No muestra canales exitosos.
+- Cada tarjeta fallida indica plataforma/formato, tipo de fallo, mensaje,
+  acción sugerida y reintentos usados (`n` de 3). "Detalle técnico" pliega
+  código, subcódigo, HTTP, etapa (`MEDIA_PREPARATION`/`PUBLISH`), mensaje del
+  proveedor y `fbtrace_id`.
+- El botón de reintento solo se habilita si: la publicación está `PARTIAL` o
+  `FAILED`; el target está `FAILED`; es Facebook o Instagram;
+  `failure.retryable === true`; quedan menos de 3 reintentos; y el usuario es
+  ADMIN. Con varios canales elegibles aparece "Reintentar canales de Meta";
+  con uno, "Reintentar <red>".
+- Al confirmar, el modal aclara que solo se reenviarán los canales
+  seleccionados y que se reutiliza la aprobación original (sin nueva
+  aprobación). La publicación vuelve a `SCHEDULED` y el detalle se refresca.
+- Mientras la publicación siga `PROCESSING`, el panel avisa que espera el
+  reporte de los canales restantes y no ofrece reintento. Un fallo no seguro
+  (`retryable: false`, p. ej. `UNKNOWN_OUTCOME`) muestra "Sin reintento"; los
+  no ADMIN ven que solo un administrador puede reintentar. LinkedIn/TikTok no
+  tienen reintento en esta fase.
+- El backend es la autoridad: aunque la UI oculte el botón, el endpoint
+  `POST /publications/:id/retry` valida estado, plataforma, fallo seguro y
+  límite de intentos (ver `docs/backend.md` §7).
+
 ### 4.5 Biblioteca de medios (`/dashboard/library`)
 
 - Vista **solo lectura** de la media generada por fal.ai. Consume
