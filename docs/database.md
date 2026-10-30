@@ -27,6 +27,8 @@
 ```text
 Brand 1 ──N Publication 1 ──N PublicationTarget 1 ──N TargetMetric
 Brand 1 ──N ConnectedAccount
+Brand 1 ──N MetaOAuthSession
+Brand 1 ──N LinkedInOAuthSession
 Brand 1 ──1 AnalyticsInsight
 User  1 ──N Publication (como creador)
 User  1 ──N Publication (como aprobador)
@@ -81,13 +83,22 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   indica re-autenticar antes de que n8n publique) y `accountName` visible
   (ej. "almaquintaoficial"). Tokens (`accessToken`, `refreshToken`) ahora
   opcionales en `Text`: permiten vincular la cuenta antes de completar OAuth.
-  Índice `[brandId, status]`.
+  `expiresAt` guarda el vencimiento del access token y `refreshTokenExpiresAt`
+  el del refresh token (LinkedIn, si la app lo entrega). `authType` distingue
+  `MANUAL`, `META_OAUTH` y `LINKEDIN_OAUTH`. Índice `[brandId, status]`.
 - `MetaOAuthSession` — sesión efímera del OAuth de Meta: `brandId`/`userId`,
   `stateHash` único (solo SHA-256, nunca el state en claro), `status`
   (`PENDING` | `READY` | `FAILED` | `COMPLETED`), `encryptedPayload` (Pages con
   Page tokens, AES-256-GCM), `errorCode`/`errorMessage`, `stateConsumedAt`,
   `expiresAt` (10 min desde `start`) y `completedAt`. Índices `[brandId,
   userId]` y `[expiresAt]`; el payload se borra al completar o fallar.
+- `LinkedInOAuthSession` — sesión temporal del OAuth de LinkedIn:
+  `brandId`, `userId`, `stateHash` único (SHA-256), `status`
+  (`PENDING` | `READY` | `FAILED` | `COMPLETED`), `encryptedPayload`
+  (tokens + organizaciones cifrados con `ENCRYPTION_KEY`), `errorCode`,
+  `errorMessage`, `stateConsumedAt`, `expiresAt` (10 minutos) y
+  `completedAt`. Índices `[brandId, userId]` y `[expiresAt]`; se borra en
+  cascada con la marca y el payload se limpia al completar o fallar.
 - `PublicationTarget` — publicación omnicanal: una fila por plataforma
   (`FACEBOOK` | `INSTAGRAM` | `LINKEDIN` | `TIKTOK`), con estado propio
   (`PENDING` | `SUCCESS` | `FAILED`), `format` (`PublicationFormat`: `FEED` |
@@ -125,7 +136,8 @@ refresh rotatorio y revocación ✓, multi-marca con
 contexto IA por marca ✓, trazabilidad de
 prompts/modelos/tokens ✓, flujo de estados para n8n (con aprobación
 `PENDING_APPROVAL` y `dispatchedAt`) ✓, tokens OAuth por marca y plataforma
-con ciclo de vida ✓,
+con ciclo de vida ✓ (Meta y LinkedIn; LinkedIn además con refresh token y
+sesión temporal de organización),
 publicación por canal con reintentos (`status` + `errorMessage`) ✓, formato
 Feed/Reel por destino ✓, auditoría de aprobación ✓, métricas para Analytics ✓,
 Insights IA cacheados por marca (`AnalyticsInsight`) ✓.
@@ -154,6 +166,10 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
   `migrate deploy`).
 + `prisma/migrations/20261024150836_publication_gallery_index/` (índice
   `[brandId, createdAt]` para la biblioteca de medios; SQL manual de 1 línea).
++ `prisma/migrations/20261025020528_linkedin_oauth_accounts/`
+  (`AccountAuthType.LINKEDIN_OAUTH`, `ConnectedAccount.refreshTokenExpiresAt`
+  y la tabla `LinkedInOAuthSession` con su enum de estado; generada con
+  `migrate dev`).
 + `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
   cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
   `dataHash`; aplicada con `migrate deploy`).

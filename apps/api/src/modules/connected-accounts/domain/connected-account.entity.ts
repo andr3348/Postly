@@ -11,8 +11,8 @@ export type AccountPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'LINKEDIN' | 'TIKTOK';
 
 export type AccountStatus = 'CONNECTED' | 'DISCONNECTED' | 'EXPIRED';
 
-/** Origen del vínculo: token manual (respaldo) u OAuth de Meta. */
-export type AccountAuthType = 'MANUAL' | 'META_OAUTH';
+/** Origen del vínculo: token manual (respaldo) u OAuth de Meta/LinkedIn. */
+export type AccountAuthType = 'MANUAL' | 'META_OAUTH' | 'LINKEDIN_OAUTH';
 
 export interface ConnectedAccount {
   id: string;
@@ -28,6 +28,12 @@ export interface ConnectedAccount {
   metaPageId: string | null;
   accountName: string;
   externalAccountId: string | null;
+  /** Vencimiento del access token (null = sin fecha conocida). */
+  expiresAt: Date | null;
+  /** Vencimiento del refresh token, si el proveedor lo entrega. */
+  refreshTokenExpiresAt: Date | null;
+  /** Solo indica si hay refresh token; el valor nunca sale del backend. */
+  hasRefreshToken: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +41,5 @@ export interface ConnectedAccount {
 export interface ConnectedAccountWithCredentials extends ConnectedAccount {
   accessToken: string | null;
   refreshToken: string | null;
-  expiresAt: Date | null;
   scope: string | null;
 }

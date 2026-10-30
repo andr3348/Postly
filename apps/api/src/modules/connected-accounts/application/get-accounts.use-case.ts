@@ -3,6 +3,7 @@ import { CONNECTED_ACCOUNTS_REPOSITORY, type ConnectedAccountsRepository } from 
 import { BRANDS_REPOSITORY, type BrandsRepository } from '../../brand/domain/ports/brands.repository.js';
 import type { ConnectedAccount } from '../domain/connected-account.entity.js';
 import { BrandNotFoundError } from '../../../shared/errors.js';
+import { RefreshLinkedInTokenUseCase } from './refresh-linkedin-token.use-case.js';
 
 @Injectable()
 export class GetAccountsUseCase {
@@ -11,6 +12,7 @@ export class GetAccountsUseCase {
     private readonly accountsRepository: ConnectedAccountsRepository,
     @Inject(BRANDS_REPOSITORY)
     private readonly brandsRepository: BrandsRepository,
+    private readonly refreshLinkedIn: RefreshLinkedInTokenUseCase,
   ) {}
 
   async execute(brandId: string): Promise<ConnectedAccount[]> {
@@ -18,6 +20,8 @@ export class GetAccountsUseCase {
     if (brand === null) {
       throw new BrandNotFoundError(brandId);
     }
+    // Renovación perezosa: la UI ve el estado real del token de LinkedIn.
+    await this.refreshLinkedIn.executeForBrand(brandId, ['LINKEDIN']);
     return this.accountsRepository.findAllByBrand(brandId);
   }
 }

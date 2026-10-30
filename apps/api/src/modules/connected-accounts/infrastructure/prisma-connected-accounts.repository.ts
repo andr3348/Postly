@@ -5,6 +5,7 @@ import type {
   ConnectedAccountsRepository,
   MetaPageConnectionPayload,
   MetaPageConnectionResult,
+  UpdateAccountTokensPayload,
   UpsertAccountPayload,
 } from '../domain/ports/connected-accounts.repository.js';
 import type {
@@ -35,10 +36,14 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
 
   async upsertAccount(brandId: string, payload: UpsertAccountPayload): Promise<ConnectedAccount> {
     const encryptedAccessToken = encrypt(payload.accessToken, this.encryptionKey);
+    // `null` limpia; `undefined` deja el valor actual (útil al reconectar sin
+    // refresh token, donde hay que borrar el anterior).
     const encryptedRefreshToken =
       payload.refreshToken === undefined
         ? undefined
-        : encrypt(payload.refreshToken, this.encryptionKey);
+        : payload.refreshToken === null
+          ? null
+          : encrypt(payload.refreshToken, this.encryptionKey);
 
     const account = await this.prisma.client.connectedAccount.upsert({
       where: {
@@ -56,9 +61,10 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
         accountName: payload.accountName,
         externalAccountId: payload.externalAccountId,
         accessToken: encryptedAccessToken,
-        refreshToken: encryptedRefreshToken,
-        expiresAt: payload.expiresAt,
-        scope: payload.scope,
+        refreshToken: encryptedRefreshToken ?? null,
+        expiresAt: payload.expiresAt ?? null,
+        refreshTokenExpiresAt: payload.refreshTokenExpiresAt ?? null,
+        scope: payload.scope ?? null,
       },
       update: {
         authType: payload.authType ?? 'MANUAL',
@@ -67,12 +73,41 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
         externalAccountId: payload.externalAccountId,
         accessToken: encryptedAccessToken,
         refreshToken: encryptedRefreshToken,
-        expiresAt: payload.expiresAt,
-        scope: payload.scope,
+        expiresAt: payload.expiresAt ?? null,
+        refreshTokenExpiresAt:
+          payload.refreshTokenExpiresAt === undefined
+            ? undefined
+            : payload.refreshTokenExpiresAt,
+        scope: payload.scope ?? null,
         status: payload.status,
       },
     });
 
+    return toDomainAccount(account);
+  }
+
+  async updateTokens(
+    brandId: string,
+    platform: AccountPlatform,
+    payload: UpdateAccountTokensPayload,
+  ): Promise<ConnectedAccount> {
+    const account = await this.prisma.client.connectedAccount.update({
+      where: { brandId_platform: { brandId, platform } },
+      data: {
+        accessToken: encrypt(payload.accessToken, this.encryptionKey),
+        refreshToken:
+          payload.refreshToken === undefined
+            ? undefined
+            : encrypt(payload.refreshToken, this.encryptionKey),
+        expiresAt: payload.expiresAt,
+        refreshTokenExpiresAt:
+          payload.refreshTokenExpiresAt === undefined
+            ? undefined
+            : payload.refreshTokenExpiresAt,
+        scope: payload.scope === undefined ? undefined : payload.scope,
+        status: 'CONNECTED',
+      },
+    });
     return toDomainAccount(account);
   }
 
@@ -88,6 +123,9 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
         metaPageId: true,
         accountName: true,
         externalAccountId: true,
+        refreshToken: true,
+        expiresAt: true,
+        refreshTokenExpiresAt: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -116,7 +154,6 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
         account.refreshToken === null
           ? null
           : decrypt(account.refreshToken, this.encryptionKey),
-      expiresAt: account.expiresAt,
       scope: account.scope,
     };
   }
@@ -156,6 +193,7 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
           accessToken: encryptedPageToken,
           refreshToken: null,
           expiresAt: page.expiresAt,
+          refreshTokenExpiresAt: null,
           scope: page.scope,
         },
       });
@@ -189,6 +227,7 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
           accessToken: encryptedPageToken,
           refreshToken: null,
           expiresAt: page.expiresAt,
+          refreshTokenExpiresAt: null,
           scope: page.scope,
         },
       });
@@ -215,7 +254,12 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
       // Desvincular = sin credenciales: no retener secretos de una cuenta suelta.
       await tx.connectedAccount.update({
         where: { id: target.id },
-        data: { status: 'DISCONNECTED', accessToken: null, refreshToken: null },
+        data: {
+          status: 'DISCONNECTED',
+          accessToken: null,
+          refreshToken: null,
+          refreshTokenExpiresAt: null,
+        },
       });
 
       // Instagram depende de Facebook: comparte Page token, así que al
@@ -227,7 +271,12 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
             platform: 'INSTAGRAM',
             status: { in: ['CONNECTED', 'EXPIRED'] },
           },
-          data: { status: 'DISCONNECTED', accessToken: null, refreshToken: null },
+          data: {
+            status: 'DISCONNECTED',
+            accessToken: null,
+            refreshToken: null,
+            refreshTokenExpiresAt: null,
+          },
         });
       }
 
@@ -259,7 +308,6 @@ export class PrismaConnectedAccountsRepository implements ConnectedAccountsRepos
       accessToken: account.accessToken === null ? null : decrypt(account.accessToken, this.encryptionKey),
       refreshToken:
         account.refreshToken === null ? null : decrypt(account.refreshToken, this.encryptionKey),
-      expiresAt: account.expiresAt,
       scope: account.scope,
     }));
   }
@@ -274,6 +322,9 @@ interface AccountRow {
   readonly metaPageId: string | null;
   readonly accountName: string;
   readonly externalAccountId: string | null;
+  readonly refreshToken: string | null;
+  readonly expiresAt: Date | null;
+  readonly refreshTokenExpiresAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -288,6 +339,9 @@ function toDomainAccount(row: AccountRow): ConnectedAccount {
     metaPageId: row.metaPageId,
     accountName: row.accountName,
     externalAccountId: row.externalAccountId,
+    expiresAt: row.expiresAt,
+    refreshTokenExpiresAt: row.refreshTokenExpiresAt,
+    hasRefreshToken: row.refreshToken !== null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -308,7 +362,7 @@ function toDomainStatus(value: string): AccountStatus {
 }
 
 function toDomainAuthType(value: string): AccountAuthType {
-  if (value === 'MANUAL' || value === 'META_OAUTH') {
+  if (value === 'MANUAL' || value === 'META_OAUTH' || value === 'LINKEDIN_OAUTH') {
     return value;
   }
   throw new Error(`[connected-accounts] Unknown auth type in database: ${value}`);

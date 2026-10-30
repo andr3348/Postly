@@ -83,7 +83,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Crear publicación                  | `/dashboard/publications/new`   | Completado    | `POST /publications` (borrador de la marca activa: título opcional, descripción y media subida a R2 con `POST /uploads?kind=publication-media`) → redirige al detalle; panel IA con Ideas (`POST /api/v1/generations/text`, stateless) o Agente (`POST /api/v1/generations/agent`, texto + media + DRAFT) |
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
-| Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | Facebook/Instagram con OAuth de Meta (`start` → callback → selector de página → `complete`; IG depende de Facebook) + CRUD anidado `/brands/:id/accounts` y `POST /verify` como respaldo manual (también LinkedIn/TikTok) + badge `EXPIRED` |
+| Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | Facebook/Instagram con OAuth de Meta (`start` → callback → selector de página → `complete`; IG depende de Facebook) + LinkedIn con OAuth de LinkedIn (`start` → callback → selector de organización → `complete`) + CRUD anidado `/brands/:id/accounts` y `POST /verify` como respaldo manual (también TikTok) + badge `EXPIRED` |
 | Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /analytics/insights` (Gemini cacheado por hash) |
 
 Sin vista: `/dispatch` (superficie máquina de n8n, sin UI).
@@ -169,7 +169,7 @@ pantallas pequeñas:
   el caché de publicaciones y vuelve al detalle. El botón "Editar borrador" del
   detalle es ahora un `Link` a esta vista (visible para dueño/ADMIN en `DRAFT`).
 
-### 4.4 Conexión de Meta por OAuth (Facebook/Instagram)
+### 4.4 Conexión de Meta y LinkedIn por OAuth
 
 - Botones separados por plataforma (estilo Metricool). **Facebook** lanza
   `GET /brands/:id/accounts/meta/oauth/start` y navega con
@@ -177,18 +177,30 @@ pantallas pequeñas:
   queda deshabilitado hasta que haya Facebook conectado y usa
   `POST /brands/:id/accounts/instagram/from-facebook` con el Page token ya
   guardado.
-- El callback vuelve a `/dashboard/accounts` con `meta_session`/`meta_brand`
-  (o `meta_error`). El manager prioriza esa marca, consulta la sesión (sin
-  Page tokens), limpia la query con `router.replace` y abre `MetaPagePicker`
-  cuando la sesión está `READY`; al guardar hace `complete` y refresca el
-  caché. Los errores del flujo se muestran con el `message` del backend
-  (`META_PAGE_MISMATCH` recuerda desconectar Instagram antes de cambiar de
-  página).
+- **LinkedIn** lanza `GET /brands/:id/accounts/linkedin/oauth/start`, navega a
+  `linkedin.com` y vuelve a `/dashboard/accounts` con
+  `linkedin_session`/`linkedin_brand` (o `linkedin_error`). El manager consulta
+  la sesión (sin tokens) y abre **siempre** `LinkedInOrgPicker` para confirmar
+  la página; al guardar hace `complete` con `organizationId`. El token manual
+  sigue disponible como respaldo. La tarjeta indica que se requiere Community
+  Management API y un rol de publicación (`ADMINISTRATOR`,
+  `CONTENT_ADMINISTRATOR` o `DIRECT_SPONSORED_CONTENT_POSTER`).
+- El callback de Meta vuelve con `meta_session`/`meta_brand` (o `meta_error`).
+  El manager prioriza esa marca, consulta la sesión (sin Page tokens), limpia
+  la query con `router.replace` y abre `MetaPagePicker` cuando la sesión está
+  `READY`; al guardar hace `complete` y refresca el caché. Los errores del
+  flujo se muestran con el `message` del backend (`META_PAGE_MISMATCH`
+  recuerda desconectar Instagram antes de cambiar de página).
+- La tarjeta de LinkedIn muestra si la cuenta tiene **renovación automática**
+  (`hasRefreshToken`) y hasta cuándo, o la fecha en que vence el acceso para
+  reconectar (~60 días). `refreshTokenExpiresAt`/`expiresAt` son fechas; los
+  tokens nunca llegan al navegador.
 - **Token manual** sigue disponible como respaldo en cada tarjeta
-  (`ConnectAccountForm` + `POST /verify`) para casos avanzados y para
-  LinkedIn/TikTok, que no usan OAuth todavía.
-- Los Page tokens nunca llegan al navegador; `authType`/`metaPageId` sí
-  permiten mostrar si la cuenta se vinculó con OAuth.
+  (`ConnectAccountForm` + `POST /verify`) para casos avanzados, para TikTok y
+  como alternativa de LinkedIn cuando no se use OAuth.
+- Los tokens de Meta y LinkedIn nunca llegan al navegador; `authType`/
+  `metaPageId`/fechas sí permiten mostrar si la cuenta se vinculó con OAuth y
+  cuándo hay que renovarla.
 - **Requisitos para una cuenta real:** la app de Meta debe estar en Live, con
   Business Verification y Advanced Access para Pages/Instagram; el usuario
   debe administrar la Page (tareas `MANAGE`/`CREATE_CONTENT`) y la cuenta de

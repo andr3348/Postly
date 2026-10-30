@@ -4,7 +4,7 @@ export type AccountPlatform = "FACEBOOK" | "INSTAGRAM" | "LINKEDIN" | "TIKTOK";
 
 export type AccountStatus = "CONNECTED" | "DISCONNECTED" | "EXPIRED";
 
-export type AccountAuthType = "MANUAL" | "META_OAUTH";
+export type AccountAuthType = "MANUAL" | "META_OAUTH" | "LINKEDIN_OAUTH";
 
 export interface ConnectedAccount {
   readonly id: string;
@@ -15,6 +15,9 @@ export interface ConnectedAccount {
   readonly metaPageId: string | null;
   readonly accountName: string;
   readonly externalAccountId: string | null;
+  readonly expiresAt: string | null;
+  readonly refreshTokenExpiresAt: string | null;
+  readonly hasRefreshToken: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -163,5 +166,59 @@ export async function connectInstagramFromFacebook(
   return apiJson<ConnectedAccount>(
     `/brands/${brandId}/accounts/instagram/from-facebook`,
     { method: "POST" },
+  );
+}
+
+export interface LinkedInOAuthOrganization {
+  readonly id: string;
+  readonly name: string;
+  readonly vanityName: string | null;
+}
+
+export interface LinkedInOAuthSession {
+  readonly id: string;
+  readonly status: "PENDING" | "READY" | "FAILED" | "COMPLETED";
+  readonly errorCode: string | null;
+  readonly errorMessage: string | null;
+  readonly organizations: LinkedInOAuthOrganization[];
+}
+
+export interface LinkedInOAuthStartResult {
+  readonly authorizationUrl: string;
+}
+
+export interface LinkedInOAuthCompleteResult {
+  readonly account: ConnectedAccount;
+}
+
+/**
+ * OAuth de LinkedIn. El navegador sale a linkedin.com con `authorizationUrl`;
+ * el callback vuelve al dashboard con una sesión temporal que se elige página.
+ */
+export async function startLinkedInOAuth(
+  brandId: string,
+): Promise<LinkedInOAuthStartResult> {
+  return apiJson<LinkedInOAuthStartResult>(
+    `/brands/${brandId}/accounts/linkedin/oauth/start`,
+  );
+}
+
+export async function getLinkedInOAuthSession(
+  brandId: string,
+  sessionId: string,
+): Promise<LinkedInOAuthSession> {
+  return apiJson<LinkedInOAuthSession>(
+    `/brands/${brandId}/accounts/linkedin/oauth/sessions/${sessionId}`,
+  );
+}
+
+export async function completeLinkedInOAuth(
+  brandId: string,
+  sessionId: string,
+  organizationId: string,
+): Promise<LinkedInOAuthCompleteResult> {
+  return apiJson<LinkedInOAuthCompleteResult>(
+    `/brands/${brandId}/accounts/linkedin/oauth/sessions/${sessionId}/complete`,
+    { method: "POST", data: { organizationId } },
   );
 }

@@ -5,6 +5,7 @@ import {
   BASE_BRAND,
   stubBrandsRepository,
   stubConnectedAccountsRepository,
+  stubRefreshLinkedInTokenUseCase,
 } from './test-stubs.js';
 
 describe('GetAccountsUseCase', () => {
@@ -12,7 +13,7 @@ describe('GetAccountsUseCase', () => {
     const accounts = stubConnectedAccountsRepository({
       findAllByBrand: async () => [BASE_ACCOUNT],
     });
-    const useCase = new GetAccountsUseCase(accounts, stubBrandsRepository());
+    const useCase = new GetAccountsUseCase(accounts, stubBrandsRepository(), stubRefreshLinkedInTokenUseCase());
 
     const result = await useCase.execute(BASE_BRAND.id);
 
@@ -24,6 +25,7 @@ describe('GetAccountsUseCase', () => {
     const useCase = new GetAccountsUseCase(
       stubConnectedAccountsRepository(),
       stubBrandsRepository({ findById: async () => null }),
+      stubRefreshLinkedInTokenUseCase(),
     );
 
     await expect(useCase.execute('missing')).rejects.toBeInstanceOf(BrandNotFoundError);

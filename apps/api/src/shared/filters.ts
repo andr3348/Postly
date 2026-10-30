@@ -34,6 +34,7 @@ import {
   PublicationWithoutTargetsError,
   MissingConnectedAccountError,
   MetaOAuthError,
+  LinkedInOAuthError,
   RetryLimitExceededError,
   StaleDispatchAttemptError,
   TargetAlreadyReportedError,
@@ -66,6 +67,7 @@ import {
   MissingConnectedAccountError,
   InvalidAccountCredentialsError,
   MetaOAuthError,
+  LinkedInOAuthError,
   AiGenerationError,
   AnalyticsInsightUnavailableError,
   StaleDispatchAttemptError,
@@ -92,6 +94,15 @@ export class DomainExceptionFilter implements ExceptionFilter {
       return;
     }
     if (exception instanceof MetaOAuthError) {
+      const response = host.switchToHttp().getResponse<Response>();
+      response.status(exception.httpStatus).json({
+        statusCode: exception.httpStatus,
+        code: exception.code,
+        message: exception.message,
+      });
+      return;
+    }
+    if (exception instanceof LinkedInOAuthError) {
       const response = host.switchToHttp().getResponse<Response>();
       response.status(exception.httpStatus).json({
         statusCode: exception.httpStatus,

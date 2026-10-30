@@ -13,13 +13,26 @@ export interface UpsertAccountPayload {
   accountName: string;
   externalAccountId: string;
   accessToken: string;
-  refreshToken?: string;
-  expiresAt?: Date;
-  scope?: string;
+  /** `null` limpia el refresh token; `undefined` no lo modifica. */
+  refreshToken?: string | null;
+  expiresAt?: Date | null;
+  refreshTokenExpiresAt?: Date | null;
+  scope?: string | null;
   status: AccountStatus;
   /** Default `MANUAL` (token pegado a mano). */
   authType?: AccountAuthType;
   metaPageId?: string | null;
+}
+
+/** Actualización de solo credenciales (refresh de token), sin tocar metadatos. */
+export interface UpdateAccountTokensPayload {
+  accessToken: string;
+  /** `undefined` conserva el refresh token actual. */
+  refreshToken?: string;
+  expiresAt: Date | null;
+  /** `undefined` conserva el vencimiento actual del refresh token. */
+  refreshTokenExpiresAt?: Date | null;
+  scope?: string | null;
 }
 
 /**
@@ -54,6 +67,12 @@ export interface ConnectedAccountsRepository {
     brandId: string,
     platform: AccountPlatform,
   ): Promise<ConnectedAccountWithCredentials | null>;
+  /** Actualiza solo tokens (usado por el refresh OAuth de LinkedIn). */
+  updateTokens(
+    brandId: string,
+    platform: AccountPlatform,
+    payload: UpdateAccountTokensPayload,
+  ): Promise<ConnectedAccount>;
   /** Alta/actualización de la Page como OAuth, con sincronía opcional de IG. */
   upsertMetaPage(
     brandId: string,

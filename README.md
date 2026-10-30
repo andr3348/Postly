@@ -115,7 +115,7 @@ por dispositivo con refresh rotatorio y logout en servidor.
 | Backend         | NestJS 12, `@nestjs/jwt` + `argon2` + `zod`, `vitest`, `oxlint`       |
 | Datos           | Prisma **7.10.0** (NO v8 RC), PostgreSQL **17-alpine**                |
 | Frontend        | Next.js 16.3.5, React 19, Tailwind 4 (Shadcn + Recharts instalados)  |
-| Orquestación/IA | n8n (publicación FB/IG + recolección de métricas) + Gemini para Ideas y modo Agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados |
+| Orquestación/IA | n8n (publicación FB/IG + recolección de métricas) + Gemini para Ideas y modo Agente (fal.ai + Cloudflare R2) — LinkedIn/TikTok planificados; conexión de LinkedIn por OAuth lista |
 
 ## 5. Estructura
 
@@ -195,6 +195,7 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
       ver `docs/n8n.md`.
       TODO para cerrar n8n (detalle y criterios en `docs/n8n.md` §9):
       - [ ] LinkedIn/TikTok: ramas de publicación y recolección de insights.
+            La conexión de LinkedIn por OAuth ya está lista.
       - [ ] Validación real con Meta (Page + Instagram profesional, Feed/Reel,
             permisos, tokens y `appsecret_proof`).
       - [ ] Despliegue en VPS (HTTPS, proxy, backups, retención de ejecuciones).

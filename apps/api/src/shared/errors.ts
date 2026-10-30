@@ -221,6 +221,41 @@ export class MetaOAuthError extends Error {
   }
 }
 
+/**
+ * Códigos del OAuth de LinkedIn. La UI los usa para guiar la conexión
+ * (reconectar, solicitar permisos o corregir la versión de la API).
+ */
+export type LinkedInOAuthErrorCode =
+  | 'LINKEDIN_OAUTH_NOT_CONFIGURED'
+  | 'LINKEDIN_OAUTH_INVALID_STATE'
+  | 'LINKEDIN_OAUTH_SESSION_NOT_FOUND'
+  | 'LINKEDIN_OAUTH_EXPIRED'
+  | 'LINKEDIN_OAUTH_EXCHANGE_FAILED'
+  | 'LINKEDIN_OAUTH_DENIED'
+  | 'LINKEDIN_NO_ORGANIZATIONS'
+  | 'LINKEDIN_ORGANIZATION_NOT_FOUND'
+  | 'LINKEDIN_ORGANIZATION_NOT_ADMIN'
+  | 'LINKEDIN_TOKEN_EXPIRED'
+  | 'LINKEDIN_REFRESH_FAILED'
+  | 'LINKEDIN_SCOPE_MISSING'
+  | 'LINKEDIN_API_VERSION_UNSUPPORTED'
+  | 'LINKEDIN_API_ERROR';
+
+/**
+ * Falla del flujo OAuth de LinkedIn. Igual que `MetaOAuthError`, lleva `code`
+ * y `httpStatus` propios para que el filtro global los serialice tal cual.
+ */
+export class LinkedInOAuthError extends Error {
+  constructor(
+    readonly code: LinkedInOAuthErrorCode,
+    message: string,
+    readonly httpStatus: number = 400,
+  ) {
+    super(message);
+    this.name = 'LinkedInOAuthError';
+  }
+}
+
 export type AiGenerationErrorCode =
   | 'GEMINI_NOT_CONFIGURED'
   | 'GEMINI_AUTH_FAILED'

@@ -125,6 +125,11 @@ Todas las ramas que aceptan texto publican `target.caption` (título +
 descripción ya fusionados por el backend); la tabla lista el argumento de cada
 API (`caption`/`description`).
 
+> LinkedIn no tiene rama en este workflow: el dashboard puede conectar la
+> página por OAuth, pero la publicación en LinkedIn queda fuera de esta fase.
+> El claim sí entrega la credencial y el `caption`; al no reportarse, el
+> watchdog cierra el target como `FAILED`.
+
 Notas de Meta (Graph API `v25.0`):
 
 - Facebook Reels solo se publican en Pages y requieren un video vertical
