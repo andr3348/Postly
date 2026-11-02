@@ -85,7 +85,7 @@ describe('MetaOAuth (e2e)', () => {
 
   async function registerAndCreateBrand(): Promise<ReturnType<typeof request.agent>> {
     const agent = request.agent(app.getHttpServer());
-    await seedUserAndLogin(agent, app, { email, name: 'E2E Meta' });
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Meta', role: 'ADMIN' });
     const brand = await agent.post('/api/brands').send({ name: 'Marca Meta E2E' }).expect(201);
     brandId = brand.body.brand.id as string;
     return agent;

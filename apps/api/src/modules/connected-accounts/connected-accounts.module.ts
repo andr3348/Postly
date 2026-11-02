@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaModule } from '../../shared/prisma/prisma.module.js';
+import { AuthModule } from '../auth/auth.module.js';
 import { BrandModule } from '../brand/brand.module.js';
 import { UpsertAccountUseCase } from './application/upsert-account.use-case.js';
 import { GetAccountsUseCase } from './application/get-accounts.use-case.js';
@@ -44,7 +45,7 @@ import { LinkedInOAuthController } from './presentation/linkedin-oauth.controlle
 import { LinkedInOAuthCallbackController } from './presentation/linkedin-oauth-callback.controller.js';
 
 @Module({
-  imports: [PrismaModule, BrandModule],
+  imports: [PrismaModule, BrandModule, AuthModule],
   controllers: [
     ConnectedAccountsController,
     MetaOAuthController,

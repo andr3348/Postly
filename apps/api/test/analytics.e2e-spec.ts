@@ -67,7 +67,7 @@ describe('Analytics (e2e)', () => {
   it('aggregates latest snapshots and guards division by zero', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await seedUserAndLogin(agent, app, { email, name: 'E2E Analytics' });
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Analytics', role: 'ADMIN' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca Analytics' }).expect(201);
     brandId = brand.body.brand.id as string;
@@ -118,7 +118,7 @@ describe('Analytics (e2e)', () => {
   it('caches the AI insight and regenerates it only when metrics change', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await seedUserAndLogin(agent, app, { email, name: 'E2E Insights' });
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Insights', role: 'ADMIN' });
 
     const brand = await agent
       .post('/api/brands')
@@ -191,7 +191,7 @@ describe('Analytics (e2e)', () => {
   it('requires a session and rejects brands without metrics', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await seedUserAndLogin(agent, app, { email, name: 'E2E Insights Empty' });
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Insights Empty', role: 'ADMIN' });
 
     const brand = await agent
       .post('/api/brands')

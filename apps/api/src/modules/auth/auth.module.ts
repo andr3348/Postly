@@ -22,6 +22,7 @@ import { PASSWORD_HASHER } from './domain/ports/password-hasher.port.js';
 import { REFRESH_TOKEN_SERVICE } from './domain/ports/refresh-token.service.js';
 import { SESSION_ISSUER } from './domain/ports/session-issuer.port.js';
 import { USERS_REPOSITORY } from './domain/ports/users.repository.js';
+import { AdminGuard } from './infrastructure/admin.guard.js';
 import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher.js';
 import {
   AUTH_JWT_OPTIONS,
@@ -58,6 +59,7 @@ import { UsersController } from './presentation/users.controller.js';
     RevokeOtherSessionsUseCase,
     AuthSessionIssuer,
     JwtAuthGuard,
+    AdminGuard,
     // Guard global: todo queda protegido salvo rutas con `@Public()`.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: USERS_REPOSITORY, useClass: PrismaUsersRepository },
@@ -75,6 +77,8 @@ import { UsersController } from './presentation/users.controller.js';
       useFactory: resolveAuthJwtOptions,
     },
   ],
-  exports: [JwtAuthGuard],
+  // `AdminGuard` se reutiliza en Brand/ConnectedAccounts; su dependencia
+  // (USERS_REPOSITORY) debe viajar con él.
+  exports: [JwtAuthGuard, AdminGuard, USERS_REPOSITORY],
 })
 export class AuthModule {}

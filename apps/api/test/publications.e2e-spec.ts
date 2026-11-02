@@ -6,6 +6,7 @@ import { DISPATCH_NOTIFIER } from './../src/modules/publications/domain/ports/di
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
 import { seedUserAndLogin } from './helpers/auth.js';
+import { createBrandFixture } from './helpers/brands.js';
 
 /**
  * Flujo human-in-the-loop: crear → enviar → aprobar (admin) → transiciones
@@ -60,11 +61,7 @@ describe('Publications (e2e)', () => {
 
     await seedUserAndLogin(agent, app, { email, name: 'E2E Pub' });
 
-    const brand = await agent
-      .post('/api/brands')
-      .send({ name: 'Marca E2E' })
-      .expect(201);
-    brandId = brand.body.brand.id as string;
+    brandId = await createBrandFixture(prisma, 'Marca E2E');
 
     const created = await agent
       .post('/api/publications')
@@ -210,11 +207,7 @@ describe('Publications (e2e)', () => {
 
     await seedUserAndLogin(agent, app, { email, name: 'E2E Formats' });
 
-    const brand = await agent
-      .post('/api/brands')
-      .send({ name: 'Marca Formatos' })
-      .expect(201);
-    brandId = brand.body.brand.id as string;
+    brandId = await createBrandFixture(prisma, 'Marca Formatos');
 
     const created = await agent
       .post('/api/publications')
@@ -292,11 +285,7 @@ describe('Publications (e2e)', () => {
 
     await seedUserAndLogin(agent, app, { email, name: 'E2E Publish Now' });
 
-    const brand = await agent
-      .post('/api/brands')
-      .send({ name: 'Marca Publish Now' })
-      .expect(201);
-    brandId = brand.body.brand.id as string;
+    brandId = await createBrandFixture(prisma, 'Marca Publish Now');
 
     const created = await agent
       .post('/api/publications')

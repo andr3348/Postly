@@ -327,6 +327,11 @@ PATCH  /brands/:id     → actualiza parcialmente la información de la marca
 DELETE /brands/:id     → elimina una marca de forma permanente (204)
 ```
 
+**Permisos:** `GET /brands` y `GET /brands/:id` están disponibles para cualquier
+sesión. `POST`, `PATCH` y `DELETE` exigen `ADMIN` (`AdminGuard`, que revalida el
+rol y el estado activo en la BD). MARKETING puede consultar las marcas y
+publicar contenido en ellas, pero no crearlas, editarlas ni eliminarlas.
+
 Capas (`src/modules/brand/`):
 
 - `domain/` — entidad `Brand` pura (interfaz sin decoradores). Definición del puerto `BrandsRepository` (`BRANDS_REPOSITORY`).
@@ -337,7 +342,8 @@ Capas (`src/modules/brand/`):
 **Traducción de Errores**:
 En caso de buscar o intentar actualizar/eliminar un ID inexistente, el caso de uso arroja `BrandNotFoundError`. El filtro global `DomainExceptionFilter` (en `src/shared/filters.ts`) atrapa esta excepción pura y devuelve automáticamente un `404 Not Found` al cliente.
 
-**Tests**: 8 unitarios (`test/unit/modules/brand/`) con repositorio stub tipado.
+**Tests**: 8 unitarios (`test/unit/modules/brand/`) con repositorio stub tipado y
+`test/rbac.e2e-spec.ts` para los permisos ADMIN/MARKETING de marcas y cuentas.
 
 ## 6. Módulo connected-accounts (ConnectedAccounts)
 
@@ -350,6 +356,13 @@ POST   /brands/:brandId/accounts/verify     → prueba el token contra la API re
 DELETE /brands/:brandId/accounts/:platform  → desvincula la cuenta (204; 404 si no estaba vinculada)
 POST   /brands/:brandId/accounts/instagram/from-facebook → conecta Instagram reutilizando el Page token guardado de Facebook (201)
 ```
+
+**Permisos:** `GET /brands/:brandId/accounts` está disponible para cualquier
+sesión (sin tokens). Todas las mutaciones (`POST`, `verify`, `DELETE`,
+`instagram/from-facebook`) y las rutas autenticadas de OAuth (`start`, `session`,
+`complete`) exigen `ADMIN`. Los callbacks públicos siguen protegidos por el
+`state` de un solo uso; un usuario MARKETING no puede iniciar ni completar la
+conexión.
 
 Endpoints del OAuth de Meta (solo Facebook Pages; Instagram depende de Facebook):
 

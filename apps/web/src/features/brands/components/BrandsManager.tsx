@@ -10,6 +10,7 @@ import {
   useBrandsVersion,
 } from "@/features/brands/api";
 import type { BrandFormInput } from "@/features/brands/schemas";
+import { useSessionUser } from "@/features/auth/session";
 import { useBrand } from "@/features/brands/BrandContext";
 import { BrandForm } from "@/features/brands/components/BrandForm";
 import { BrandLogo } from "@/features/brands/components/BrandLogo";
@@ -35,6 +36,7 @@ export function BrandsManager() {
 function ManagerInner({ onChanged }: { onChanged: () => void }) {
   const { brands } = use(getBrandsCached());
   const { selectedId } = useBrand();
+  const isAdmin = useSessionUser()?.role === "ADMIN";
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -77,10 +79,17 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="flex flex-col gap-5 pb-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
-          Marcas
-        </h1>
-        {!showCreate && (
+        <div>
+          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+            Marcas
+          </h1>
+          {!isAdmin && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Solo un administrador puede crear, editar o eliminar marcas.
+            </p>
+          )}
+        </div>
+        {isAdmin && !showCreate && (
           <button
             type="button"
             onClick={() => setShowCreate(true)}
@@ -171,47 +180,49 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                     ))}
                   </div>
                 )}
-                <div className="flex gap-2 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingId(brand.id);
-                      setConfirmingId(null);
-                    }}
-                    className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
-                  >
-                    Editar
-                  </button>
-                  {confirmingId === brand.id ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => void handleDelete(brand.id)}
-                        className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-red-600 text-white hover:bg-red-700 transition-colors"
-                      >
-                        Confirmar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmingId(null)}
-                        className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
-                      >
-                        Cancelar
-                      </button>
-                    </>
-                  ) : (
+                {isAdmin && (
+                  <div className="flex gap-2 mt-1">
                     <button
                       type="button"
                       onClick={() => {
-                        setConfirmingId(brand.id);
-                        setEditingId(null);
+                        setEditingId(brand.id);
+                        setConfirmingId(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                     >
-                      Eliminar
+                      Editar
                     </button>
-                  )}
-                </div>
+                    {confirmingId === brand.id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(brand.id)}
+                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-red-600 text-white hover:bg-red-700 transition-colors"
+                        >
+                          Confirmar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingId(null)}
+                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+                        >
+                          Cancelar
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmingId(brand.id);
+                          setEditingId(null);
+                        }}
+                        className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                      >
+                        Eliminar
+                      </button>
+                    )}
+                  </div>
+                )}
               </article>
           ))}
         </div>

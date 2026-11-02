@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { AdminGuard } from '../../auth/infrastructure/admin.guard.js';
 import { UpsertAccountUseCase } from '../application/upsert-account.use-case.js';
 import { GetAccountsUseCase } from '../application/get-accounts.use-case.js';
 import { DisconnectAccountUseCase } from '../application/disconnect-account.use-case.js';
@@ -28,6 +39,7 @@ export class ConnectedAccountsController {
   ) {}
 
   @Post()
+  @UseGuards(AdminGuard)
   async upsertAccount(
     @Param('brandId') brandId: string,
     @Body({ schema: connectAccountSchema }) dto: ConnectAccountDto,
@@ -37,11 +49,13 @@ export class ConnectedAccountsController {
 
   /** Instagram depende de Facebook: no inicia OAuth propio. */
   @Post('instagram/from-facebook')
+  @UseGuards(AdminGuard)
   async connectInstagramFromFacebook(@Param('brandId') brandId: string) {
     return this.connectInstagramFromFacebookUseCase.execute(brandId);
   }
 
   @Post('verify')
+  @UseGuards(AdminGuard)
   async verifyAccount(
     @Param('brandId') brandId: string,
     @Body({ schema: verifyAccountSchema }) dto: VerifyAccountDto,
@@ -55,6 +69,7 @@ export class ConnectedAccountsController {
   }
 
   @Delete(':platform')
+  @UseGuards(AdminGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async disconnectAccount(
     @Param('brandId') brandId: string,
