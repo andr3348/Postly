@@ -37,7 +37,7 @@ export class LoginUseCase {
 
   async execute(input: LoginInput): Promise<AuthResult> {
     const user = await this.users.findByEmail(input.email);
-    if (!user) throw new InvalidCredentialsError();
+    if (!user || !user.isActive) throw new InvalidCredentialsError();
 
     const valid = await this.hasher.verify(input.password, user.passwordHash);
     if (!valid) throw new InvalidCredentialsError();

@@ -43,7 +43,9 @@ export interface AuthSessionsRepository {
   revokeByRefreshTokenHash(tokenHash: string, now: Date): Promise<boolean>;
   /** Cierra todas las sesiones del usuario menos la actual. */
   revokeOthers(userId: string, currentSessionId: string, now: Date): Promise<number>;
-  /** Limpieza oportunista de sesiones vencidas del usuario (login/registro). */
+  /** Revoca todas las sesiones del usuario (desactivación de cuenta). */
+  revokeAllForUser(userId: string, now: Date): Promise<number>;
+  /** Limpieza oportunista de sesiones vencidas del usuario (login). */
   deleteExpiredForUser(userId: string, now: Date): Promise<void>;
 }
 

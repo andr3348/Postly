@@ -29,6 +29,7 @@ import {
   MediaUploadTooLargeError,
   PublicationNotFoundError,
   PublicationRetryNotAllowedError,
+  UserNotFoundError,
   PublicationTargetAlreadyAttachedError,
   PublicationTargetNotFoundError,
   PublicationWithoutTargetsError,
@@ -54,6 +55,7 @@ import {
   InvalidRefreshTokenError,
   BrandNotFoundError,
   ConnectedAccountNotFoundError,
+  UserNotFoundError,
   PublicationNotFoundError,
   PublicationTargetNotFoundError,
   PublicationTargetAlreadyAttachedError,
@@ -138,6 +140,7 @@ export class DomainExceptionFilter implements ExceptionFilter {
     if (
       exception instanceof BrandNotFoundError ||
       exception instanceof ConnectedAccountNotFoundError ||
+      exception instanceof UserNotFoundError ||
       exception instanceof PublicationNotFoundError ||
       exception instanceof PublicationTargetNotFoundError
     ) {

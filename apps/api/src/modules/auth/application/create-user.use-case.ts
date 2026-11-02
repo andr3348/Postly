@@ -53,6 +53,7 @@ export class CreateUserUseCase {
       name: input.name,
       passwordHash,
       role: input.role,
+      createdById: input.requester.id,
     });
     return toSafeUser(user);
   }

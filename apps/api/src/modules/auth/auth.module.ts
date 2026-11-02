@@ -5,11 +5,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from '../../shared/prisma/prisma.module.js';
 import { AuthSessionIssuer } from './application/auth-session-issuer.js';
 import { CreateUserUseCase } from './application/create-user.use-case.js';
+import { DeactivateUserUseCase } from './application/deactivate-user.use-case.js';
 import { GetMeUseCase } from './application/get-me.use-case.js';
 import { ListAuthSessionsUseCase } from './application/list-auth-sessions.use-case.js';
+import { ListUserAuditUseCase } from './application/list-user-audit.use-case.js';
 import { ListUsersUseCase } from './application/list-users.use-case.js';
 import { LoginUseCase } from './application/login.use-case.js';
 import { LogoutUseCase } from './application/logout.use-case.js';
+import { ReactivateUserUseCase } from './application/reactivate-user.use-case.js';
 import { RefreshUseCase } from './application/refresh.use-case.js';
 import { RevokeAuthSessionUseCase } from './application/revoke-auth-session.use-case.js';
 import { RevokeOtherSessionsUseCase } from './application/revoke-other-sessions.use-case.js';
@@ -42,7 +45,10 @@ import { UsersController } from './presentation/users.controller.js';
   controllers: [AuthController, UsersController],
   providers: [
     CreateUserUseCase,
+    DeactivateUserUseCase,
+    ListUserAuditUseCase,
     ListUsersUseCase,
+    ReactivateUserUseCase,
     LoginUseCase,
     RefreshUseCase,
     LogoutUseCase,

@@ -164,6 +164,13 @@ export class BrandNotFoundError extends Error {
   }
 }
 
+export class UserNotFoundError extends Error {
+  constructor(id: string) {
+    super(`User with id ${id} not found`);
+    this.name = 'UserNotFoundError';
+  }
+}
+
 export class MissingConnectedAccountError extends Error {
   constructor(brandId: string, missingPlatforms: string[]) {
     super(`Brand ${brandId} is missing connected accounts for: ${missingPlatforms.join(', ')}`);

@@ -7,12 +7,21 @@
  */
 export type UserRole = 'ADMIN' | 'MARKETING';
 
+/** Acción registrada en el historial de cuentas. */
+export type UserAuditAction = 'CREATED' | 'DEACTIVATED' | 'REACTIVATED';
+
 export interface User {
   readonly id: string;
   readonly email: string;
   readonly name: string;
   readonly passwordHash: string;
   readonly role: UserRole;
+  /** Soft delete: false bloquea login/refresh y se conserva el historial. */
+  readonly isActive: boolean;
+  readonly deactivatedAt: Date | null;
+  readonly deactivatedById: string | null;
+  /** Proyección de solo lectura para mostrar quién desactivó la cuenta. */
+  readonly deactivatedBy: { readonly id: string; readonly name: string } | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -23,4 +32,15 @@ export type SafeUser = Omit<User, 'passwordHash'>;
 export function toSafeUser(user: User): SafeUser {
   const { passwordHash: _passwordHash, ...safe } = user;
   return safe;
+}
+
+/** Evento inmutable de auditoría de cuentas. */
+export interface UserAuditEvent {
+  readonly id: string;
+  readonly targetUserId: string;
+  readonly actorUserId: string | null;
+  readonly actorName: string | null;
+  readonly action: UserAuditAction;
+  readonly reason: string | null;
+  readonly createdAt: Date;
 }

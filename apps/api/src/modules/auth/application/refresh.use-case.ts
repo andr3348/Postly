@@ -51,7 +51,11 @@ export class RefreshUseCase {
     }
 
     const user = await this.users.findById(rotated.session.userId);
-    if (user === null) {
+    if (user === null || !user.isActive) {
+      if (user !== null) {
+        // La cuenta fue desactivada: cortar cualquier sesión que quedara.
+        await this.sessions.revokeAllForUser(user.id, now);
+      }
       throw new InvalidRefreshTokenError();
     }
     const accessToken = await this.issuer.issueAccessToken(
