@@ -185,8 +185,9 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261102160000_user_brand_membership/`
   (`User.brandId` nullable con FK a `Brand` y `ON DELETE SET NULL`; índice
   `[brandId]`). Backfill `20261102160500_backfill_marketing_brand`: si la
-  instalación tiene una sola marca, asigna a ella los `MARKETING` existentes;
-  los ADMIN previos permanecen globales y los nuevos se crean con marca.
+  instalación tiene una sola marca, asigna a ella los `MARKETING` existentes.
+  `20261102161000_clear_admin_brand` limpia la marca de todos los ADMIN:
+  ADMIN global, MARKETING con una marca.
 + `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
   cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
   `dataHash`; aplicada con `migrate deploy`).

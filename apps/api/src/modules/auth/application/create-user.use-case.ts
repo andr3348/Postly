@@ -32,7 +32,8 @@ export interface CreateUserInput {
   readonly name: string;
   readonly password: string;
   readonly role: UserRole;
-  readonly brandId: string;
+  /** Obligatorio para MARKETING; ignorado para ADMIN (siempre global). */
+  readonly brandId?: string;
 }
 
 /**
@@ -51,16 +52,22 @@ export class CreateUserUseCase {
     if (input.requester.role !== 'ADMIN') {
       throw new ForbiddenError('Solo un administrador puede crear usuarios');
     }
+    const brandId = input.role === 'ADMIN' ? null : input.brandId;
+    if (brandId === undefined || brandId === '') {
+      throw new ForbiddenError(
+        'Un usuario MARKETING debe pertenecer a una marca.',
+      );
+    }
     if (
       input.requester.brandId !== null &&
-      input.requester.brandId !== input.brandId
+      brandId !== input.requester.brandId
     ) {
       throw new ForbiddenError(
         'Tu cuenta está limitada a una marca; no puedes crear usuarios en otra.',
       );
     }
-    if (!(await this.brands.exists(input.brandId))) {
-      throw new BrandNotFoundError(input.brandId);
+    if (brandId !== null && !(await this.brands.exists(brandId))) {
+      throw new BrandNotFoundError(brandId);
     }
 
     const existing = await this.users.findByEmail(input.email);
@@ -72,7 +79,7 @@ export class CreateUserUseCase {
       name: input.name,
       passwordHash,
       role: input.role,
-      brandId: input.brandId,
+      brandId,
       createdById: input.requester.id,
     });
     return toSafeUser(user);

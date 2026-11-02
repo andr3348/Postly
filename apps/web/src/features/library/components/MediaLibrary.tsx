@@ -4,7 +4,7 @@ import { Suspense, use, useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { getBrandsCached } from "@/features/brands/api";
+import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
 import {
   listLibraryMedia,
@@ -45,6 +45,7 @@ export function MediaLibrary() {
 }
 
 function BrandLibrary() {
+  useBrandsVersion();
   const { brands } = use(getBrandsCached());
   const { selectedId } = useBrand();
   const brand =

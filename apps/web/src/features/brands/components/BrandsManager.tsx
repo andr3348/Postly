@@ -35,7 +35,7 @@ export function BrandsManager() {
 
 function ManagerInner({ onChanged }: { onChanged: () => void }) {
   const { brands } = use(getBrandsCached());
-  const { selectedId } = useBrand();
+  const { selectedId, select } = useBrand();
   const sessionUser = useSessionUser();
   const isAdmin = sessionUser?.role === "ADMIN";
   const isGlobalAdmin = isAdmin && sessionUser?.brandId == null;
@@ -56,8 +56,11 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
       : (brands.find((brand) => brand.id === editingId) ?? null);
 
   const handleCreate = async (data: BrandFormInput) => {
-    await createBrand(data);
+    const created = await createBrand(data);
     setShowCreate(false);
+    // Selecciona la marca recién creada para que la vista actual y el
+    // selector de arriba cambien juntos.
+    select(created.brand.id);
     onChanged();
   };
 

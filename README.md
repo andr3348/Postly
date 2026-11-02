@@ -104,12 +104,13 @@ ahora, gestiona marcas (`/brands`), cuentas (`/brands/:id/accounts`, incluyendo
 desconectar `EXPIRED`) y usuarios (`/users`: alta, edición, desactivación con
 motivo, reactivación y auditoría; no hay borrado), y ve todo sin filtro de
 autor. El
-sistema es privado: no hay auto-registro; el primer ADMIN nace del seed (global,
-sin marca) y desde `/dashboard/users` crea las demás cuentas **asignando una
-marca**. Cada usuario creado queda limitado a esa marca: el switcher, marcas,
-publicaciones, cuentas, analytics, uploads y generación rechazan otra marca. Un
-ADMIN con marca solo gestiona usuarios de su marca y no puede crear marcas. No
-se permite degradar al último ADMIN ni cambiarse el propio rol. Marcas y cuentas
+sistema es privado: no hay auto-registro; el primer ADMIN nace del seed y es
+**global** (sin marca). Los ADMIN siempre son globales y los MARKETING siempre
+pertenecen a una marca; al crear/editar se valida esa regla, y al promover un
+MARKETING a ADMIN se limpia su marca. Cada usuario MARKETING queda limitado a
+su marca: el switcher, marcas, publicaciones, cuentas, analytics, uploads y
+generación rechazan otra marca. No se permite degradar al último ADMIN ni
+cambiarse el propio rol. Marcas y cuentas
 son de **solo lectura para MARKETING**: las mutaciones exigen ADMIN. Límite honesto: el
 login es tradicional (OAuth de usuario queda fuera por ahora). Las sesiones sí
 son revocables: multisesión por dispositivo con refresh rotatorio y logout en

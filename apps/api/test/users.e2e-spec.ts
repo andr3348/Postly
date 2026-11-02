@@ -133,15 +133,19 @@ describe('Users (e2e)', () => {
       .send({
         name: 'Marketing editado',
         role: 'ADMIN',
-        brandId,
         password: 'nueva-clave-123',
       })
       .expect(200);
     expect(edited.body.user).toMatchObject({
       name: 'Marketing editado',
       role: 'ADMIN',
-      brandId,
+      brandId: null,
     });
+    // Un ADMIN es global: no se le puede asignar una marca.
+    await admin
+      .patch(`/api/users/${created.body.user.id}`)
+      .send({ brandId })
+      .expect(403);
     await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ email: createdEmail, password: 'nueva-clave-123' })

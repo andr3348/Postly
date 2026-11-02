@@ -39,11 +39,9 @@ export interface UpdateUserInput {
 /**
  * Edición de una cuenta desde el dashboard. El email es inmutable.
  *
- * Reglas:
- * - solo ADMIN, y un ADMIN scoped solo edita usuarios de su marca;
- * - nadie cambia su propio rol ni su propia marca;
- * - no se degrada al último ADMIN activo;
- * - la marca destino debe existir.
+ * Regla de pertenencia: ADMIN siempre es global (`brandId = null`);
+ * MARKETING siempre tiene exactamente una marca. Al degradar un ADMIN a
+ * MARKETING se exige marca; al promover MARKETING a ADMIN se limpia.
  */
 @Injectable()
 export class UpdateUserUseCase {
@@ -69,11 +67,10 @@ export class UpdateUserUseCase {
     }
     if (
       input.requester.brandId !== null &&
-      input.brandId !== undefined &&
-      input.brandId !== input.requester.brandId
+      (target.role === 'ADMIN' || input.role === 'ADMIN')
     ) {
       throw new ForbiddenError(
-        'Tu cuenta está limitada a una marca; no puedes asignar otra.',
+        'Solo el ADMIN global puede gestionar cuentas ADMIN.',
       );
     }
     if (
@@ -90,10 +87,17 @@ export class UpdateUserUseCase {
     ) {
       throw new ForbiddenError('No puedes cambiar tu propia marca.');
     }
+
+    const nextRole = input.role ?? target.role;
+    if (nextRole === 'ADMIN' && input.brandId !== undefined) {
+      throw new ForbiddenError(
+        'Un administrador es global y no puede pertenecer a una marca.',
+      );
+    }
     if (
       target.isActive &&
       target.role === 'ADMIN' &&
-      input.role === 'MARKETING'
+      nextRole === 'MARKETING'
     ) {
       const activeAdmins = await this.users.countActiveAdmins();
       if (activeAdmins <= 1) {
@@ -102,9 +106,18 @@ export class UpdateUserUseCase {
         );
       }
     }
-    if (input.brandId !== undefined) {
-      if (!(await this.brands.exists(input.brandId))) {
-        throw new BrandNotFoundError(input.brandId);
+
+    let nextBrandId: string | null = null;
+    if (nextRole === 'MARKETING') {
+      const candidate = input.brandId ?? target.brandId;
+      if (candidate === null) {
+        throw new ForbiddenError(
+          'Un usuario MARKETING debe pertenecer a una marca.',
+        );
+      }
+      nextBrandId = candidate;
+      if (!(await this.brands.exists(nextBrandId))) {
+        throw new BrandNotFoundError(nextBrandId);
       }
     }
 
@@ -115,8 +128,8 @@ export class UpdateUserUseCase {
 
     const updated = await this.users.update(input.userId, {
       ...(input.name === undefined ? {} : { name: input.name }),
-      ...(input.role === undefined ? {} : { role: input.role }),
-      ...(input.brandId === undefined ? {} : { brandId: input.brandId }),
+      role: nextRole,
+      brandId: nextBrandId,
       ...(passwordHash === undefined ? {} : { passwordHash }),
     });
     if (updated === null) throw new UserNotFoundError(input.userId);

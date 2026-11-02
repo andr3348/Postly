@@ -16,8 +16,8 @@ describe('RBAC + brand membership (e2e)', () => {
   let prisma: PrismaService;
   let adminEmail: string;
   let marketingEmail: string;
-  let scopedAdminEmail: string;
   let createdEmail: string;
+  let secondCreatedEmail: string;
   let brandA: string;
   let brandB: string;
   let extraBrandId: string | undefined;
@@ -26,8 +26,8 @@ describe('RBAC + brand membership (e2e)', () => {
     const tag = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
     adminEmail = `e2e-rbac-admin-${tag}@postly.test`;
     marketingEmail = `e2e-rbac-marketing-${tag}@postly.test`;
-    scopedAdminEmail = `e2e-rbac-scoped-${tag}@postly.test`;
     createdEmail = `e2e-rbac-created-${tag}@postly.test`;
+    secondCreatedEmail = `e2e-rbac-created-2-${tag}@postly.test`;
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -51,7 +51,7 @@ describe('RBAC + brand membership (e2e)', () => {
 
   afterEach(async () => {
     const emails = {
-      in: [adminEmail, marketingEmail, scopedAdminEmail, createdEmail],
+      in: [adminEmail, marketingEmail, createdEmail, secondCreatedEmail],
     };
     const users = await prisma.client.user.findMany({
       where: { email: emails },
@@ -181,42 +181,61 @@ describe('RBAC + brand membership (e2e)', () => {
     extraBrandId = extra.body.brand.id as string;
   });
 
-  it('scopes an ADMIN with brand to its own users', async () => {
-    const scoped = await loginAs(
-      scopedAdminEmail,
-      'Admin scoped',
-      'ADMIN',
-      brandA,
-    );
+  it('keeps ADMIN global and only assigns a brand to MARKETING', async () => {
+    const admin = await loginAs(adminEmail, 'Admin global', 'ADMIN', null);
 
-    const listed = await scoped.get('/api/users').expect(200);
-    expect(
-      (listed.body.users as Array<{ brandId: string }>).every(
-        (user) => user.brandId === brandA,
-      ),
-    ).toBe(true);
-
-    await scoped
+    // Aunque el cliente envíe brandId, un ADMIN nace global.
+    const createdAdmin = await admin
       .post('/api/users')
       .send({
         email: createdEmail,
-        name: 'No permitido',
+        name: 'Admin creado',
         password: 'secreto-123',
-        role: 'MARKETING',
-        brandId: brandB,
+        role: 'ADMIN',
+        brandId: brandA,
       })
-      .expect(403);
+      .expect(201);
+    expect(createdAdmin.body.user.brandId).toBeNull();
 
-    const created = await scoped
+    const createdMarketing = await admin
       .post('/api/users')
       .send({
-        email: createdEmail,
-        name: 'Marketing de A',
+        email: secondCreatedEmail,
+        name: 'Marketing creado',
         password: 'secreto-123',
         role: 'MARKETING',
         brandId: brandA,
       })
       .expect(201);
-    expect(created.body.user.brandId).toBe(brandA);
+    expect(createdMarketing.body.user.brandId).toBe(brandA);
+    const marketingId = createdMarketing.body.user.id as string;
+
+    // Promover a ADMIN limpia la marca y no permite volver a asignarla.
+    const promoted = await admin
+      .patch(`/api/users/${marketingId}`)
+      .send({ role: 'ADMIN' })
+      .expect(200);
+    expect(promoted.body.user).toMatchObject({
+      role: 'ADMIN',
+      brandId: null,
+    });
+    await admin
+      .patch(`/api/users/${marketingId}`)
+      .send({ brandId: brandA })
+      .expect(403);
+
+    // Degradar a MARKETING exige una marca.
+    await admin
+      .patch(`/api/users/${marketingId}`)
+      .send({ role: 'MARKETING' })
+      .expect(403);
+    const demoted = await admin
+      .patch(`/api/users/${marketingId}`)
+      .send({ role: 'MARKETING', brandId: brandB })
+      .expect(200);
+    expect(demoted.body.user).toMatchObject({
+      role: 'MARKETING',
+      brandId: brandB,
+    });
   });
 });

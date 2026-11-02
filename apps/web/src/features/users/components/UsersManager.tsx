@@ -14,7 +14,7 @@ import {
   saveSessionUser,
   useSessionUser,
 } from "@/features/auth/session";
-import { getBrandsCached } from "@/features/brands/api";
+import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
 import {
   createUser,
   deactivateUser,
@@ -26,10 +26,10 @@ import {
   useUsersVersion,
 } from "@/features/users/api";
 import type {
-  CreateUserInput,
   ManagedUser,
   UserAuditEvent,
   UserFormValues,
+  UserRole,
 } from "@/features/users/schemas";
 import { UserForm } from "@/features/users/components/UserForm";
 import { Modal } from "@/shared/components/Modal";
@@ -58,12 +58,15 @@ function UsersContent({ currentUserId }: { currentUserId: string }) {
 }
 
 function UsersContentInner({ currentUserId }: { currentUserId: string }) {
+  useBrandsVersion();
   const { users } = use(getUsersCached());
   const { brands } = use(getBrandsCached());
   const brandNameById = new Map(
     brands.map((brand) => [brand.id, brand.name] as const),
   );
   const [showCreate, setShowCreate] = useState(false);
+  const [brandFilter, setBrandFilter] = useState("ALL");
+  const [roleFilter, setRoleFilter] = useState<"ALL" | UserRole>("ALL");
   const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [deactivating, setDeactivating] = useState<ManagedUser | null>(null);
   const [reactivating, setReactivating] = useState<ManagedUser | null>(null);
@@ -75,8 +78,24 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
   const closeReactivate = useCallback(() => setReactivating(null), []);
   const closeAudit = useCallback(() => setAuditing(null), []);
 
-  const handleCreate = async (data: CreateUserInput) => {
-    await createUser(data);
+  const filteredUsers = users.filter((user) => {
+    const matchesBrand =
+      brandFilter === "ALL" ||
+      (brandFilter === "GLOBAL"
+        ? user.brandId === null
+        : user.brandId === brandFilter);
+    const matchesRole = roleFilter === "ALL" || user.role === roleFilter;
+    return matchesBrand && matchesRole;
+  });
+
+  const handleCreate = async (data: UserFormValues) => {
+    await createUser({
+      name: data.name,
+      email: data.email,
+      password: data.password,
+      role: data.role,
+      ...(data.brandId === "" ? {} : { brandId: data.brandId }),
+    });
     setShowCreate(false);
     invalidateUsers();
   };
@@ -185,10 +204,48 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
         <UserAuditDialog user={auditing} onClose={closeAudit} />
       )}
 
-      {users.length === 0 ? (
+      {users.length > 0 && (
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filtrar por marca"
+              value={brandFilter}
+              onChange={(event) => setBrandFilter(event.target.value)}
+              className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
+            >
+              <option value="ALL">Todas las marcas</option>
+              <option value="GLOBAL">Global (sin marca)</option>
+              {brands.map((brand) => (
+                <option key={brand.id} value={brand.id}>
+                  {brand.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filtrar por rol"
+              value={roleFilter}
+              onChange={(event) =>
+                setRoleFilter(event.target.value as "ALL" | UserRole)
+              }
+              className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
+            >
+              <option value="ALL">Todos los roles</option>
+              <option value="ADMIN">Administradores</option>
+              <option value="MARKETING">Marketing</option>
+            </select>
+          </div>
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            {filteredUsers.length} de {users.length} usuarios
+          </span>
+        </div>
+      )}
+
+      {filteredUsers.length === 0 ? (
         <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Sin usuarios todavía. Crea la primera cuenta para el equipo.
+            {users.length === 0
+              ? "Sin usuarios todavía. Crea la primera cuenta para el equipo."
+              : "No hay usuarios que coincidan con los filtros."}
           </p>
         </div>
       ) : (
@@ -201,7 +258,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
             <span className="text-right">Acciones</span>
           </div>
 
-          {users.map((user) => (
+          {filteredUsers.map((user) => (
             <UserRow
               key={user.id}
               user={user}

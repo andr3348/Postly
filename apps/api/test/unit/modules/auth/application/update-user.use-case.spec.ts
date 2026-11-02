@@ -40,14 +40,14 @@ describe('UpdateUserUseCase', () => {
       requester: ADMIN,
       userId: BASE_USER.id,
       name: 'Nombre editado',
-      role: 'ADMIN',
+      role: 'MARKETING',
       brandId: 'brand-2',
       password: 'nueva-clave-123',
     });
 
     expect(updated).toMatchObject({
       name: 'Nombre editado',
-      role: 'ADMIN',
+      role: 'MARKETING',
       brandId: 'brand-2',
       passwordHash: 'hashed:nueva-clave-123',
     });
@@ -115,6 +115,66 @@ describe('UpdateUserUseCase', () => {
         role: 'MARKETING',
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('keeps ADMIN global and requires a brand when demoting to MARKETING', async () => {
+    let updated: UpdateUserData | undefined;
+    const users = stubUsersRepository({
+      findById: async () => ({ ...BASE_USER, role: 'ADMIN', brandId: null }),
+      countActiveAdmins: async () => 2,
+      update: async (_id, data) => {
+        updated = data;
+        return { ...BASE_USER, ...data };
+      },
+    });
+    const useCase = new UpdateUserUseCase(
+      users,
+      stubPasswordHasher(),
+      stubBrandLookup(),
+    );
+
+    await expect(
+      useCase.execute({
+        requester: ADMIN,
+        userId: BASE_USER.id,
+        role: 'ADMIN',
+        brandId: 'brand-2',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      useCase.execute({
+        requester: ADMIN,
+        userId: BASE_USER.id,
+        role: 'MARKETING',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    const demoted = await useCase.execute({
+      requester: ADMIN,
+      userId: BASE_USER.id,
+      role: 'MARKETING',
+      brandId: 'brand-2',
+    });
+    expect(updated).toMatchObject({ role: 'MARKETING', brandId: 'brand-2' });
+    expect(demoted.brandId).toBe('brand-2');
+
+    const promoted = await new UpdateUserUseCase(
+      stubUsersRepository({
+        findById: async () => BASE_USER,
+        update: async (_id, data) => {
+          updated = data;
+          return { ...BASE_USER, ...data };
+        },
+      }),
+      stubPasswordHasher(),
+      stubBrandLookup(),
+    ).execute({
+      requester: ADMIN,
+      userId: BASE_USER.id,
+      role: 'ADMIN',
+    });
+    expect(updated).toMatchObject({ role: 'ADMIN', brandId: null });
+    expect(promoted.brandId).toBeNull();
   });
 
   it('rejects a brand that does not exist', async () => {

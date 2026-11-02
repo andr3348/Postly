@@ -10,8 +10,8 @@ export interface CreateUserData {
   readonly name: string;
   readonly passwordHash: string;
   readonly role?: UserRole;
-  /** Marca a la que pertenece la cuenta. */
-  readonly brandId: string;
+  /** Marca a la que pertenece la cuenta; `null` para ADMIN global. */
+  readonly brandId: string | null;
   /** ADMIN que crea la cuenta; se registra en `UserAuditLog`. */
   readonly createdById?: string | null;
 }
@@ -21,7 +21,7 @@ export interface CreateUserData {
 export interface UpdateUserData {
   readonly name?: string;
   readonly role?: UserRole;
-  readonly brandId?: string;
+  readonly brandId?: string | null;
   readonly passwordHash?: string;
 }
 

@@ -25,9 +25,10 @@ DELETE /auth/sessions/:sessionId   → revoca una sesión propia                
 POST   /auth/sessions/revoke-others→ cierra todas menos la actual                (204)
 GET    /users                      → { users: SafeUser[] }                      (solo ADMIN; createdAt DESC)
 POST   /users                      → { user: SafeUser }                         (solo ADMIN; 201; 409 email;
-                                                                                body: name,email,password,role,brandId)
+                                                                                body: name,email,password,role,brandId?;
+                                                                                brandId obligatorio para MARKETING)
 PATCH  /users/:id                  → { user: SafeUser }                         (solo ADMIN; name/role/brandId/password?;
-                                                                                email inmutable)
+                                                                                email inmutable; ADMIN no acepta brandId)
 POST   /users/:id/deactivate       → { user: SafeUser }                         (solo ADMIN; body: reason?)
 POST   /users/:id/reactivate       → { user: SafeUser }                         (solo ADMIN)
 GET    /users/:id/audit            → { events: UserAuditEvent[] }               (solo ADMIN)
@@ -37,19 +38,19 @@ El alta pública `POST /auth/register` se eliminó: solo un `ADMIN` crea cuentas
 desde `POST /users`. Esa ruta **no inicia sesión** ni fija cookies; el usuario
 creado entra después con `POST /auth/login`.
 
-**Marca asignada (una por usuario).** Toda cuenta creada desde `/users` exige
-`brandId` y queda limitada a esa marca. El único usuario con `brandId = null`
-es el ADMIN bootstrap del seed, que actúa como global. Reglas:
-- un ADMIN con marca solo puede listar/crear/desactivar usuarios de su marca;
-- no puede asignar otra marca ni crear marcas nuevas;
-- el ADMIN global puede asignar cualquier marca existente;
-- `GET /brands` devuelve solo la marca propia para usuarios scoped, y el
-  `JwtAuthGuard` recarga rol/marca/estado desde la BD en cada petición;
+**Pertenencia por rol.** `ADMIN` es **siempre global** (`brandId = null`);
+`MARKETING` **siempre pertenece a una marca**. Reglas:
+- crear un ADMIN ignora cualquier `brandId`; crear un MARKETING lo exige;
+- editar un ADMIN no permite asignarle marca; al promover un MARKETING a
+  ADMIN se limpia la marca; al degradar un ADMIN a MARKETING se exige una
+  marca existente;
+- `GET /brands` devuelve todas para ADMIN y solo la propia para MARKETING;
+- `JwtAuthGuard` recarga rol/marca/estado desde la BD en cada petición;
 - publicaciones, cuentas, analytics, uploads y generación rechazan con 403 un
   `brandId`/`:brandId`/`:id` de otra marca. El guard de publicaciones valida
-  el `brandId` real de la fila antes de leer o mutar.
-- Las cuentas existentes sin marca (migración) siguen siendo globales hasta
-  que un ADMIN global las reasigne; el formulario de alta siempre exige marca.
+  el `brandId` real de la fila antes de leer o mutar;
+- las cuentas MARKETING previas sin marca se backfillean si hay una sola
+  marca; las cuentas ADMIN previas con marca se limpian en la migración.
 
 **Desactivación (soft delete).** Las cuentas nunca se borran: `User.isActive`
 pasa a `false`, se guarda `deactivatedAt`/`deactivatedById` y se revocan todas

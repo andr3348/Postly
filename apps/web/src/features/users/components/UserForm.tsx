@@ -65,7 +65,7 @@ export function UserForm({
         setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
         return;
       }
-      values = { ...parsed.data };
+      values = { ...parsed.data, brandId: parsed.data.brandId ?? "" };
     } else {
       const parsed: ReturnType<typeof updateUserSchema.safeParse> =
         updateUserSchema.safeParse({ name, role, brandId, password });
@@ -151,37 +151,16 @@ export function UserForm({
         </div>
       </Field>
 
-      <Field label="Marca asignada">
-        <select
-          value={brandId}
-          onChange={(e) => setBrandId(e.target.value)}
-          disabled={brands.length <= 1 || isSelf}
-          className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
-          required={mode === "create"}
-        >
-          {mode === "edit" && initial?.brandId === null && (
-            <option value="">Global (bootstrap)</option>
-          )}
-          {brands.length === 0 && mode === "create" && (
-            <option value="">No hay marcas disponibles</option>
-          )}
-          {brands.map((brand) => (
-            <option key={brand.id} value={brand.id}>
-              {brand.name}
-            </option>
-          ))}
-        </select>
-        {isSelf && (
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">
-            No puedes cambiar tu propia marca.
-          </span>
-        )}
-      </Field>
-
       <Field label="Rol">
         <select
           value={role}
-          onChange={(e) => setRole(e.target.value as CreateUserInput["role"])}
+          onChange={(e) => {
+            const nextRole = e.target.value as CreateUserInput["role"];
+            setRole(nextRole);
+            if (nextRole === "MARKETING" && brandId === "") {
+              setBrandId(brands[0]?.id ?? "");
+            }
+          }}
           disabled={isSelf}
           className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
         >
@@ -194,6 +173,32 @@ export function UserForm({
           </span>
         )}
       </Field>
+
+      {role === "MARKETING" && (
+        <Field label="Marca asignada">
+          <select
+            value={brandId}
+            onChange={(e) => setBrandId(e.target.value)}
+            disabled={brands.length <= 1 || isSelf}
+            className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
+            required
+          >
+            {brands.length === 0 && (
+              <option value="">No hay marcas disponibles</option>
+            )}
+            {brands.map((brand) => (
+              <option key={brand.id} value={brand.id}>
+                {brand.name}
+              </option>
+            ))}
+          </select>
+          {isSelf && (
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+              No puedes cambiar tu propia marca.
+            </span>
+          )}
+        </Field>
+      )}
 
       <p className="text-[11px] text-gray-500 dark:text-gray-400">
         El usuario queda limitado a la marca elegida. Su correo es el usuario de
