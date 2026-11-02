@@ -26,11 +26,24 @@ POST   /auth/sessions/revoke-others→ cierra todas menos la actual             
 GET    /users                      → { users: SafeUser[] }                      (solo ADMIN; createdAt DESC)
 POST   /users                      → { user: SafeUser }                         (solo ADMIN; 201; 409 email;
                                                                                 body: name,email,password,role)
+POST   /users/:id/deactivate       → { user: SafeUser }                         (solo ADMIN; body: reason?)
+POST   /users/:id/reactivate       → { user: SafeUser }                         (solo ADMIN)
+GET    /users/:id/audit            → { events: UserAuditEvent[] }               (solo ADMIN)
 ```
 
 El alta pública `POST /auth/register` se eliminó: solo un `ADMIN` crea cuentas
 desde `POST /users`. Esa ruta **no inicia sesión** ni fija cookies; el usuario
 creado entra después con `POST /auth/login`.
+
+**Desactivación (soft delete).** Las cuentas nunca se borran: `User.isActive`
+pasa a `false`, se guarda `deactivatedAt`/`deactivatedById` y se revocan todas
+las `AuthSession` del usuario. El correo sigue siendo único; para reutilizarlo
+se reactiva la cuenta. La tabla `UserAuditLog` registra `CREATED`,
+`DEACTIVATED` y `REACTIVATED` con actor, motivo y fecha, incluso después de
+reactivar. Reglas: un ADMIN no puede desactivarse a sí mismo ni desactivar al
+último ADMIN activo; ambas respuestas son 403. La operación es idempotente y no
+duplica eventos. Login, refresh y el guard (`isActive` de la sesión + usuario)
+rechazan cuentas inactivas.
 
 Capas (`src/modules/auth/`):
 
@@ -43,8 +56,9 @@ Capas (`src/modules/auth/`):
   `Login` / `Refresh` / `Logout` / `GetMe` /
   `ListAuthSessions` / `RevokeAuthSession` / `RevokeOtherSessions`, más
   `AuthSessionIssuer` (crea la sesión y emite el par en login) y la gestión
-  de cuentas `CreateUser` / `ListUsers` (solo ADMIN; no emiten sesión).
-  Mensaje único ante email inexistente o password incorrecto.
+  de cuentas `CreateUser` / `ListUsers` / `DeactivateUser` / `ReactivateUser` /
+  `ListUserAudit` (solo ADMIN; no emiten sesión). Mensaje único ante email
+  inexistente o password incorrecto.
 - `infrastructure/` — `PrismaUsersRepository` y
   `PrismaAuthSessionsRepository` (rotación transaccional, detección de reuso,
   revocación), `Argon2PasswordHasher`, `JwtTokenIssuer` (firma/verifica el
@@ -52,9 +66,10 @@ Capas (`src/modules/auth/`):
   (random + SHA-256), `JwtAuthGuard` global (sin passport, a propósito) con
   opt-out `@Public()`.
 - `presentation/` — controllers delgados (sin try-catch), schemas Zod
-  (`login` / `refresh` / `create-user`), `@CurrentUser()` y fijado/borrado de
-  cookies. `UsersController` expone `GET /users` y `POST /users`; la
-  autorización ADMIN vive en los casos de uso (`ForbiddenError` → 403).
+  (`login` / `refresh` / `create-user` / `deactivate-user`), `@CurrentUser()` y
+  fijado/borrado de cookies. `UsersController` expone listado, alta,
+  desactivación, reactivación y auditoría; la autorización ADMIN vive en los
+  casos de uso (`ForbiddenError` → 403) y `UserNotFoundError` → 404.
 
 Traducción dominio→HTTP centralizada en `src/shared/filters.ts`
 (`DomainExceptionFilter`, global vía `APP_FILTER`). Compartidos transversales
@@ -119,8 +134,8 @@ expuesto a XSS vía JS). Viajan en cookies `HttpOnly`, `SameSite=Lax`,
 (`rememberMe: true`) ambas cookies son persistentes (`Max-Age`: access 15 min,
 refresh 7 días por default); sin él son cookies de sesión y mueren al cerrar
 el navegador. Los usuarios creados por un ADMIN no reciben sesión: deben
-hacer login. Nombres y opciones centralizados en
-`infrastructure/auth-cookies.ts`.
+hacer login. Una cuenta desactivada no puede autenticarse y sus sesiones se
+revocan. Nombres y opciones centralizados en `infrastructure/auth-cookies.ts`.
 
 **Limpieza.** Las sesiones vencidas del usuario se eliminan de forma
 oportunista en login (`deleteExpiredForUser`); no hay cron en esta

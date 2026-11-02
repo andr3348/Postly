@@ -27,8 +27,8 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - Servicios API: `api.ts` (expone `login`, `getMe`, `logout`, `listAuthSessions`, `revokeAuthSession` y `revokeOtherAuthSessions`), `schemas.ts` (esquemas Zod).
   - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth, se auto-sincroniza con `GET /auth/me` y reacciona al evento `postly:session-expired` limpiando el usuario local), `role-label.ts` (etiquetas en español para roles).
 - **`src/features/users`:**
-  - `api.ts`: contrato tipado de `GET /users` y `POST /users` con caché invalidable.
-  - `components/UserForm.tsx` y `UsersManager.tsx`: alta de cuentas y listado responsive; la vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`.
+  - `api.ts`: contrato tipado de `GET /users`, `POST /users`, desactivación, reactivación y auditoría, con caché invalidable.
+  - `components/UserForm.tsx` y `UsersManager.tsx`: alta de cuentas y listado responsive con estado Activo/Inactivo, desactivación con motivo, reactivación e historial (`GET /users/:id/audit`). La vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`; no existe acción de borrado.
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
   - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. El item “Usuarios” solo aparece con rol `ADMIN`.
@@ -80,7 +80,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Login institucional                | `/login`                        | Completado    | `POST /auth/login` — Set-Cookie + `{ user }`; `rememberMe` define cookie persistente vs de sesión |
 | Dashboard home (Shell + Resumen)   | `/dashboard`                    | Completado    | `GET /analytics/summary` — KPIs y canales reales; `not-found.tsx` global para rutas sin vista |
 | Perfil de usuario                  | `/dashboard/profile`            | Completado    | `GET /auth/me` (nombre y rol) + `GET /auth/sessions`, `DELETE /auth/sessions/:id` y `POST /auth/sessions/revoke-others` |
-| Usuarios (solo ADMIN)              | `/dashboard/users`              | Completado    | `GET /users` (listado) y `POST /users` (alta con `name`, `email`, `password` y `role`); el usuario creado inicia sesión después por `/login` |
+| Usuarios (solo ADMIN)              | `/dashboard/users`              | Completado    | `GET /users` + `POST /users` (alta con `name`, `email`, `password` y `role`) + `POST /users/:id/deactivate` (motivo opcional) + `POST /users/:id/reactivate` + `GET /users/:id/audit`; las cuentas se desactivan, nunca se borran |
 | Marcas                             | `/dashboard/brands`             | Completado    | CRUD `/brands` + logo subido como archivo a R2 (`POST /uploads?kind=brand-logo`) + contexto global (`BrandProvider`, persistido) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
