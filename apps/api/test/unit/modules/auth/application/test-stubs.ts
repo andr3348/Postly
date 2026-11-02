@@ -65,6 +65,7 @@ export function stubUsersRepository(
   return {
     findByEmail: async () => null,
     findById: async () => null,
+    findAll: async () => [],
     create: async (data) => ({ ...BASE_USER, ...data }),
     ...overrides,
   };

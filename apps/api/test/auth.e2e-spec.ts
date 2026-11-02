@@ -5,6 +5,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUser, seedUserAndLogin } from './helpers/auth.js';
 
 interface HttpResponseLike {
   headers: Record<string, string | string[] | undefined>;
@@ -86,30 +87,20 @@ describe('Auth (e2e)', () => {
     return createHash('sha256').update(value).digest('hex');
   }
 
-  async function register(agent: ReturnType<typeof request.agent>) {
-    return agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E', password: 'secreto-123' })
-      .expect(201);
-  }
-
-  it('register → login → refresh → me (solo cookies, sin tokens en JSON)', async () => {
+  it('login → refresh → me (solo cookies, sin tokens en JSON)', async () => {
     const agent = request.agent(app.getHttpServer());
-
-    const registerResponse = await register(agent);
-    expect(registerResponse.body).toEqual({
-      user: expect.objectContaining({ email }),
-    });
-    expect(registerResponse.body.user).not.toHaveProperty('passwordHash');
-    expect(registerResponse.body).not.toHaveProperty('tokens');
-    expect(registerResponse.body).not.toHaveProperty('accessToken');
-    // El registro no tiene "Mantener sesión activa": cookies de sesión.
-    expectAuthCookies(registerResponse, { persistent: false });
+    await seedUser(app, { email, name: 'E2E' });
 
     const login = await agent
       .post('/api/auth/login')
       .send({ email, password: 'secreto-123', rememberMe: true })
       .expect(200);
+    expect(login.body).toEqual({
+      user: expect.objectContaining({ email }),
+    });
+    expect(login.body.user).not.toHaveProperty('passwordHash');
+    expect(login.body).not.toHaveProperty('tokens');
+    expect(login.body).not.toHaveProperty('accessToken');
     expectAuthCookies(login, { persistent: true });
 
     const refreshed = await agent.post('/api/auth/refresh').expect(200);
@@ -123,9 +114,9 @@ describe('Auth (e2e)', () => {
     expect(me.body).toMatchObject({ email });
   });
 
-  it('rejects wrong passwords and invalid bodies', async () => {
+  it('rejects wrong passwords, invalid bodies and the removed public register', async () => {
     const agent = request.agent(app.getHttpServer());
-    await register(agent);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E' });
 
     await agent
       .post('/api/auth/login')
@@ -133,16 +124,21 @@ describe('Auth (e2e)', () => {
       .expect(401);
     await request(app.getHttpServer()).get('/api/auth/me').expect(401);
     await request(app.getHttpServer()).post('/api/auth/refresh').expect(401);
-    await agent
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'no-es-email', password: '' })
+      .expect(400);
+    // El alta pública ya no existe: solo un ADMIN crea cuentas.
+    await request(app.getHttpServer())
       .post('/api/auth/register')
       .send({ email: 'no-es-email', name: '', password: 'x' })
-      .expect(400);
+      .expect(404);
   });
 
   it('lists sessions per device and revokes one immediately', async () => {
     const laptop = request.agent(app.getHttpServer());
     const phone = request.agent(app.getHttpServer());
-    await register(laptop);
+    await seedUserAndLogin(laptop, app, { email, name: 'E2E' });
     await phone.post('/api/auth/login').send({ email, password: 'secreto-123' }).expect(200);
 
     const list = await laptop.get('/api/auth/sessions').expect(200);
@@ -167,7 +163,7 @@ describe('Auth (e2e)', () => {
   it('closes all other sessions keeping the current one', async () => {
     const laptop = request.agent(app.getHttpServer());
     const phone = request.agent(app.getHttpServer());
-    await register(laptop);
+    await seedUserAndLogin(laptop, app, { email, name: 'E2E' });
     await phone.post('/api/auth/login').send({ email, password: 'secreto-123' }).expect(200);
 
     await laptop.post('/api/auth/sessions/revoke-others').expect(204);
@@ -180,7 +176,7 @@ describe('Auth (e2e)', () => {
 
   it('logout revokes the session server-side and is idempotent', async () => {
     const agent = request.agent(app.getHttpServer());
-    await register(agent);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E' });
 
     const logout = await agent.post('/api/auth/logout').expect(204);
     expect(setCookieOf(logout, 'refreshToken')).toContain('refreshToken=;');
@@ -191,7 +187,11 @@ describe('Auth (e2e)', () => {
 
   it('detects refresh token reuse and revokes the session', async () => {
     const agent = request.agent(app.getHttpServer());
-    const registered = await register(agent);
+    await seedUser(app, { email, name: 'E2E' });
+    const registered = await agent
+      .post('/api/auth/login')
+      .send({ email, password: 'secreto-123' })
+      .expect(200);
     const firstRefresh = cookieValueOf(registered, 'refreshToken');
     expect(firstRefresh).not.toBeNull();
 

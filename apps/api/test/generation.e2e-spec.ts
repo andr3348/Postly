@@ -8,6 +8,7 @@ import { MEDIA_STORAGE } from './../src/modules/generation/domain/ports/media-st
 import { AiGenerationUnavailableError } from './../src/shared/errors.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 
 /**
  * Generación con IA. `text` es stateless (auth, versionado, validación Zod y
@@ -96,10 +97,7 @@ describe('Generation (e2e)', () => {
   it('genera ideas autenticado sin persistir publicaciones', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca Generation' }).expect(201);
     brandId = brand.body.brand.id as string;
@@ -130,10 +128,7 @@ describe('Generation (e2e)', () => {
   it('rechaza el modo IDEAS sin prompt y exige sesión', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca Generation' }).expect(201);
     brandId = brand.body.brand.id as string;
@@ -152,10 +147,7 @@ describe('Generation (e2e)', () => {
   it('expone código y reintento cuando Gemini agota la cuota', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent
       .post('/api/brands')
@@ -191,10 +183,7 @@ describe('Generation (e2e)', () => {
   it('no ofrece reintento cuando la IA no está configurada', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent
       .post('/api/brands')
@@ -227,10 +216,7 @@ describe('Generation (e2e)', () => {
   it('crea el borrador en modo agente y audita modelo de media y tokens', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent
       .post('/api/brands')
@@ -308,10 +294,7 @@ describe('Generation (e2e)', () => {
   it('expone error estructurado de fal y no crea borrador cuando falta la key', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent
       .post('/api/brands')
@@ -361,10 +344,7 @@ describe('Generation (e2e)', () => {
   it('no llama a Gemini ni fal si R2 no está configurado', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent
       .post('/api/brands')
@@ -411,10 +391,7 @@ describe('Generation (e2e)', () => {
   it('rechaza REEL fuera de Facebook e Instagram en modo agente', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Generation', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Generation' });
 
     const brand = await agent
       .post('/api/brands')

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 import { encrypt } from './../src/shared/encryption.js';
 import { MetaOAuthError } from './../src/shared/errors.js';
 import {
@@ -84,10 +85,7 @@ describe('MetaOAuth (e2e)', () => {
 
   async function registerAndCreateBrand(): Promise<ReturnType<typeof request.agent>> {
     const agent = request.agent(app.getHttpServer());
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Meta', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Meta' });
     const brand = await agent.post('/api/brands').send({ name: 'Marca Meta E2E' }).expect(201);
     brandId = brand.body.brand.id as string;
     return agent;

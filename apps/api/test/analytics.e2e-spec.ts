@@ -5,6 +5,7 @@ import { AppModule } from './../src/app.module.js';
 import { LLM_TEXT_GENERATOR } from './../src/modules/generation/domain/ports/llm-text-generator.port.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 
 const INSIGHT = {
   headline: 'Facebook lidera la interacción',
@@ -66,10 +67,7 @@ describe('Analytics (e2e)', () => {
   it('aggregates latest snapshots and guards division by zero', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Analytics', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Analytics' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca Analytics' }).expect(201);
     brandId = brand.body.brand.id as string;
@@ -120,10 +118,7 @@ describe('Analytics (e2e)', () => {
   it('caches the AI insight and regenerates it only when metrics change', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Insights', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Insights' });
 
     const brand = await agent
       .post('/api/brands')
@@ -196,10 +191,7 @@ describe('Analytics (e2e)', () => {
   it('requires a session and rejects brands without metrics', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Insights Empty', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Insights Empty' });
 
     const brand = await agent
       .post('/api/brands')

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 import { MEDIA_STORAGE } from './../src/modules/generation/domain/ports/media-storage.port.js';
 
 const PNG = Buffer.from(
@@ -57,10 +58,7 @@ describe('Uploads (e2e)', () => {
 
   async function createBrand(): Promise<ReturnType<typeof request.agent>> {
     const agent = request.agent(app.getHttpServer());
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Uploads', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Uploads' });
     const response = await agent
       .post('/api/brands')
       .send({ name: 'Marca Uploads' })

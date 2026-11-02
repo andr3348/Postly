@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 
 /**
  * Cuentas conectadas: vincular → listar (sin secretos) → desvincular.
@@ -47,10 +48,7 @@ describe('ConnectedAccounts (e2e)', () => {
   it('connect → list without secrets → disconnect → 404 on repeat', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Acc', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Acc' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca E2E' }).expect(201);
     brandId = brand.body.brand.id as string;
@@ -79,10 +77,7 @@ describe('ConnectedAccounts (e2e)', () => {
   it('verify rejects a fake token with 400 without persisting', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Acc', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Acc' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca E2E' }).expect(201);
     brandId = brand.body.brand.id as string;

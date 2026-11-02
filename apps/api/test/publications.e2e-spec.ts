@@ -5,6 +5,7 @@ import { AppModule } from './../src/app.module.js';
 import { DISPATCH_NOTIFIER } from './../src/modules/publications/domain/ports/dispatch-notifier.port.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 
 /**
  * Flujo human-in-the-loop: crear → enviar → aprobar (admin) → transiciones
@@ -57,10 +58,7 @@ describe('Publications (e2e)', () => {
   it('create → submit → approve as admin, rejects bad transitions', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Pub', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Pub' });
 
     const brand = await agent
       .post('/api/brands')
@@ -210,10 +208,7 @@ describe('Publications (e2e)', () => {
   it('resolves target formats and allows changing them before scheduling', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Formats', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Formats' });
 
     const brand = await agent
       .post('/api/brands')
@@ -295,10 +290,7 @@ describe('Publications (e2e)', () => {
   it('publish-now approves with now and wakes n8n (admin only)', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Publish Now', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Publish Now' });
 
     const brand = await agent
       .post('/api/brands')
