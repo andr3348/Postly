@@ -25,6 +25,13 @@ export class PrismaUsersRepository implements UsersRepository {
     return row === null ? null : toDomainUser(row);
   }
 
+  async findAll(): Promise<User[]> {
+    const rows = await this.prisma.client.user.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(toDomainUser);
+  }
+
   async create(data: CreateUserData): Promise<User> {
     const row = await this.prisma.client.user.create({
       data: {

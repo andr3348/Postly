@@ -19,7 +19,6 @@ import { ListAuthSessionsUseCase } from '../application/list-auth-sessions.use-c
 import { LoginUseCase } from '../application/login.use-case.js';
 import { LogoutUseCase } from '../application/logout.use-case.js';
 import { RefreshUseCase } from '../application/refresh.use-case.js';
-import { RegisterUseCase } from '../application/register.use-case.js';
 import { RevokeAuthSessionUseCase } from '../application/revoke-auth-session.use-case.js';
 import { RevokeOtherSessionsUseCase } from '../application/revoke-other-sessions.use-case.js';
 import type { AuthResult, AuthSessionView } from '../domain/auth-session.entity.js';
@@ -34,7 +33,6 @@ import {
   type AuthJwtOptions,
 } from '../infrastructure/auth-jwt.options.js';
 import { loginSchema, type LoginDto } from './schemas/login.schema.js';
-import { registerSchema, type RegisterDto } from './schemas/register.schema.js';
 
 const MAX_USER_AGENT = 512;
 const MAX_IP = 64;
@@ -46,7 +44,6 @@ const MAX_IP = 64;
 @Controller('auth')
 export class AuthController {
   constructor(
-    private readonly registerUseCase: RegisterUseCase,
     private readonly loginUseCase: LoginUseCase,
     private readonly refreshUseCase: RefreshUseCase,
     private readonly logoutUseCase: LogoutUseCase,
@@ -56,21 +53,6 @@ export class AuthController {
     private readonly revokeOtherSessionsUseCase: RevokeOtherSessionsUseCase,
     @Inject(AUTH_JWT_OPTIONS) private readonly options: AuthJwtOptions,
   ) {}
-
-  @Public()
-  @Post('register')
-  async register(
-    @Body({ schema: registerSchema }) body: RegisterDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<{ user: SafeUser }> {
-    const output = await this.registerUseCase.execute({
-      ...body,
-      ...requestContext(req),
-    });
-    this.setAuthCookies(res, output);
-    return { user: output.user };
-  }
 
   @Public()
   @Post('login')

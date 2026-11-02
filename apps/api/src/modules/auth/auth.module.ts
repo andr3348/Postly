@@ -4,12 +4,13 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from '../../shared/prisma/prisma.module.js';
 import { AuthSessionIssuer } from './application/auth-session-issuer.js';
+import { CreateUserUseCase } from './application/create-user.use-case.js';
 import { GetMeUseCase } from './application/get-me.use-case.js';
 import { ListAuthSessionsUseCase } from './application/list-auth-sessions.use-case.js';
+import { ListUsersUseCase } from './application/list-users.use-case.js';
 import { LoginUseCase } from './application/login.use-case.js';
 import { LogoutUseCase } from './application/logout.use-case.js';
 import { RefreshUseCase } from './application/refresh.use-case.js';
-import { RegisterUseCase } from './application/register.use-case.js';
 import { RevokeAuthSessionUseCase } from './application/revoke-auth-session.use-case.js';
 import { RevokeOtherSessionsUseCase } from './application/revoke-other-sessions.use-case.js';
 import { AUTH_SESSIONS_REPOSITORY } from './domain/ports/auth-sessions.repository.js';
@@ -29,6 +30,7 @@ import { JwtTokenIssuer } from './infrastructure/jwt-token-issuer.js';
 import { PrismaAuthSessionsRepository } from './infrastructure/prisma-auth-sessions.repository.js';
 import { PrismaUsersRepository } from './infrastructure/prisma-users.repository.js';
 import { AuthController } from './presentation/auth.controller.js';
+import { UsersController } from './presentation/users.controller.js';
 
 /**
  * Módulo auth (Clean Architecture): domain ← application ← infrastructure,
@@ -37,9 +39,10 @@ import { AuthController } from './presentation/auth.controller.js';
  */
 @Module({
   imports: [PrismaModule, JwtModule.register({})],
-  controllers: [AuthController],
+  controllers: [AuthController, UsersController],
   providers: [
-    RegisterUseCase,
+    CreateUserUseCase,
+    ListUsersUseCase,
     LoginUseCase,
     RefreshUseCase,
     LogoutUseCase,

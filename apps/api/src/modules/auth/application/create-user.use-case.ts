@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { EmailAlreadyTakenError } from '../../../shared/errors.js';
-import type { AuthResult } from '../domain/auth-session.entity.js';
+import {
+  EmailAlreadyTakenError,
+  ForbiddenError,
+} from '../../../shared/errors.js';
+import {
+  toSafeUser,
+  type SafeUser,
+  type UserRole,
+} from '../domain/user.entity.js';
 import {
   USERS_REPOSITORY,
   type UsersRepository,
@@ -9,29 +16,34 @@ import {
   PASSWORD_HASHER,
   type PasswordHasher,
 } from '../domain/ports/password-hasher.port.js';
-import {
-  SESSION_ISSUER,
-  type SessionIssuer,
-} from '../domain/ports/session-issuer.port.js';
 
-export interface RegisterInput {
+export interface CreateUserInput {
+  readonly requester: {
+    readonly id: string;
+    readonly role: string;
+  };
   readonly email: string;
   readonly name: string;
   readonly password: string;
-  readonly userAgent: string | null;
-  readonly ip: string | null;
+  readonly role: UserRole;
 }
 
-/** Registra un usuario MARKETING y crea su primera sesión. */
+/**
+ * Crea una cuenta desde el dashboard. Solo un ADMIN puede hacerlo y el
+ * usuario creado no inicia sesión: después entrará con `POST /auth/login`.
+ */
 @Injectable()
-export class RegisterUseCase {
+export class CreateUserUseCase {
   constructor(
     @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
-    @Inject(SESSION_ISSUER) private readonly sessions: SessionIssuer,
   ) {}
 
-  async execute(input: RegisterInput): Promise<AuthResult> {
+  async execute(input: CreateUserInput): Promise<SafeUser> {
+    if (input.requester.role !== 'ADMIN') {
+      throw new ForbiddenError('Solo un administrador puede crear usuarios');
+    }
+
     const existing = await this.users.findByEmail(input.email);
     if (existing !== null) throw new EmailAlreadyTakenError(input.email);
 
@@ -40,12 +52,8 @@ export class RegisterUseCase {
       email: input.email,
       name: input.name,
       passwordHash,
+      role: input.role,
     });
-    return this.sessions.issue(user, {
-      // Sin "Mantener sesión activa" en el registro: cookie de sesión.
-      persistent: false,
-      userAgent: input.userAgent,
-      ip: input.ip,
-    });
+    return toSafeUser(user);
   }
 }
