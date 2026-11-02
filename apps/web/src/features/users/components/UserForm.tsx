@@ -1,0 +1,142 @@
+"use client";
+
+import { useState } from "react";
+import {
+  createUserSchema,
+  type CreateUserInput,
+} from "@/features/users/schemas";
+
+interface UserFormProps {
+  readonly submitLabel: string;
+  readonly onSubmit: (data: CreateUserInput) => Promise<void>;
+  readonly onCancel?: () => void;
+}
+
+/** Formulario de alta de usuarios del dashboard (solo ADMIN). */
+export function UserForm({ submitLabel, onSubmit, onCancel }: UserFormProps) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<CreateUserInput["role"]>("MARKETING");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.SubmitEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+
+    const parsed = createUserSchema.safeParse({ name, email, password, role });
+    if (!parsed.success) {
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSubmit(parsed.data);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "No se pudo guardar");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      {errorMsg !== "" && (
+        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+      )}
+
+      <Field label="Nombre completo">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ej. María Fernández"
+          required
+          className={inputClass}
+        />
+      </Field>
+
+      <Field label="Correo electrónico">
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="maria@almaquinta.com"
+          required
+          className={inputClass}
+        />
+      </Field>
+
+      <Field label="Contraseña">
+        <div className="relative">
+          <input
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Mínimo 8 caracteres"
+            required
+            className={`${inputClass} pr-20`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((current) => !current)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white px-2 py-1 rounded-md hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+          >
+            {showPassword ? "Ocultar" : "Ver"}
+          </button>
+        </div>
+      </Field>
+
+      <Field label="Rol">
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value as CreateUserInput["role"])}
+          className={inputClass}
+        >
+          <option value="MARKETING">Marketing</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+      </Field>
+
+      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+        El usuario podrá iniciar sesión en <span className="font-medium">/login</span> con
+        estas credenciales.
+      </p>
+
+      <div className="flex gap-2.5 mt-1">
+        <button
+          type="submit"
+          disabled={saving}
+          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200 disabled:opacity-50"
+        >
+          {saving ? "Guardando…" : submitLabel}
+        </button>
+        {onCancel !== undefined && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
+          >
+            Cancelar
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+const inputClass =
+  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
