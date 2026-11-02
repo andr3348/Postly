@@ -36,9 +36,19 @@ describe('Users (e2e)', () => {
   });
 
   afterEach(async () => {
-    await prisma.client.user.deleteMany({
-      where: { email: { in: [adminEmail, marketingEmail, createdEmail] } },
+    const emails = { in: [adminEmail, marketingEmail, createdEmail] };
+    const users = await prisma.client.user.findMany({
+      where: { email: emails },
+      select: { id: true },
     });
+    const ids = users.map((user) => user.id);
+    // UserAuditLog usa RESTRICT sobre el usuario afectado: se limpia antes.
+    await prisma.client.userAuditLog.deleteMany({
+      where: {
+        OR: [{ targetUserId: { in: ids } }, { actorUserId: { in: ids } }],
+      },
+    });
+    await prisma.client.user.deleteMany({ where: { email: emails } });
     await app.close();
   });
 
@@ -61,6 +71,9 @@ describe('Users (e2e)', () => {
         role: 'MARKETING',
       })
       .expect(403);
+    await marketing.post('/api/users/any-id/deactivate').send({}).expect(403);
+    await marketing.post('/api/users/any-id/reactivate').expect(403);
+    await marketing.get('/api/users/any-id/audit').expect(403);
   });
 
   it('lists and creates users as ADMIN without logging in as the new user', async () => {
@@ -113,5 +126,113 @@ describe('Users (e2e)', () => {
         role: 'MARKETING',
       })
       .expect(409);
+  });
+
+  it('deactivates and reactivates a user, auditing who did it', async () => {
+    const admin = request.agent(app.getHttpServer());
+    const adminUser = await seedUserAndLogin(admin, app, {
+      email: adminEmail,
+      name: 'Admin',
+      role: 'ADMIN',
+    });
+    const created = await admin
+      .post('/api/users')
+      .send({
+        email: createdEmail,
+        name: 'Marketing temporal',
+        password: 'secreto-123',
+        role: 'MARKETING',
+      })
+      .expect(201);
+    const targetId = created.body.user.id as string;
+
+    const target = request.agent(app.getHttpServer());
+    await target
+      .post('/api/auth/login')
+      .send({ email: createdEmail, password: 'secreto-123' })
+      .expect(200);
+
+    const deactivated = await admin
+      .post(`/api/users/${targetId}/deactivate`)
+      .send({ reason: 'Baja temporal' })
+      .expect(200);
+    expect(deactivated.body.user).toMatchObject({
+      id: targetId,
+      isActive: false,
+      deactivatedById: adminUser.id,
+    });
+
+    // La sesión existente y cualquier login/refresh posterior quedan cortados.
+    await target.get('/api/auth/me').expect(401);
+    await target.post('/api/auth/refresh').expect(401);
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: createdEmail, password: 'secreto-123' })
+      .expect(401);
+
+    const listed = await admin.get('/api/users').expect(200);
+    expect(
+      listed.body.users.find((user: { id: string }) => user.id === targetId),
+    ).toMatchObject({ isActive: false });
+
+    const audit = await admin.get(`/api/users/${targetId}/audit`).expect(200);
+    expect(audit.body.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          action: 'DEACTIVATED',
+          actorUserId: adminUser.id,
+          reason: 'Baja temporal',
+        }),
+        expect.objectContaining({ action: 'CREATED', actorUserId: adminUser.id }),
+      ]),
+    );
+
+    // No se puede reutilizar el correo mientras la cuenta siga existiendo.
+    await admin
+      .post('/api/users')
+      .send({
+        email: createdEmail,
+        name: 'Duplicado',
+        password: 'secreto-123',
+        role: 'MARKETING',
+      })
+      .expect(409);
+
+    const reactivated = await admin
+      .post(`/api/users/${targetId}/reactivate`)
+      .expect(200);
+    expect(reactivated.body.user).toMatchObject({
+      id: targetId,
+      isActive: true,
+      deactivatedAt: null,
+      deactivatedById: null,
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: createdEmail, password: 'secreto-123' })
+      .expect(200);
+
+    const afterReactivate = await admin
+      .get(`/api/users/${targetId}/audit`)
+      .expect(200);
+    expect(afterReactivate.body.events[0]).toMatchObject({
+      action: 'REACTIVATED',
+      actorUserId: adminUser.id,
+    });
+  });
+
+  it('does not allow an admin to deactivate their own account', async () => {
+    const admin = request.agent(app.getHttpServer());
+    const adminUser = await seedUserAndLogin(admin, app, {
+      email: adminEmail,
+      name: 'Admin',
+      role: 'ADMIN',
+    });
+
+    await admin
+      .post(`/api/users/${adminUser.id}/deactivate`)
+      .send({})
+      .expect(403);
   });
 });

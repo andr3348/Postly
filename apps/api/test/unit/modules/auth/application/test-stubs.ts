@@ -28,6 +28,10 @@ const BASE_USER: User = {
   name: 'Marketing',
   passwordHash: 'hashed',
   role: 'MARKETING',
+  isActive: true,
+  deactivatedAt: null,
+  deactivatedById: null,
+  deactivatedBy: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 };
@@ -66,7 +70,15 @@ export function stubUsersRepository(
     findByEmail: async () => null,
     findById: async () => null,
     findAll: async () => [],
+    countActiveAdmins: async () => 1,
     create: async (data) => ({ ...BASE_USER, ...data }),
+    setActive: async (data) => ({
+      ...BASE_USER,
+      isActive: data.isActive,
+      deactivatedAt: data.isActive ? null : data.now,
+      deactivatedById: data.isActive ? null : data.actorId,
+    }),
+    listAudit: async () => [],
     ...overrides,
   };
 }
@@ -124,6 +136,7 @@ export function stubAuthSessionsRepository(
     revokeById: async () => true,
     revokeByRefreshTokenHash: async () => true,
     revokeOthers: async () => 0,
+    revokeAllForUser: async () => 0,
     deleteExpiredForUser: async () => undefined,
     ...overrides,
   };
