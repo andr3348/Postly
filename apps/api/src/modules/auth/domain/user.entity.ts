@@ -16,6 +16,8 @@ export interface User {
   readonly name: string;
   readonly passwordHash: string;
   readonly role: UserRole;
+  /** Marca asignada; `null` solo para el ADMIN bootstrap global. */
+  readonly brandId: string | null;
   /** Soft delete: false bloquea login/refresh y se conserva el historial. */
   readonly isActive: boolean;
   readonly deactivatedAt: Date | null;

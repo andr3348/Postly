@@ -10,6 +10,7 @@ export interface ListUsersInput {
   readonly requester: {
     readonly id: string;
     readonly role: string;
+    readonly brandId: string | null;
   };
 }
 
@@ -24,7 +25,7 @@ export class ListUsersUseCase {
     if (input.requester.role !== 'ADMIN') {
       throw new ForbiddenError('Solo un administrador puede ver los usuarios');
     }
-    const users = await this.users.findAll();
+    const users = await this.users.findAll(input.requester.brandId);
     return users.map(toSafeUser);
   }
 }

@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AdminGuard } from '../../auth/infrastructure/admin.guard.js';
+import { BrandAccessGuard } from '../../../shared/brand-access.guard.js';
 import { UpsertAccountUseCase } from '../application/upsert-account.use-case.js';
 import { GetAccountsUseCase } from '../application/get-accounts.use-case.js';
 import { DisconnectAccountUseCase } from '../application/disconnect-account.use-case.js';
@@ -29,6 +30,7 @@ import { verifyAccountSchema, type VerifyAccountDto } from './schemas/verify-acc
  * las excluye por `select` en el adaptador.
  */
 @Controller('brands/:brandId/accounts')
+@UseGuards(BrandAccessGuard)
 export class ConnectedAccountsController {
   constructor(
     private readonly upsertAccountUseCase: UpsertAccountUseCase,

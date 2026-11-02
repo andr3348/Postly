@@ -26,8 +26,8 @@ async function main() {
   await prisma.user.deleteMany();
   await prisma.brand.deleteMany();
 
-  // Admin bootstrap: sin esto ningún ADMIN existiría (register crea MARKETING
-  // y este era el único usuario). Hash argon2id real = login funcional en dev.
+  // Admin bootstrap global (brandId null): el alta pública ya no existe y
+  // este es el primer ADMIN que puede crear las demás cuentas. Hash real.
   const admin = await prisma.user.create({
     data: {
       email: requiredEnv('SEED_ADMIN_EMAIL'),
@@ -59,6 +59,13 @@ async function main() {
       aiTargetAudience: 'Negocios B2B del sur del Perú',
       defaultHashtags: ['#Marketing', '#Arequipa'],
     },
+  });
+
+  // El admin del seed queda global (brandId null); marketing pertenece a la
+  // marca demo. Las cuentas nuevas siempre se crean con una marca asignada.
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { brandId: brand.id },
   });
 
   // Publicación completa ya publicada (alimenta Analytics del dashboard).

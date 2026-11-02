@@ -11,7 +11,10 @@ export class GetBrandsUseCase {
     @Inject(BRANDS_REPOSITORY) private readonly brands: BrandsRepository,
   ) {}
 
-  async execute(): Promise<Brand[]> {
-    return this.brands.findAll();
+  async execute(brandId?: string | null): Promise<Brand[]> {
+    const brands = await this.brands.findAll();
+    return brandId === undefined || brandId === null
+      ? brands
+      : brands.filter((brand) => brand.id === brandId);
   }
 }

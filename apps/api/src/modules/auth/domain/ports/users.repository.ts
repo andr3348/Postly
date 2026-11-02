@@ -10,6 +10,8 @@ export interface CreateUserData {
   readonly name: string;
   readonly passwordHash: string;
   readonly role?: UserRole;
+  /** Marca a la que pertenece la cuenta. */
+  readonly brandId: string;
   /** ADMIN que crea la cuenta; se registra en `UserAuditLog`. */
   readonly createdById?: string | null;
 }
@@ -30,7 +32,8 @@ export interface SetUserActiveData {
 export interface UsersRepository {
   findByEmail(email: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
-  findAll(): Promise<User[]>;
+  /** `brandId` acota el listado al scope del ADMIN que consulta. */
+  findAll(brandId?: string | null): Promise<User[]>;
   countActiveAdmins(): Promise<number>;
   create(data: CreateUserData): Promise<User>;
   /** Devuelve `null` si el usuario no existe. */

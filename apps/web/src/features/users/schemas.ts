@@ -6,6 +6,7 @@ export const createUserSchema = z.object({
   email: z.email('Correo inválido').max(254),
   password: z.string().min(8, 'Mínimo 8 caracteres').max(128),
   role: z.enum(['ADMIN', 'MARKETING']),
+  brandId: z.string().min(1, 'Selecciona una marca'),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
@@ -18,6 +19,7 @@ export interface ManagedUser {
   readonly name: string;
   readonly email: string;
   readonly role: UserRole;
+  readonly brandId: string | null;
   readonly isActive: boolean;
   readonly deactivatedAt: string | null;
   readonly deactivatedById: string | null;

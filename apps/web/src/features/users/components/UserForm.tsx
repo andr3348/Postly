@@ -1,23 +1,31 @@
 "use client";
 
 import { useState } from "react";
+import type { Brand } from "@/features/brands/api";
 import {
   createUserSchema,
   type CreateUserInput,
 } from "@/features/users/schemas";
 
 interface UserFormProps {
+  readonly brands: readonly Brand[];
   readonly submitLabel: string;
   readonly onSubmit: (data: CreateUserInput) => Promise<void>;
   readonly onCancel?: () => void;
 }
 
 /** Formulario de alta de usuarios del dashboard (solo ADMIN). */
-export function UserForm({ submitLabel, onSubmit, onCancel }: UserFormProps) {
+export function UserForm({
+  brands,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: UserFormProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<CreateUserInput["role"]>("MARKETING");
+  const [brandId, setBrandId] = useState(brands[0]?.id ?? "");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
@@ -26,7 +34,13 @@ export function UserForm({ submitLabel, onSubmit, onCancel }: UserFormProps) {
     e.preventDefault();
     setErrorMsg("");
 
-    const parsed = createUserSchema.safeParse({ name, email, password, role });
+    const parsed = createUserSchema.safeParse({
+      name,
+      email,
+      password,
+      role,
+      brandId,
+    });
     if (!parsed.success) {
       setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
       return;
@@ -89,6 +103,25 @@ export function UserForm({ submitLabel, onSubmit, onCancel }: UserFormProps) {
         </div>
       </Field>
 
+      <Field label="Marca asignada">
+        <select
+          value={brandId}
+          onChange={(e) => setBrandId(e.target.value)}
+          disabled={brands.length <= 1}
+          className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
+          required
+        >
+          {brands.length === 0 && (
+            <option value="">No hay marcas disponibles</option>
+          )}
+          {brands.map((brand) => (
+            <option key={brand.id} value={brand.id}>
+              {brand.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+
       <Field label="Rol">
         <select
           value={role}
@@ -101,8 +134,8 @@ export function UserForm({ submitLabel, onSubmit, onCancel }: UserFormProps) {
       </Field>
 
       <p className="text-[11px] text-gray-500 dark:text-gray-400">
-        El usuario podrá iniciar sesión en <span className="font-medium">/login</span> con
-        estas credenciales.
+        El usuario quedará limitado a la marca elegida y podrá iniciar sesión
+        en <span className="font-medium">/login</span> con estas credenciales.
       </p>
 
       <div className="flex gap-2.5 mt-1">

@@ -4,6 +4,7 @@ import {
   type AuthenticatedUser,
 } from '../../../shared/decorators.js';
 import { AdminGuard } from '../../auth/infrastructure/admin.guard.js';
+import { BrandAccessGuard } from '../../../shared/brand-access.guard.js';
 import { StartMetaOAuthUseCase } from '../application/start-meta-oauth.use-case.js';
 import { GetMetaOAuthSessionUseCase } from '../application/get-meta-oauth-session.use-case.js';
 import { CompleteMetaOAuthUseCase } from '../application/complete-meta-oauth.use-case.js';
@@ -17,7 +18,7 @@ import {
  * controller (`meta-oauth-callback.controller.ts`) porque es público.
  */
 @Controller('brands/:brandId/accounts/meta/oauth')
-@UseGuards(AdminGuard)
+@UseGuards(BrandAccessGuard, AdminGuard)
 export class MetaOAuthController {
   constructor(
     private readonly startMetaOAuthUseCase: StartMetaOAuthUseCase,

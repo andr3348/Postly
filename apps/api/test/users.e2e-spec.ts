@@ -17,6 +17,7 @@ describe('Users (e2e)', () => {
   let adminEmail: string;
   let marketingEmail: string;
   let createdEmail: string;
+  let brandId: string;
 
   beforeEach(async () => {
     const suffix = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
@@ -33,6 +34,11 @@ describe('Users (e2e)', () => {
     setupApp(app);
     await app.init();
     prisma = app.get(PrismaService);
+
+    const brand = await prisma.client.brand.create({
+      data: { name: `Marca Users ${suffix}`, defaultHashtags: [] },
+    });
+    brandId = brand.id;
   });
 
   afterEach(async () => {
@@ -49,6 +55,7 @@ describe('Users (e2e)', () => {
       },
     });
     await prisma.client.user.deleteMany({ where: { email: emails } });
+    await prisma.client.brand.deleteMany({ where: { id: brandId } });
     await app.close();
   });
 
@@ -59,6 +66,7 @@ describe('Users (e2e)', () => {
     await seedUserAndLogin(marketing, app, {
       email: marketingEmail,
       name: 'Marketing',
+      brandId,
     });
 
     await marketing.get('/api/users').expect(403);
@@ -69,6 +77,7 @@ describe('Users (e2e)', () => {
         name: 'No permitido',
         password: 'secreto-123',
         role: 'MARKETING',
+        brandId,
       })
       .expect(403);
     await marketing.post('/api/users/any-id/deactivate').send({}).expect(403);
@@ -98,12 +107,14 @@ describe('Users (e2e)', () => {
         name: 'Nuevo marketing',
         password: 'secreto-123',
         role: 'MARKETING',
+        brandId,
       })
       .expect(201);
     expect(created.body.user).toMatchObject({
       email: createdEmail,
       name: 'Nuevo marketing',
       role: 'MARKETING',
+      brandId,
     });
     expect(created.body.user).not.toHaveProperty('passwordHash');
 
@@ -124,6 +135,7 @@ describe('Users (e2e)', () => {
         name: 'Duplicado',
         password: 'secreto-123',
         role: 'MARKETING',
+        brandId,
       })
       .expect(409);
   });
@@ -142,6 +154,7 @@ describe('Users (e2e)', () => {
         name: 'Marketing temporal',
         password: 'secreto-123',
         role: 'MARKETING',
+        brandId,
       })
       .expect(201);
     const targetId = created.body.user.id as string;
@@ -195,6 +208,7 @@ describe('Users (e2e)', () => {
         name: 'Duplicado',
         password: 'secreto-123',
         role: 'MARKETING',
+        brandId,
       })
       .expect(409);
 

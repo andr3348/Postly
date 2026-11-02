@@ -13,6 +13,7 @@ export interface ListUserAuditInput {
   readonly requester: {
     readonly id: string;
     readonly role: string;
+    readonly brandId: string | null;
   };
   readonly userId: string;
 }
@@ -32,6 +33,12 @@ export class ListUserAuditUseCase {
     }
     const target = await this.users.findById(input.userId);
     if (target === null) throw new UserNotFoundError(input.userId);
+    if (
+      input.requester.brandId !== null &&
+      target.brandId !== input.requester.brandId
+    ) {
+      throw new ForbiddenError('Ese usuario pertenece a otra marca.');
+    }
     return this.users.listAudit(input.userId);
   }
 }

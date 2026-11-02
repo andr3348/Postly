@@ -45,7 +45,11 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<{ users: SafeUser[] }> {
     const users = await this.listUsers.execute({
-      requester: { id: user.userId, role: user.role },
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
     });
     return { users };
   }
@@ -58,7 +62,11 @@ export class UsersController {
   ): Promise<{ user: SafeUser }> {
     const created = await this.createUser.execute({
       ...body,
-      requester: { id: user.userId, role: user.role },
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
     });
     return { user: created };
   }
@@ -73,7 +81,11 @@ export class UsersController {
     const reason =
       body.reason === undefined || body.reason === '' ? null : body.reason;
     const updated = await this.deactivateUser.execute({
-      requester: { id: user.userId, role: user.role },
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
       userId: id,
       reason,
     });
@@ -87,7 +99,11 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<{ user: SafeUser }> {
     const updated = await this.reactivateUser.execute({
-      requester: { id: user.userId, role: user.role },
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
       userId: id,
     });
     return { user: updated };
@@ -99,7 +115,11 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<{ events: UserAuditEvent[] }> {
     const events = await this.listUserAudit.execute({
-      requester: { id: user.userId, role: user.role },
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
       userId: id,
     });
     return { events };

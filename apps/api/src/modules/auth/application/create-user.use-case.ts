@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  BrandNotFoundError,
   EmailAlreadyTakenError,
   ForbiddenError,
 } from '../../../shared/errors.js';
@@ -16,16 +17,22 @@ import {
   PASSWORD_HASHER,
   type PasswordHasher,
 } from '../domain/ports/password-hasher.port.js';
+import {
+  BRAND_LOOKUP,
+  type BrandLookup,
+} from '../domain/ports/brand-lookup.port.js';
 
 export interface CreateUserInput {
   readonly requester: {
     readonly id: string;
     readonly role: string;
+    readonly brandId: string | null;
   };
   readonly email: string;
   readonly name: string;
   readonly password: string;
   readonly role: UserRole;
+  readonly brandId: string;
 }
 
 /**
@@ -37,11 +44,23 @@ export class CreateUserUseCase {
   constructor(
     @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
+    @Inject(BRAND_LOOKUP) private readonly brands: BrandLookup,
   ) {}
 
   async execute(input: CreateUserInput): Promise<SafeUser> {
     if (input.requester.role !== 'ADMIN') {
       throw new ForbiddenError('Solo un administrador puede crear usuarios');
+    }
+    if (
+      input.requester.brandId !== null &&
+      input.requester.brandId !== input.brandId
+    ) {
+      throw new ForbiddenError(
+        'Tu cuenta está limitada a una marca; no puedes crear usuarios en otra.',
+      );
+    }
+    if (!(await this.brands.exists(input.brandId))) {
+      throw new BrandNotFoundError(input.brandId);
     }
 
     const existing = await this.users.findByEmail(input.email);
@@ -53,6 +72,7 @@ export class CreateUserUseCase {
       name: input.name,
       passwordHash,
       role: input.role,
+      brandId: input.brandId,
       createdById: input.requester.id,
     });
     return toSafeUser(user);

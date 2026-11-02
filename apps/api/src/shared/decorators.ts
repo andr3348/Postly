@@ -15,6 +15,8 @@ export interface AuthenticatedUser {
   readonly userId: string;
   readonly email: string;
   readonly role: string;
+  /** Marca asignada; `null` = ADMIN bootstrap global. */
+  readonly brandId: string | null;
   /** Sesión de login (`sid` del access JWT) validada contra la BD. */
   readonly sessionId: string;
 }

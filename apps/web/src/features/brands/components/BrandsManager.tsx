@@ -36,7 +36,9 @@ export function BrandsManager() {
 function ManagerInner({ onChanged }: { onChanged: () => void }) {
   const { brands } = use(getBrandsCached());
   const { selectedId } = useBrand();
-  const isAdmin = useSessionUser()?.role === "ADMIN";
+  const sessionUser = useSessionUser();
+  const isAdmin = sessionUser?.role === "ADMIN";
+  const isGlobalAdmin = isAdmin && sessionUser?.brandId == null;
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -89,7 +91,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
             </p>
           )}
         </div>
-        {isAdmin && !showCreate && (
+        {isGlobalAdmin && !showCreate && (
           <button
             type="button"
             onClick={() => setShowCreate(true)}

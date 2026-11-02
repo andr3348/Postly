@@ -103,10 +103,13 @@ Facebook el formato sí elige el flujo (`/videos` o `video_reels`).
 ahora, gestiona marcas (`/brands`), cuentas (`/brands/:id/accounts`, incluyendo
 desconectar `EXPIRED`) y usuarios (`/users`: alta, desactivación con motivo,
 reactivación y auditoría; no hay borrado), y ve todo sin filtro de autor. El
-sistema es privado: no hay auto-registro; el primer ADMIN nace del seed y desde
-`/dashboard/users` crea las demás cuentas (puede crear más ADMIN). No se permite
-degradar al último ADMIN ni cambiarse el propio rol. Marcas y cuentas son de
-**solo lectura para MARKETING**: las mutaciones exigen ADMIN. Límite honesto: el
+sistema es privado: no hay auto-registro; el primer ADMIN nace del seed (global,
+sin marca) y desde `/dashboard/users` crea las demás cuentas **asignando una
+marca**. Cada usuario creado queda limitado a esa marca: el switcher, marcas,
+publicaciones, cuentas, analytics, uploads y generación rechazan otra marca. Un
+ADMIN con marca solo gestiona usuarios de su marca y no puede crear marcas. No
+se permite degradar al último ADMIN ni cambiarse el propio rol. Marcas y cuentas
+son de **solo lectura para MARKETING**: las mutaciones exigen ADMIN. Límite honesto: el
 login es tradicional (OAuth de usuario queda fuera por ahora). Las sesiones sí
 son revocables: multisesión por dispositivo con refresh rotatorio y logout en
 servidor.

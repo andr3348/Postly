@@ -20,4 +20,6 @@ export interface AuthUser {
   readonly email: string;
   readonly name: string;
   readonly role: 'ADMIN' | 'MARKETING';
+  /** Marca asignada; ausente/null en sesiones antiguas y ADMIN global. */
+  readonly brandId?: string | null;
 }

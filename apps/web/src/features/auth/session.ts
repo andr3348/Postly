@@ -102,14 +102,20 @@ export function useSessionUser(): AuthUser | null {
   const user = useMemo(() => parseUser(raw), [raw]);
 
   useEffect(() => {
-    // Si no tenemos usuario en localStorage pero el navegador tiene cookies de sesión,
-    // sincronizar consultando GET /auth/me
-    if (!user) {
+    // Sin usuario, o con una sesión antigua sin `brandId`, sincronizar con
+    // GET /auth/me (las cookies de sesión siguen siendo la fuente de verdad).
+    if (!user || user.brandId === undefined) {
       let isMounted = true;
       getMe()
         .then((me) => {
           if (!isMounted) return;
-          saveSessionUser({ id: me.id, email: me.email, name: me.name, role: me.role });
+          saveSessionUser({
+            id: me.id,
+            email: me.email,
+            name: me.name,
+            role: me.role,
+            brandId: me.brandId ?? null,
+          });
         })
         .catch(() => {
           // Si el token es inválido o no hay cookie, no hacer nada

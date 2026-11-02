@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, use, useCallback, useEffect, useState } from "react";
 import { ROLE_LABEL } from "@/features/auth/role-label";
 import { useSessionUser } from "@/features/auth/session";
+import { getBrandsCached } from "@/features/brands/api";
 import {
   createUser,
   deactivateUser,
@@ -46,6 +47,10 @@ function UsersContent({ currentUserId }: { currentUserId: string }) {
 
 function UsersContentInner({ currentUserId }: { currentUserId: string }) {
   const { users } = use(getUsersCached());
+  const { brands } = use(getBrandsCached());
+  const brandNameById = new Map(
+    brands.map((brand) => [brand.id, brand.name] as const),
+  );
   const [showCreate, setShowCreate] = useState(false);
   const [deactivating, setDeactivating] = useState<ManagedUser | null>(null);
   const [reactivating, setReactivating] = useState<ManagedUser | null>(null);
@@ -82,8 +87,8 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
             Usuarios
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            Crea cuentas y desactívalas sin borrar su historial. Solo los
-            administradores ven esta vista.
+            Crea cuentas, asígnalas a una marca y desactívalas sin borrar su
+            historial. Solo los administradores ven esta vista.
           </p>
         </div>
         {!showCreate && (
@@ -99,6 +104,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
 
       <Modal title="Nuevo usuario" open={showCreate} onClose={closeCreate}>
         <UserForm
+          brands={brands}
           submitLabel="Crear usuario"
           onSubmit={handleCreate}
           onCancel={closeCreate}
@@ -145,6 +151,11 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
             <UserRow
               key={user.id}
               user={user}
+              brandName={
+                user.brandId === null
+                  ? "Global"
+                  : (brandNameById.get(user.brandId) ?? "Marca no disponible")
+              }
               isCurrent={user.id === currentUserId}
               onDeactivate={() => setDeactivating(user)}
               onReactivate={() => setReactivating(user)}
@@ -159,6 +170,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
 
 interface UserRowProps {
   readonly user: ManagedUser;
+  readonly brandName: string;
   readonly isCurrent: boolean;
   readonly onDeactivate: () => void;
   readonly onReactivate: () => void;
@@ -167,6 +179,7 @@ interface UserRowProps {
 
 function UserRow({
   user,
+  brandName,
   isCurrent,
   onDeactivate,
   onReactivate,
@@ -199,6 +212,9 @@ function UserRow({
           </span>
           <span className="text-xs text-gray-500 dark:text-gray-400 lg:hidden truncate">
             {user.email}
+          </span>
+          <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate">
+            {brandName}
           </span>
         </div>
       </div>

@@ -100,6 +100,11 @@ model User {
   passwordHash String
   role         Role   @default(MARKETING)
 
+  // Marca asignada. `null` queda reservado para el ADMIN bootstrap global;
+  // las cuentas creadas desde el dashboard siempre llevan una marca.
+  brandId String?
+  brand   Brand?  @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
   // Soft delete: las cuentas nunca se borran para conservar publicaciones,
   // sesiones y auditoría. El correo sigue siendo único; para reutilizarlo se
   // reactiva la misma cuenta.
@@ -125,6 +130,7 @@ model User {
 
   @@index([role])
   @@index([isActive])
+  @@index([brandId])
 }
 
 // Evento inmutable de auditoría de cuentas. `onDelete: Restrict` en el
@@ -198,6 +204,7 @@ model Brand {
   linkedInOAuthSessions LinkedInOAuthSession[]
   publications      Publication[]
   analyticsInsight  AnalyticsInsight?
+  users             User[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -43,6 +43,7 @@ import { MetaOAuthController } from './presentation/meta-oauth.controller.js';
 import { MetaOAuthCallbackController } from './presentation/meta-oauth-callback.controller.js';
 import { LinkedInOAuthController } from './presentation/linkedin-oauth.controller.js';
 import { LinkedInOAuthCallbackController } from './presentation/linkedin-oauth-callback.controller.js';
+import { BrandAccessGuard } from '../../shared/brand-access.guard.js';
 
 @Module({
   imports: [PrismaModule, BrandModule, AuthModule],
@@ -54,6 +55,7 @@ import { LinkedInOAuthCallbackController } from './presentation/linkedin-oauth-c
     LinkedInOAuthCallbackController,
   ],
   providers: [
+    BrandAccessGuard,
     UpsertAccountUseCase,
     GetAccountsUseCase,
     DisconnectAccountUseCase,
