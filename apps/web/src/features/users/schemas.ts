@@ -10,10 +10,27 @@ export const createUserSchema = z.object({
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
+export type UserRole = 'ADMIN' | 'MARKETING';
+export type UserAuditAction = 'CREATED' | 'DEACTIVATED' | 'REACTIVATED';
+
 export interface ManagedUser {
   readonly id: string;
   readonly name: string;
   readonly email: string;
-  readonly role: 'ADMIN' | 'MARKETING';
+  readonly role: UserRole;
+  readonly isActive: boolean;
+  readonly deactivatedAt: string | null;
+  readonly deactivatedById: string | null;
+  readonly deactivatedBy: { readonly id: string; readonly name: string } | null;
+  readonly createdAt: string;
+}
+
+export interface UserAuditEvent {
+  readonly id: string;
+  readonly targetUserId: string;
+  readonly actorUserId: string | null;
+  readonly actorName: string | null;
+  readonly action: UserAuditAction;
+  readonly reason: string | null;
   readonly createdAt: string;
 }
