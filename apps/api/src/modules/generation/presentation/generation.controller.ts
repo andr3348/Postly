@@ -3,6 +3,7 @@ import {
   CurrentUser,
   type AuthenticatedUser,
 } from '../../../shared/decorators.js';
+import { assertBrandAccess } from '../../../shared/brand-access.js';
 import { GenerateAgentUseCase } from '../application/generate-agent.use-case.js';
 import { GenerateTextUseCase } from '../application/generate-text.use-case.js';
 import {
@@ -26,7 +27,11 @@ export class GenerationController {
 
   @Post('text')
   @HttpCode(HttpStatus.OK)
-  generate(@Body({ schema: generateTextSchema }) body: GenerateTextDto) {
+  generate(
+    @Body({ schema: generateTextSchema }) body: GenerateTextDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    assertBrandAccess(user, body.brandId);
     return this.generateText.execute(body);
   }
 
@@ -36,6 +41,7 @@ export class GenerationController {
     @Body({ schema: generateAgentSchema }) body: GenerateAgentDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    assertBrandAccess(user, body.brandId);
     return this.generateAgent.execute({
       requesterId: user.userId,
       ...body,

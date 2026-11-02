@@ -10,6 +10,9 @@ import { useBrand } from "@/features/brands/BrandContext";
  * la lista real y se auto-repara si el ID guardado ya no existe.
  */
 export function BrandSwitcher() {
+  // La key fuerza un remonte completo cuando se crea/edita una marca: así el
+  // selector no se queda con la promesa/lista anterior.
+  const version = useBrandsVersion();
   return (
     <Suspense
       fallback={
@@ -18,14 +21,12 @@ export function BrandSwitcher() {
         </div>
       }
     >
-      <BrandSwitcherInner />
+      <BrandSwitcherInner key={version} />
     </Suspense>
   );
 }
 
 function BrandSwitcherInner() {
-  // Se vuelve a suspender cuando una mutación de marcas invalida la caché.
-  useBrandsVersion();
   const { brands } = use(getBrandsCached());
   const { selectedId, select } = useBrand();
   const [isOpen, setIsOpen] = useState(false);

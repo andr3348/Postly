@@ -3,7 +3,7 @@
 import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { getBrandsCached } from "@/features/brands/api";
+import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
 import { getPublicationsCached } from "@/features/publications/api";
 import { publicationStatusSchema, type PublicationStatus } from "@/features/publications/schemas";
@@ -40,6 +40,7 @@ export function PublicationsTray() {
 }
 
 function TrayInner({ version }: { version: number }) {
+  useBrandsVersion();
   const { brands } = use(getBrandsCached());
   const { selectedId } = useBrand();
   const current = brands.find((brand) => brand.id === selectedId) ?? brands[0] ?? null;
@@ -80,7 +81,7 @@ function TrayInner({ version }: { version: number }) {
       <FilterBar />
 
       <Suspense fallback={<PanelCard text="Cargando bandeja…" />}>
-        <PublicationsList brandId={current.id} version={version} />
+        <PublicationsList key={current.id} brandId={current.id} version={version} />
       </Suspense>
     </div>
   );

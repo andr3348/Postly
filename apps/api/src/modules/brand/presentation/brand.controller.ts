@@ -10,6 +10,12 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../../../shared/decorators.js';
+import { assertBrandAccess } from '../../../shared/brand-access.js';
+import { ForbiddenError } from '../../../shared/errors.js';
 import { AdminGuard } from '../../auth/infrastructure/admin.guard.js';
 import type { Brand } from '../domain/brand.entity.js';
 import { CreateBrandUseCase } from '../application/create-brand.use-case.js';
@@ -39,7 +45,13 @@ export class BrandController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body({ schema: createBrandSchema }) body: CreateBrandDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<{ brand: Brand }> {
+    if (user.brandId !== null) {
+      throw new ForbiddenError(
+        'Tu cuenta está limitada a una marca; no puedes crear otra.',
+      );
+    }
     const brand = await this.createBrandUseCase.execute(body);
     return { brand };
   }
@@ -48,8 +60,10 @@ export class BrandController {
    * Obtiene la lista completa de marcas, ordenadas por fecha de creación (descendente).
    */
   @Get()
-  async findAll(): Promise<{ brands: Brand[] }> {
-    const brands = await this.getBrandsUseCase.execute();
+  async findAll(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ brands: Brand[] }> {
+    const brands = await this.getBrandsUseCase.execute(user.brandId);
     return { brands };
   }
 
@@ -58,7 +72,11 @@ export class BrandController {
    * Si no existe, se lanzará un BrandNotFoundError que el filtro global traduce a 404 HTTP.
    */
   @Get(':id')
-  async findOne(@Param('id') id: string): Promise<{ brand: Brand }> {
+  async findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ brand: Brand }> {
+    assertBrandAccess(user, id);
     const brand = await this.getBrandUseCase.execute(id);
     return { brand };
   }
@@ -71,7 +89,9 @@ export class BrandController {
   async update(
     @Param('id') id: string,
     @Body({ schema: updateBrandSchema }) body: UpdateBrandDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<{ brand: Brand }> {
+    assertBrandAccess(user, id);
     const brand = await this.updateBrandUseCase.execute({ id, ...body });
     return { brand };
   }
@@ -82,7 +102,11 @@ export class BrandController {
   @Delete(':id')
   @UseGuards(AdminGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: string): Promise<void> {
+  async delete(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    assertBrandAccess(user, id);
     await this.deleteBrandUseCase.execute(id);
   }
 }

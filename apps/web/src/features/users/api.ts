@@ -2,8 +2,10 @@ import { useSyncExternalStore } from 'react';
 import { ApiError, apiJson } from '@/lib/api';
 import {
   createUserSchema,
+  updateUserSchema,
   type CreateUserInput,
   type ManagedUser,
+  type UpdateUserInput,
   type UserAuditEvent,
 } from './schemas';
 
@@ -27,6 +29,29 @@ export async function createUser(input: CreateUserInput): Promise<{ user: Manage
     });
   } catch (error) {
     throw toSpanish(error, 'No se pudo crear el usuario');
+  }
+}
+
+export async function updateUser(
+  userId: string,
+  input: UpdateUserInput,
+): Promise<{ user: ManagedUser }> {
+  try {
+    const data = updateUserSchema.parse(input);
+    return await apiJson<{ user: ManagedUser }>(
+      `/users/${encodeURIComponent(userId)}`,
+      {
+        method: 'PATCH',
+        data: {
+          name: data.name,
+          role: data.role,
+          brandId: data.brandId,
+          ...(data.password === '' ? {} : { password: data.password }),
+        },
+      },
+    );
+  } catch (error) {
+    throw toSpanish(error, 'No se pudo actualizar el usuario');
   }
 }
 

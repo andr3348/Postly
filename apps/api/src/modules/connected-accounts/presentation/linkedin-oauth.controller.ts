@@ -4,6 +4,7 @@ import {
   type AuthenticatedUser,
 } from '../../../shared/decorators.js';
 import { AdminGuard } from '../../auth/infrastructure/admin.guard.js';
+import { BrandAccessGuard } from '../../../shared/brand-access.guard.js';
 import { StartLinkedInOAuthUseCase } from '../application/start-linkedin-oauth.use-case.js';
 import { GetLinkedInOAuthSessionUseCase } from '../application/get-linkedin-oauth-session.use-case.js';
 import { CompleteLinkedInOAuthUseCase } from '../application/complete-linkedin-oauth.use-case.js';
@@ -17,7 +18,7 @@ import {
  * controller (`linkedin-oauth-callback.controller.ts`) porque es público.
  */
 @Controller('brands/:brandId/accounts/linkedin/oauth')
-@UseGuards(AdminGuard)
+@UseGuards(BrandAccessGuard, AdminGuard)
 export class LinkedInOAuthController {
   constructor(
     private readonly startLinkedInOAuthUseCase: StartLinkedInOAuthUseCase,

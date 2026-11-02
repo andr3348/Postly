@@ -9,11 +9,15 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   CurrentUser,
   type AuthenticatedUser,
 } from '../../../shared/decorators.js';
+import { assertBrandAccess } from '../../../shared/brand-access.js';
+import { ForbiddenError } from '../../../shared/errors.js';
+import { PublicationBrandGuard } from '../infrastructure/publication-brand.guard.js';
 import { CreatePublicationUseCase } from '../application/create-publication.use-case.js';
 import { UpdateDraftUseCase } from '../application/update-draft.use-case.js';
 import { SubmitPublicationUseCase } from '../application/submit-publication.use-case.js';
@@ -60,6 +64,7 @@ import {
  * que decide autorización sin conocer HTTP.
  */
 @Controller('publications')
+@UseGuards(PublicationBrandGuard)
 export class PublicationsController {
   constructor(
     private readonly createPublication: CreatePublicationUseCase,
@@ -80,23 +85,43 @@ export class PublicationsController {
     private readonly listMetricsUseCase: ListMetricsUseCase,
   ) {}
 
+  /** Fuerza la marca del usuario scoped y rechaza un brandId ajeno. */
+  private scopedFilters(
+    user: AuthenticatedUser,
+    query: ListPublicationsDto,
+  ): ListPublicationsDto {
+    if (user.brandId === null) return query;
+    if (query.brandId !== undefined && query.brandId !== user.brandId) {
+      throw new ForbiddenError('No tienes acceso a esta marca.');
+    }
+    return { ...query, brandId: user.brandId };
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   create(
     @Body({ schema: createPublicationSchema }) body: CreatePublicationDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    assertBrandAccess(user, body.brandId);
     return this.createPublication.execute({ ...body, userId: user.userId });
   }
 
   @Get()
-  list(@Query({ schema: listPublicationsSchema }) query: ListPublicationsDto) {
-    return this.listPublications.execute(query);
+  list(
+    @Query({ schema: listPublicationsSchema }) query: ListPublicationsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.listPublications.execute(this.scopedFilters(user, query));
   }
 
   // Antes de `:id`: si no, "media" se interpretaría como un id y respondería 404.
   @Get('media')
-  listMedia(@Query({ schema: listMediaLibrarySchema }) query: ListMediaLibraryDto) {
+  listMedia(
+    @Query({ schema: listMediaLibrarySchema }) query: ListMediaLibraryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    assertBrandAccess(user, query.brandId);
     return this.listMediaLibrary.execute(query);
   }
 

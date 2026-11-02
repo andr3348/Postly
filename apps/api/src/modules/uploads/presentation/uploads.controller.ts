@@ -11,6 +11,11 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../../../shared/decorators.js';
+import { assertBrandAccess } from '../../../shared/brand-access.js';
 import { InvalidMediaUploadError } from '../../../shared/errors.js';
 import { UploadMediaUseCase } from '../application/upload-media.use-case.js';
 import {
@@ -48,15 +53,19 @@ export class UploadsController {
   uploadFile(
     @UploadedFile() file: UploadedFile | undefined,
     @Query({ schema: uploadQuerySchema }) query: UploadQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     if (file === undefined) {
       throw new InvalidMediaUploadError(
         'Adjunta un archivo para subir a R2.',
       );
     }
+    if (query.brandId !== undefined) {
+      assertBrandAccess(user, query.brandId);
+    }
     return this.upload.execute({
       kind: query.kind,
-      brandId: query.brandId,
+      brandId: user.brandId ?? query.brandId,
       file: {
         path: file.path,
         size: file.size,

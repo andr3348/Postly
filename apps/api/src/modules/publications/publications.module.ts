@@ -28,6 +28,7 @@ import { PrismaPublicationMetricsRepository } from './infrastructure/prisma-publ
 import { PrismaPublicationTargetsRepository } from './infrastructure/prisma-publication-targets.repository.js';
 import { PrismaPublicationUnitOfWork } from './infrastructure/prisma-publication-unit-of-work.js';
 import { PublicationsController } from './presentation/publications.controller.js';
+import { PublicationBrandGuard } from './infrastructure/publication-brand.guard.js';
 
 /**
  * Módulo publications: DRAFT → PENDING_APPROVAL → SCHEDULED (+ rechazo a DRAFT).
@@ -38,6 +39,7 @@ import { PublicationsController } from './presentation/publications.controller.j
   imports: [PrismaModule, BrandModule],
   controllers: [PublicationsController],
   providers: [
+    PublicationBrandGuard,
     CreatePublicationUseCase,
     GetPublicationUseCase,
     ListPublicationsUseCase,

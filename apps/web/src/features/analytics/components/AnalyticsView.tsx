@@ -18,7 +18,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/shared/components/ui/chart";
-import { getBrandsCached } from "@/features/brands/api";
+import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
 import {
   getAnalyticsSummaryCached,
@@ -63,6 +63,7 @@ export function AnalyticsView() {
 }
 
 function AnalyticsInner() {
+  useBrandsVersion();
   const { brands } = use(getBrandsCached());
   const { selectedId } = useBrand();
   const current = brands.find((brand) => brand.id === selectedId) ?? brands[0] ?? null;
@@ -93,7 +94,7 @@ function AnalyticsInner() {
       </div>
 
       <Suspense fallback={<Panel text="Cargando métricas…" />}>
-        <SummaryContent brandId={current.id} />
+        <SummaryContent key={current.id} brandId={current.id} />
       </Suspense>
     </div>
   );

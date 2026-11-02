@@ -8,6 +8,8 @@ export interface SeedUserInput {
   readonly name?: string;
   readonly password?: string;
   readonly role?: 'ADMIN' | 'MARKETING';
+  /** `undefined`/`null` = ADMIN bootstrap global. */
+  readonly brandId?: string | null;
 }
 
 const hasher = new Argon2PasswordHasher();
@@ -26,6 +28,7 @@ export async function seedUser(app: INestApplication, input: SeedUserInput) {
       name: input.name ?? 'E2E',
       passwordHash: await hasher.hash(input.password ?? DEFAULT_PASSWORD),
       role: input.role ?? 'MARKETING',
+      brandId: input.brandId ?? null,
     },
   });
 }

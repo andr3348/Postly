@@ -2,6 +2,8 @@
 
 import { Suspense, use } from "react";
 import Link from "next/link";
+import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
+import { useBrand } from "@/features/brands/BrandContext";
 import { getAnalyticsSummary } from "@/features/dashboard/api";
 import type { AnalyticsSummary } from "@/features/dashboard/schemas";
 import {
@@ -21,19 +23,21 @@ const PLATFORMS = [
 
 const compact = new Intl.NumberFormat("es", { notation: "compact" });
 
-/** Promesa cacheada por montaje: `use()` la suspende hasta resolver. */
-let summaryPromise: Promise<AnalyticsSummary> | null = null;
+/** Promesas cacheadas por marca: `use()` las suspende hasta resolver. */
+const summaryCache = new Map<string, Promise<AnalyticsSummary>>();
 
-function getSummary(): Promise<AnalyticsSummary> {
-  if (summaryPromise === null) {
-    summaryPromise = getAnalyticsSummary();
+function getSummary(brandId: string): Promise<AnalyticsSummary> {
+  let promise = summaryCache.get(brandId);
+  if (promise === undefined) {
+    promise = getAnalyticsSummary({ brandId });
+    summaryCache.set(brandId, promise);
   }
-  return summaryPromise;
+  return promise;
 }
 
 /** Invalida el caché para reintentar tras un error (ver `error.tsx`). */
 export function invalidateSummary(): void {
-  summaryPromise = null;
+  summaryCache.clear();
 }
 
 export function DashboardHome() {
@@ -55,7 +59,35 @@ export function DashboardHome() {
 }
 
 function HomeContent() {
-  const summary = use(getSummary());
+  // Se re-suspende al crear/editar marcas y al cambiar el selector.
+  useBrandsVersion();
+  const { brands } = use(getBrandsCached());
+  const { selectedId } = useBrand();
+  const current =
+    brands.find((brand) => brand.id === selectedId) ?? brands[0] ?? null;
+
+  if (current === null) {
+    return (
+      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Sin marcas todavía.{" "}
+          <Link
+            href="/dashboard/brands"
+            className="font-medium text-[#2d79f3] hover:underline"
+          >
+            Crea una marca
+          </Link>{" "}
+          para ver sus métricas.
+        </p>
+      </div>
+    );
+  }
+
+  return <HomeSummary key={current.id} brandId={current.id} />;
+}
+
+function HomeSummary({ brandId }: { brandId: string }) {
+  const summary = use(getSummary(brandId));
 
   const connected = summary.byPlatform.length;
   const pending = PLATFORMS.length - connected;

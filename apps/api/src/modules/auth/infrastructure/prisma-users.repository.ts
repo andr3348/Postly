@@ -8,6 +8,7 @@ import type {
 import type {
   CreateUserData,
   SetUserActiveData,
+  UpdateUserData,
   UsersRepository,
 } from '../domain/ports/users.repository.js';
 
@@ -36,8 +37,12 @@ export class PrismaUsersRepository implements UsersRepository {
     return row === null ? null : toDomainUser(row);
   }
 
-  async findAll(): Promise<User[]> {
+  async findAll(brandId?: string | null): Promise<User[]> {
     const rows = await this.prisma.client.user.findMany({
+      where:
+        brandId === undefined || brandId === null
+          ? {}
+          : { brandId },
       orderBy: { createdAt: 'desc' },
       include: deactivatedBySelect,
     });
@@ -58,6 +63,7 @@ export class PrismaUsersRepository implements UsersRepository {
           name: data.name,
           passwordHash: data.passwordHash,
           role: data.role ?? 'MARKETING',
+          brandId: data.brandId,
           isActive: true,
         },
       });
@@ -71,6 +77,28 @@ export class PrismaUsersRepository implements UsersRepository {
         });
       }
       return created;
+    });
+    return toDomainUser(row);
+  }
+
+  async update(id: string, data: UpdateUserData): Promise<User | null> {
+    const existing = await this.prisma.client.user.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (existing === null) return null;
+
+    const row = await this.prisma.client.user.update({
+      where: { id },
+      data: {
+        ...(data.name === undefined ? {} : { name: data.name }),
+        ...(data.role === undefined ? {} : { role: data.role }),
+        ...(data.brandId === undefined ? {} : { brandId: data.brandId }),
+        ...(data.passwordHash === undefined
+          ? {}
+          : { passwordHash: data.passwordHash }),
+      },
+      include: deactivatedBySelect,
     });
     return toDomainUser(row);
   }
@@ -135,6 +163,7 @@ interface UserRow {
   readonly name: string;
   readonly passwordHash: string;
   readonly role: string;
+  readonly brandId: string | null;
   readonly isActive: boolean;
   readonly deactivatedAt: Date | null;
   readonly deactivatedById: string | null;
@@ -150,6 +179,7 @@ function toDomainUser(row: UserRow): User {
     name: row.name,
     passwordHash: row.passwordHash,
     role: toDomainRole(row.role),
+    brandId: row.brandId,
     isActive: row.isActive,
     deactivatedAt: row.deactivatedAt,
     deactivatedById: row.deactivatedById,

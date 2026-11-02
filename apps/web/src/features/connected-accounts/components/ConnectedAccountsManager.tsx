@@ -21,7 +21,7 @@ import {
   type MetaOAuthSession,
 } from "@/features/connected-accounts/api";
 import { useSessionUser } from "@/features/auth/session";
-import { getBrandsCached } from "@/features/brands/api";
+import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
 import { ConnectAccountForm } from "@/features/connected-accounts/components/ConnectAccountForm";
 import { LinkedInOrgPicker } from "@/features/connected-accounts/components/LinkedInOrgPicker";
@@ -74,6 +74,7 @@ function ManagerInner({
   version: number;
   onChanged: (brandId: string) => void;
 }) {
+  useBrandsVersion();
   const { brands } = use(getBrandsCached());
   const { selectedId, select } = useBrand();
   const searchParams = useSearchParams();

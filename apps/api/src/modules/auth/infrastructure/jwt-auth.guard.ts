@@ -11,6 +11,7 @@ import {
   AUTH_SESSIONS_REPOSITORY,
   type AuthSessionsRepository,
 } from '../domain/ports/auth-sessions.repository.js';
+import { USERS_REPOSITORY, type UsersRepository } from '../domain/ports/users.repository.js';
 import { TOKEN_ISSUER, type TokenIssuer } from '../domain/ports/token-issuer.port.js';
 import {
   AUTH_COOKIES,
@@ -30,6 +31,7 @@ export class JwtAuthGuard implements CanActivate {
     @Inject(TOKEN_ISSUER) private readonly issuer: TokenIssuer,
     @Inject(AUTH_SESSIONS_REPOSITORY)
     private readonly sessions: AuthSessionsRepository,
+    @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
     private readonly reflector: Reflector,
   ) {}
 
@@ -58,7 +60,17 @@ export class JwtAuthGuard implements CanActivate {
     if (!active) {
       throw new UnauthorizedException('Session revoked or expired');
     }
-    request.user = payload;
+    // Rol, marca y estado se leen de la BD: cambios de asignación/rol y
+    // desactivaciones aplican de inmediato aunque el JWT siga vigente.
+    const current = await this.users.findById(payload.userId);
+    if (current === null || !current.isActive) {
+      throw new UnauthorizedException('User is inactive or missing');
+    }
+    request.user = {
+      ...payload,
+      role: current.role,
+      brandId: current.brandId,
+    };
     return true;
   }
 }

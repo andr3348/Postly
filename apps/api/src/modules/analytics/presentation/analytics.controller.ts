@@ -7,6 +7,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import {
+  CurrentUser,
+  type AuthenticatedUser,
+} from '../../../shared/decorators.js';
+import { assertBrandAccess } from '../../../shared/brand-access.js';
+import { ForbiddenError } from '../../../shared/errors.js';
 import { GetAnalyticsInsightUseCase } from '../application/get-analytics-insight.use-case.js';
 import { GetAnalyticsSummaryUseCase } from '../application/get-analytics-summary.use-case.js';
 import {
@@ -25,7 +31,16 @@ export class AnalyticsController {
   ) {}
 
   @Get('summary')
-  getSummary(@Query({ schema: analyticsQuerySchema }) query: AnalyticsQueryDto) {
+  getSummary(
+    @Query({ schema: analyticsQuerySchema }) query: AnalyticsQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    if (user.brandId !== null) {
+      if (query.brandId !== undefined && query.brandId !== user.brandId) {
+        throw new ForbiddenError('No tienes acceso a esta marca.');
+      }
+      return this.summary.execute({ ...query, brandId: user.brandId });
+    }
     return this.summary.execute(query);
   }
 
@@ -37,7 +52,9 @@ export class AnalyticsController {
   @HttpCode(HttpStatus.OK)
   getInsights(
     @Body({ schema: analyticsInsightRequestSchema }) body: AnalyticsInsightRequestDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    assertBrandAccess(user, body.brandId);
     return this.insights.execute(body);
   }
 }

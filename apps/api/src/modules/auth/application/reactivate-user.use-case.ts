@@ -13,6 +13,7 @@ export interface ReactivateUserInput {
   readonly requester: {
     readonly id: string;
     readonly role: string;
+    readonly brandId: string | null;
   };
   readonly userId: string;
 }
@@ -31,6 +32,12 @@ export class ReactivateUserUseCase {
 
     const target = await this.users.findById(input.userId);
     if (target === null) throw new UserNotFoundError(input.userId);
+    if (
+      input.requester.brandId !== null &&
+      target.brandId !== input.requester.brandId
+    ) {
+      throw new ForbiddenError('Ese usuario pertenece a otra marca.');
+    }
 
     // Idempotente: repetir la acción no duplica auditoría.
     if (target.isActive) return toSafeUser(target);

@@ -8,8 +8,8 @@ import {
   stubUsersRepository,
 } from './test-stubs.js';
 
-const ADMIN = { id: 'admin-1', role: 'ADMIN' } as const;
-const MARKETING = { id: 'user-1', role: 'MARKETING' } as const;
+const ADMIN = { id: 'admin-1', role: 'ADMIN', brandId: null } as const;
+const MARKETING = { id: 'user-1', role: 'MARKETING', brandId: 'brand-1' } as const;
 
 describe('ReactivateUserUseCase', () => {
   it('reactivates an inactive user', async () => {

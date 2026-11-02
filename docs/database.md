@@ -45,13 +45,15 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   cuelgan de la marca, no del usuario.
 - `User` — personal de marketing. `email` único, `name`, `passwordHash`
   (**argon2id**, nunca texto plano — ver decisión en `docs/backend.md`),
-  `role` (`ADMIN` | `MARKETING`, default `MARKETING`), `createdAt`/`updatedAt`.
+  `role` (`ADMIN` | `MARKETING`, default `MARKETING`), `brandId` (FK a `Brand`,
+  `SET NULL`; una marca por usuario, `null` solo para el ADMIN bootstrap
+  global), `createdAt`/`updatedAt`.
   **Soft delete**: `isActive` (default `true`), `deactivatedAt` y
   `deactivatedById` (FK a otro `User`, `SET NULL`); las cuentas nunca se borran
   para conservar publicaciones, sesiones y auditoría. Relaciones renombradas:
   `createdPublications` (lo que redactó) y `approvedPublications` (lo que
-  aprobó); las cuentas conectadas se movieron a `Brand`. Índices `[role]` e
-  `[isActive]`.
+  aprobó); las cuentas conectadas se movieron a `Brand`. Índices `[role]`,
+  `[isActive]` y `[brandId]`.
 - `UserAuditLog` — historial inmutable de cuentas: `targetUserId` (usuario
   afectado, FK `RESTRICT`), `actorUserId` (ADMIN que ejecutó, FK `SET NULL`),
   `action` (`CREATED` | `DEACTIVATED` | `REACTIVATED`), `reason` opcional,
@@ -180,12 +182,19 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
   (`AccountAuthType.LINKEDIN_OAUTH`, `ConnectedAccount.refreshTokenExpiresAt`
   y la tabla `LinkedInOAuthSession` con su enum de estado; generada con
   `migrate dev`).
++ `prisma/migrations/20261102160000_user_brand_membership/`
+  (`User.brandId` nullable con FK a `Brand` y `ON DELETE SET NULL`; índice
+  `[brandId]`). Backfill `20261102160500_backfill_marketing_brand`: si la
+  instalación tiene una sola marca, asigna a ella los `MARKETING` existentes.
+  `20261102161000_clear_admin_brand` limpia la marca de todos los ADMIN:
+  ADMIN global, MARKETING con una marca.
 + `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
   cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
   `dataHash`; aplicada con `migrate deploy`).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: bootstrap
 inicial; después un ADMIN crea más cuentas con `POST /users`) + 1 marca + 1 usuario
-marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED
+marketing asignado a la marca demo (hash real desde
+`SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED
 aprobada con 2 targets y métricas + 1 DRAFT con contenido editable
 (`prisma db seed`, re-ejecutable; falla rápido sin las env).
 

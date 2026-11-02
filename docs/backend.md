@@ -25,7 +25,10 @@ DELETE /auth/sessions/:sessionId   → revoca una sesión propia                
 POST   /auth/sessions/revoke-others→ cierra todas menos la actual                (204)
 GET    /users                      → { users: SafeUser[] }                      (solo ADMIN; createdAt DESC)
 POST   /users                      → { user: SafeUser }                         (solo ADMIN; 201; 409 email;
-                                                                                body: name,email,password,role)
+                                                                                body: name,email,password,role,brandId?;
+                                                                                brandId obligatorio para MARKETING)
+PATCH  /users/:id                  → { user: SafeUser }                         (solo ADMIN; name/role/brandId/password?;
+                                                                                email inmutable; ADMIN no acepta brandId)
 POST   /users/:id/deactivate       → { user: SafeUser }                         (solo ADMIN; body: reason?)
 POST   /users/:id/reactivate       → { user: SafeUser }                         (solo ADMIN)
 GET    /users/:id/audit            → { events: UserAuditEvent[] }               (solo ADMIN)
@@ -34,6 +37,20 @@ GET    /users/:id/audit            → { events: UserAuditEvent[] }             
 El alta pública `POST /auth/register` se eliminó: solo un `ADMIN` crea cuentas
 desde `POST /users`. Esa ruta **no inicia sesión** ni fija cookies; el usuario
 creado entra después con `POST /auth/login`.
+
+**Pertenencia por rol.** `ADMIN` es **siempre global** (`brandId = null`);
+`MARKETING` **siempre pertenece a una marca**. Reglas:
+- crear un ADMIN ignora cualquier `brandId`; crear un MARKETING lo exige;
+- editar un ADMIN no permite asignarle marca; al promover un MARKETING a
+  ADMIN se limpia la marca; al degradar un ADMIN a MARKETING se exige una
+  marca existente;
+- `GET /brands` devuelve todas para ADMIN y solo la propia para MARKETING;
+- `JwtAuthGuard` recarga rol/marca/estado desde la BD en cada petición;
+- publicaciones, cuentas, analytics, uploads y generación rechazan con 403 un
+  `brandId`/`:brandId`/`:id` de otra marca. El guard de publicaciones valida
+  el `brandId` real de la fila antes de leer o mutar;
+- las cuentas MARKETING previas sin marca se backfillean si hay una sola
+  marca; las cuentas ADMIN previas con marca se limpian en la migración.
 
 **Desactivación (soft delete).** Las cuentas nunca se borran: `User.isActive`
 pasa a `false`, se guarda `deactivatedAt`/`deactivatedById` y se revocan todas
@@ -49,17 +66,18 @@ Capas (`src/modules/auth/`):
 
 - `domain/` — entidades puras `User` y `AuthSession` (interfaces +
   `toSafeUser`; sin clases por decisión documentada abajo), errores propios y
-  puertos con `Symbol()`: `USERS_REPOSITORY`, `PASSWORD_HASHER`,
+  puertos con `Symbol()`: `USERS_REPOSITORY`, `BRAND_LOOKUP`,
+  `PASSWORD_HASHER`,
   `TOKEN_ISSUER` (access JWT), `REFRESH_TOKEN_SERVICE` (emisión/hash del
   refresh opaco), `AUTH_SESSIONS_REPOSITORY` y `SESSION_ISSUER`.
 - `application/` — casos de uso puros que dependen solo de puertos:
   `Login` / `Refresh` / `Logout` / `GetMe` /
   `ListAuthSessions` / `RevokeAuthSession` / `RevokeOtherSessions`, más
   `AuthSessionIssuer` (crea la sesión y emite el par en login) y la gestión
-  de cuentas `CreateUser` / `ListUsers` / `DeactivateUser` / `ReactivateUser` /
-  `ListUserAudit` (solo ADMIN; no emiten sesión). Mensaje único ante email
+  de cuentas `CreateUser` / `UpdateUser` / `ListUsers` / `DeactivateUser` /
+  `ReactivateUser` / `ListUserAudit` (solo ADMIN; no emiten sesión). Mensaje único ante email
   inexistente o password incorrecto.
-- `infrastructure/` — `PrismaUsersRepository` y
+- `infrastructure/` — `PrismaUsersRepository`, `PrismaBrandLookup` y
   `PrismaAuthSessionsRepository` (rotación transaccional, detección de reuso,
   revocación), `Argon2PasswordHasher`, `JwtTokenIssuer` (firma/verifica el
   access con `sub`, `email`, `role`, `sid`), `CryptoRefreshTokenService`
@@ -97,7 +115,8 @@ así que puede cortar el acceso cuando quiera.
                                       ├─ verifica firma y expiración
                                       ├─ lee `sid`
                                       └─ comprueba en BD que la sesión siga activa
-   Sesión revocada/vencida ──→ 401 (aunque el JWT aún tenga firma válida)
+   El guard también recarga rol, marca y `isActive` del usuario.
+   Sesión revocada/vencida o usuario inactivo ──→ 401 (aunque el JWT aún tenga firma válida)
 
 3. EL ACCESS EXPIRA (15 min)
    frontend recibe 401 ──→ POST /auth/refresh (cookie refresh viaja sola)
@@ -328,9 +347,10 @@ DELETE /brands/:id     → elimina una marca de forma permanente (204)
 ```
 
 **Permisos:** `GET /brands` y `GET /brands/:id` están disponibles para cualquier
-sesión. `POST`, `PATCH` y `DELETE` exigen `ADMIN` (`AdminGuard`, que revalida el
-rol y el estado activo en la BD). MARKETING puede consultar las marcas y
-publicar contenido en ellas, pero no crearlas, editarlas ni eliminarlas.
+sesión, pero un usuario con marca solo ve/consulta la suya. `POST` exige el
+ADMIN global (`brandId = null`); `PATCH`/`DELETE` exigen ADMIN y respetan la
+marca asignada (`AdminGuard` + `assertBrandAccess`). MARKETING puede consultar
+su marca y publicar contenido en ella, pero no crearla, editarla ni eliminarla.
 
 Capas (`src/modules/brand/`):
 
@@ -358,11 +378,12 @@ POST   /brands/:brandId/accounts/instagram/from-facebook → conecta Instagram r
 ```
 
 **Permisos:** `GET /brands/:brandId/accounts` está disponible para cualquier
-sesión (sin tokens). Todas las mutaciones (`POST`, `verify`, `DELETE`,
+sesión (sin tokens), pero solo si `:brandId` coincide con la marca asignada.
+Todas las mutaciones (`POST`, `verify`, `DELETE`,
 `instagram/from-facebook`) y las rutas autenticadas de OAuth (`start`, `session`,
-`complete`) exigen `ADMIN`. Los callbacks públicos siguen protegidos por el
-`state` de un solo uso; un usuario MARKETING no puede iniciar ni completar la
-conexión.
+`complete`) exigen `ADMIN` y pasan por `BrandAccessGuard`. Los callbacks
+públicos siguen protegidos por el `state` de un solo uso; un usuario MARKETING
+no puede iniciar ni completar la conexión.
 
 Endpoints del OAuth de Meta (solo Facebook Pages; Instagram depende de Facebook):
 

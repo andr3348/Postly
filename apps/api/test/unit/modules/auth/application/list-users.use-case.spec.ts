@@ -2,8 +2,8 @@ import { ForbiddenError } from '../../../../../src/shared/errors.js';
 import { ListUsersUseCase } from '../../../../../src/modules/auth/application/list-users.use-case.js';
 import { BASE_USER, stubUsersRepository } from './test-stubs.js';
 
-const ADMIN = { id: 'admin-1', role: 'ADMIN' } as const;
-const MARKETING = { id: 'user-1', role: 'MARKETING' } as const;
+const ADMIN = { id: 'admin-1', role: 'ADMIN', brandId: null } as const;
+const MARKETING = { id: 'user-1', role: 'MARKETING', brandId: 'brand-1' } as const;
 
 describe('ListUsersUseCase', () => {
   it('returns safe users without password hashes', async () => {

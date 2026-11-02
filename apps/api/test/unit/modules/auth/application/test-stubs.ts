@@ -16,6 +16,7 @@ import type {
   AuthTokens,
   TokenIssuer,
 } from '../../../../../src/modules/auth/domain/ports/token-issuer.port.js';
+import type { BrandLookup } from '../../../../../src/modules/auth/domain/ports/brand-lookup.port.js';
 import type { UsersRepository } from '../../../../../src/modules/auth/domain/ports/users.repository.js';
 import {
   toSafeUser,
@@ -28,6 +29,7 @@ const BASE_USER: User = {
   name: 'Marketing',
   passwordHash: 'hashed',
   role: 'MARKETING',
+  brandId: 'brand-1',
   isActive: true,
   deactivatedAt: null,
   deactivatedById: null,
@@ -72,6 +74,7 @@ export function stubUsersRepository(
     findAll: async () => [],
     countActiveAdmins: async () => 1,
     create: async (data) => ({ ...BASE_USER, ...data }),
+    update: async (_id, data) => ({ ...BASE_USER, ...data }),
     setActive: async (data) => ({
       ...BASE_USER,
       isActive: data.isActive,
@@ -79,6 +82,15 @@ export function stubUsersRepository(
       deactivatedById: data.isActive ? null : data.actorId,
     }),
     listAudit: async () => [],
+    ...overrides,
+  };
+}
+
+export function stubBrandLookup(
+  overrides: Partial<BrandLookup> = {},
+): BrandLookup {
+  return {
+    exists: async () => true,
     ...overrides,
   };
 }

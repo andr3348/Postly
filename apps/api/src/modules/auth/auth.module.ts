@@ -13,6 +13,7 @@ import { ListUsersUseCase } from './application/list-users.use-case.js';
 import { LoginUseCase } from './application/login.use-case.js';
 import { LogoutUseCase } from './application/logout.use-case.js';
 import { ReactivateUserUseCase } from './application/reactivate-user.use-case.js';
+import { UpdateUserUseCase } from './application/update-user.use-case.js';
 import { RefreshUseCase } from './application/refresh.use-case.js';
 import { RevokeAuthSessionUseCase } from './application/revoke-auth-session.use-case.js';
 import { RevokeOtherSessionsUseCase } from './application/revoke-other-sessions.use-case.js';
@@ -21,6 +22,7 @@ import { TOKEN_ISSUER } from './domain/ports/token-issuer.port.js';
 import { PASSWORD_HASHER } from './domain/ports/password-hasher.port.js';
 import { REFRESH_TOKEN_SERVICE } from './domain/ports/refresh-token.service.js';
 import { SESSION_ISSUER } from './domain/ports/session-issuer.port.js';
+import { BRAND_LOOKUP } from './domain/ports/brand-lookup.port.js';
 import { USERS_REPOSITORY } from './domain/ports/users.repository.js';
 import { AdminGuard } from './infrastructure/admin.guard.js';
 import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher.js';
@@ -32,6 +34,7 @@ import { CryptoRefreshTokenService } from './infrastructure/crypto-refresh-token
 import { JwtAuthGuard } from './infrastructure/jwt-auth.guard.js';
 import { JwtTokenIssuer } from './infrastructure/jwt-token-issuer.js';
 import { PrismaAuthSessionsRepository } from './infrastructure/prisma-auth-sessions.repository.js';
+import { PrismaBrandLookup } from './infrastructure/prisma-brand-lookup.js';
 import { PrismaUsersRepository } from './infrastructure/prisma-users.repository.js';
 import { AuthController } from './presentation/auth.controller.js';
 import { UsersController } from './presentation/users.controller.js';
@@ -50,6 +53,7 @@ import { UsersController } from './presentation/users.controller.js';
     ListUserAuditUseCase,
     ListUsersUseCase,
     ReactivateUserUseCase,
+    UpdateUserUseCase,
     LoginUseCase,
     RefreshUseCase,
     LogoutUseCase,
@@ -63,6 +67,7 @@ import { UsersController } from './presentation/users.controller.js';
     // Guard global: todo queda protegido salvo rutas con `@Public()`.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: USERS_REPOSITORY, useClass: PrismaUsersRepository },
+    { provide: BRAND_LOOKUP, useClass: PrismaBrandLookup },
     {
       provide: AUTH_SESSIONS_REPOSITORY,
       useClass: PrismaAuthSessionsRepository,
