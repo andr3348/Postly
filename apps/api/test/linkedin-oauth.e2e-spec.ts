@@ -99,7 +99,7 @@ describe('LinkedInOAuth (e2e)', () => {
 
   async function registerAndCreateBrand(): Promise<ReturnType<typeof request.agent>> {
     const agent = request.agent(app.getHttpServer());
-    await seedUserAndLogin(agent, app, { email, name: 'E2E LinkedIn' });
+    await seedUserAndLogin(agent, app, { email, name: 'E2E LinkedIn', role: 'ADMIN' });
     const brand = await agent
       .post('/api/brands')
       .send({ name: 'Marca LinkedIn E2E' })

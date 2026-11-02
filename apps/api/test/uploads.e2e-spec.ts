@@ -58,7 +58,7 @@ describe('Uploads (e2e)', () => {
 
   async function createBrand(): Promise<ReturnType<typeof request.agent>> {
     const agent = request.agent(app.getHttpServer());
-    await seedUserAndLogin(agent, app, { email, name: 'E2E Uploads' });
+    await seedUserAndLogin(agent, app, { email, name: 'E2E Uploads', role: 'ADMIN' });
     const response = await agent
       .post('/api/brands')
       .send({ name: 'Marca Uploads' })

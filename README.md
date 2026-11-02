@@ -100,12 +100,16 @@ En Instagram ambos formatos (`FEED` y `REEL`) se publican como `REELS` con
 Facebook el formato sí elige el flujo (`/videos` o `video_reels`).
 
 **Caso extremo ADMIN** (todo lo de MARKETING, más): aprueba/rechaza/publica
-ahora, gestiona marcas (`/brands`) y cuentas (`/brands/:id/accounts`, incluyendo
-desconectar `EXPIRED`), ve todo sin filtro de autor. Límites honestos de esta
-fase: el registro crea solo `MARKETING` (el admin nace del seed), el login es
-tradicional (OAuth queda fuera por ahora) y brands/accounts aún sin restricción
-por rol (endurecimiento pendiente). Las sesiones sí son revocables: multisesión
-por dispositivo con refresh rotatorio y logout en servidor.
+ahora, gestiona marcas (`/brands`), cuentas (`/brands/:id/accounts`, incluyendo
+desconectar `EXPIRED`) y usuarios (`/users`: alta, desactivación con motivo,
+reactivación y auditoría; no hay borrado), y ve todo sin filtro de autor. El
+sistema es privado: no hay auto-registro; el primer ADMIN nace del seed y desde
+`/dashboard/users` crea las demás cuentas (puede crear más ADMIN). No se permite
+degradar al último ADMIN ni cambiarse el propio rol. Marcas y cuentas son de
+**solo lectura para MARKETING**: las mutaciones exigen ADMIN. Límite honesto: el
+login es tradicional (OAuth de usuario queda fuera por ahora). Las sesiones sí
+son revocables: multisesión por dispositivo con refresh rotatorio y logout en
+servidor.
 
 ## 4. Stack
 
@@ -209,9 +213,10 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 1. [x] **Vista Analytics** (`/dashboard/analytics`): la última vista planificada
    (`docs/frontend.md` §4). Resumen con `GET /analytics/summary` + gráficos de
    engagement por canal; **Shadcn + Recharts** ya instalados y en uso.
-2. [ ] **Pulido general** (post-MVP, sobre lo ya hecho): endurecer restricciones
-   por rol en `/brands` y `/brands/:id/accounts` (módulo connected-accounts);
-   paginación de la bandeja de publicaciones; cambio de contraseña; Swagger.
+2. [ ] **Pulido general** (post-MVP, sobre lo ya hecho): restricciones por rol
+   en `/brands` y `/brands/:id/accounts` **[hecho]**; gestión de usuarios con
+   desactivación/auditoría **[hecho]**; pendientes: paginación de la bandeja de
+   publicaciones, cambio de contraseña propio y Swagger.
 3. [x] **Generación de ideas con Gemini (MVP)** — `POST /api/v1/generations/text`
    (`IDEAS`) con contexto de `Brand`, JSON estructurado, Zod y fallback
    `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Panel en

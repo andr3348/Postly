@@ -44,6 +44,7 @@ describe('Publication media library (e2e)', () => {
     const registered = await seedUserAndLogin(agent, app, {
       email,
       name: 'E2E Media',
+      role: 'ADMIN',
     });
     const userId = registered.id;
 

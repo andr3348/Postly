@@ -66,7 +66,7 @@ describe('Dispatch (e2e)', () => {
     platforms: Array<keyof typeof ACCOUNT_SEED> = ['LINKEDIN'],
     mediaType: 'IMAGE' | 'VIDEO' = 'IMAGE',
   ): Promise<void> {
-    await seedUserAndLogin(agent, app, { email, name: 'E2E N8N' });
+    await seedUserAndLogin(agent, app, { email, name: 'E2E N8N', role: 'ADMIN' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca N8N' }).expect(201);
     brandId = brand.body.brand.id as string;

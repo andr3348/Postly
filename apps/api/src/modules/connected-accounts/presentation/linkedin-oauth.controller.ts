@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import {
   CurrentUser,
   type AuthenticatedUser,
 } from '../../../shared/decorators.js';
+import { AdminGuard } from '../../auth/infrastructure/admin.guard.js';
 import { StartLinkedInOAuthUseCase } from '../application/start-linkedin-oauth.use-case.js';
 import { GetLinkedInOAuthSessionUseCase } from '../application/get-linkedin-oauth-session.use-case.js';
 import { CompleteLinkedInOAuthUseCase } from '../application/complete-linkedin-oauth.use-case.js';
@@ -16,6 +17,7 @@ import {
  * controller (`linkedin-oauth-callback.controller.ts`) porque es público.
  */
 @Controller('brands/:brandId/accounts/linkedin/oauth')
+@UseGuards(AdminGuard)
 export class LinkedInOAuthController {
   constructor(
     private readonly startLinkedInOAuthUseCase: StartLinkedInOAuthUseCase,

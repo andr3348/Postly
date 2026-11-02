@@ -20,6 +20,7 @@ import {
   type LinkedInOAuthSession,
   type MetaOAuthSession,
 } from "@/features/connected-accounts/api";
+import { useSessionUser } from "@/features/auth/session";
 import { getBrandsCached } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
 import { ConnectAccountForm } from "@/features/connected-accounts/components/ConnectAccountForm";
@@ -147,6 +148,7 @@ function AccountsGrid({
 }) {
   const accounts = use(getAccountsCached(brandId, version));
   const router = useRouter();
+  const isAdmin = useSessionUser()?.role === "ADMIN";
   const [connecting, setConnecting] = useState<AccountPlatform | null>(null);
   const [confirming, setConfirming] = useState<AccountPlatform | null>(null);
   // Si el callback no pudo asociar sesión, el error llega por query; se
@@ -166,7 +168,7 @@ function AccountsGrid({
 
   // Retorno de facebook.com: la sesión llega por query y se resuelve una vez.
   useEffect(() => {
-    if (metaSessionId === null || metaSessionId === "") return;
+    if (!isAdmin || metaSessionId === null || metaSessionId === "") return;
     let cancelled = false;
     getMetaOAuthSession(brandId, metaSessionId)
       .then((session) => {
@@ -191,11 +193,11 @@ function AccountsGrid({
     return () => {
       cancelled = true;
     };
-  }, [metaSessionId, brandId, router]);
+  }, [isAdmin, metaSessionId, brandId, router]);
 
   // Retorno de linkedin.com: la sesión llega por query y se resuelve una vez.
   useEffect(() => {
-    if (linkedinSessionId === null || linkedinSessionId === "") return;
+    if (!isAdmin || linkedinSessionId === null || linkedinSessionId === "") return;
     let cancelled = false;
     getLinkedInOAuthSession(brandId, linkedinSessionId)
       .then((session) => {
@@ -222,7 +224,7 @@ function AccountsGrid({
     return () => {
       cancelled = true;
     };
-  }, [linkedinSessionId, brandId, router]);
+  }, [isAdmin, linkedinSessionId, brandId, router]);
 
   // State inválido o vencido: el mensaje ya quedó en estado al montar; el
   // effect solo limpia la query para que un refresh no lo repita.
@@ -468,7 +470,15 @@ function AccountsGrid({
                 </p>
               )}
 
-              <div className="flex gap-2 mt-1 flex-wrap">
+              {!isAdmin && (
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  Solo un administrador puede conectar, renovar o desvincular
+                  cuentas.
+                </p>
+              )}
+
+              {isAdmin && (
+                <div className="flex gap-2 mt-1 flex-wrap">
                 {platform === "FACEBOOK" ? (
                   <>
                     <button
@@ -581,7 +591,8 @@ function AccountsGrid({
                     </button>
                   )
                 )}
-              </div>
+                </div>
+              )}
 
               {account?.status === "EXPIRED" && (
                 <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">

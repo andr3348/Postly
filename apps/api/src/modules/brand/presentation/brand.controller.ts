@@ -8,7 +8,9 @@ import {
   Param,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { AdminGuard } from '../../auth/infrastructure/admin.guard.js';
 import type { Brand } from '../domain/brand.entity.js';
 import { CreateBrandUseCase } from '../application/create-brand.use-case.js';
 import { GetBrandsUseCase } from '../application/get-brands.use-case.js';
@@ -33,6 +35,7 @@ export class BrandController {
    * Valida la entrada usando Zod (createBrandSchema) antes de llegar aquí.
    */
   @Post()
+  @UseGuards(AdminGuard)
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body({ schema: createBrandSchema }) body: CreateBrandDto,
@@ -64,6 +67,7 @@ export class BrandController {
    * Actualiza parcialmente la información de una marca.
    */
   @Patch(':id')
+  @UseGuards(AdminGuard)
   async update(
     @Param('id') id: string,
     @Body({ schema: updateBrandSchema }) body: UpdateBrandDto,
@@ -76,6 +80,7 @@ export class BrandController {
    * Elimina una marca de forma permanente por su ID.
    */
   @Delete(':id')
+  @UseGuards(AdminGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id') id: string): Promise<void> {
     await this.deleteBrandUseCase.execute(id);
