@@ -11,6 +11,30 @@ export const createUserSchema = z.object({
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
+export const updateUserSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Nombre requerido').max(100),
+    role: z.enum(['ADMIN', 'MARKETING']),
+    brandId: z.string().optional(),
+    password: z
+      .string()
+      .max(128)
+      .refine(
+        (value) => value === '' || value.length >= 8,
+        'La nueva contraseña debe tener al menos 8 caracteres',
+      ),
+  });
+
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export interface UserFormValues {
+  readonly name: string;
+  readonly email: string;
+  readonly password: string;
+  readonly role: UserRole;
+  readonly brandId: string;
+}
+
 export type UserRole = 'ADMIN' | 'MARKETING';
 export type UserAuditAction = 'CREATED' | 'DEACTIVATED' | 'REACTIVATED';
 

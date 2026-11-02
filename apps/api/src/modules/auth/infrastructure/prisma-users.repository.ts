@@ -8,6 +8,7 @@ import type {
 import type {
   CreateUserData,
   SetUserActiveData,
+  UpdateUserData,
   UsersRepository,
 } from '../domain/ports/users.repository.js';
 
@@ -76,6 +77,28 @@ export class PrismaUsersRepository implements UsersRepository {
         });
       }
       return created;
+    });
+    return toDomainUser(row);
+  }
+
+  async update(id: string, data: UpdateUserData): Promise<User | null> {
+    const existing = await this.prisma.client.user.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (existing === null) return null;
+
+    const row = await this.prisma.client.user.update({
+      where: { id },
+      data: {
+        ...(data.name === undefined ? {} : { name: data.name }),
+        ...(data.role === undefined ? {} : { role: data.role }),
+        ...(data.brandId === undefined ? {} : { brandId: data.brandId }),
+        ...(data.passwordHash === undefined
+          ? {}
+          : { passwordHash: data.passwordHash }),
+      },
+      include: deactivatedBySelect,
     });
     return toDomainUser(row);
   }

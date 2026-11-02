@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
 } from '@nestjs/common';
 import {
@@ -16,6 +17,7 @@ import { DeactivateUserUseCase } from '../application/deactivate-user.use-case.j
 import { ListUserAuditUseCase } from '../application/list-user-audit.use-case.js';
 import { ListUsersUseCase } from '../application/list-users.use-case.js';
 import { ReactivateUserUseCase } from '../application/reactivate-user.use-case.js';
+import { UpdateUserUseCase } from '../application/update-user.use-case.js';
 import type { SafeUser, UserAuditEvent } from '../domain/user.entity.js';
 import {
   createUserSchema,
@@ -25,6 +27,10 @@ import {
   deactivateUserSchema,
   type DeactivateUserDto,
 } from './schemas/deactivate-user.schema.js';
+import {
+  updateUserSchema,
+  type UpdateUserDto,
+} from './schemas/update-user.schema.js';
 
 /**
  * Gestión de cuentas desde el dashboard. Todo protegido por el guard global
@@ -35,6 +41,7 @@ export class UsersController {
   constructor(
     private readonly listUsers: ListUsersUseCase,
     private readonly createUser: CreateUserUseCase,
+    private readonly updateUser: UpdateUserUseCase,
     private readonly deactivateUser: DeactivateUserUseCase,
     private readonly reactivateUser: ReactivateUserUseCase,
     private readonly listUserAudit: ListUserAuditUseCase,
@@ -69,6 +76,24 @@ export class UsersController {
       },
     });
     return { user: created };
+  }
+
+  @Patch(':id')
+  async update(
+    @Param('id') id: string,
+    @Body({ schema: updateUserSchema }) body: UpdateUserDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ user: SafeUser }> {
+    const updated = await this.updateUser.execute({
+      ...body,
+      userId: id,
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
+    });
+    return { user: updated };
   }
 
   @Post(':id/deactivate')

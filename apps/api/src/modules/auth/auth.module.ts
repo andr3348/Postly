@@ -13,6 +13,7 @@ import { ListUsersUseCase } from './application/list-users.use-case.js';
 import { LoginUseCase } from './application/login.use-case.js';
 import { LogoutUseCase } from './application/logout.use-case.js';
 import { ReactivateUserUseCase } from './application/reactivate-user.use-case.js';
+import { UpdateUserUseCase } from './application/update-user.use-case.js';
 import { RefreshUseCase } from './application/refresh.use-case.js';
 import { RevokeAuthSessionUseCase } from './application/revoke-auth-session.use-case.js';
 import { RevokeOtherSessionsUseCase } from './application/revoke-other-sessions.use-case.js';
@@ -52,6 +53,7 @@ import { UsersController } from './presentation/users.controller.js';
     ListUserAuditUseCase,
     ListUsersUseCase,
     ReactivateUserUseCase,
+    UpdateUserUseCase,
     LoginUseCase,
     RefreshUseCase,
     LogoutUseCase,

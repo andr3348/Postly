@@ -1,9 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, use, useCallback, useEffect, useState } from "react";
+import {
+  Suspense,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { ROLE_LABEL } from "@/features/auth/role-label";
-import { useSessionUser } from "@/features/auth/session";
+import {
+  saveSessionUser,
+  useSessionUser,
+} from "@/features/auth/session";
 import { getBrandsCached } from "@/features/brands/api";
 import {
   createUser,
@@ -12,12 +22,14 @@ import {
   invalidateUsers,
   listUserAudit,
   reactivateUser,
+  updateUser,
   useUsersVersion,
 } from "@/features/users/api";
 import type {
   CreateUserInput,
   ManagedUser,
   UserAuditEvent,
+  UserFormValues,
 } from "@/features/users/schemas";
 import { UserForm } from "@/features/users/components/UserForm";
 import { Modal } from "@/shared/components/Modal";
@@ -52,11 +64,13 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
     brands.map((brand) => [brand.id, brand.name] as const),
   );
   const [showCreate, setShowCreate] = useState(false);
+  const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [deactivating, setDeactivating] = useState<ManagedUser | null>(null);
   const [reactivating, setReactivating] = useState<ManagedUser | null>(null);
   const [auditing, setAuditing] = useState<ManagedUser | null>(null);
 
   const closeCreate = useCallback(() => setShowCreate(false), []);
+  const closeEdit = useCallback(() => setEditing(null), []);
   const closeDeactivate = useCallback(() => setDeactivating(null), []);
   const closeReactivate = useCallback(() => setReactivating(null), []);
   const closeAudit = useCallback(() => setAuditing(null), []);
@@ -64,6 +78,27 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
   const handleCreate = async (data: CreateUserInput) => {
     await createUser(data);
     setShowCreate(false);
+    invalidateUsers();
+  };
+
+  const handleEdit = async (values: UserFormValues) => {
+    if (editing === null) return;
+    const { user: updated } = await updateUser(editing.id, {
+      name: values.name,
+      role: values.role,
+      ...(values.brandId === '' ? {} : { brandId: values.brandId }),
+      password: values.password,
+    });
+    if (editing.id === currentUserId) {
+      saveSessionUser({
+        id: updated.id,
+        email: updated.email,
+        name: updated.name,
+        role: updated.role,
+        brandId: updated.brandId,
+      });
+    }
+    setEditing(null);
     invalidateUsers();
   };
 
@@ -111,6 +146,25 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
         />
       </Modal>
 
+      <Modal title="Editar usuario" open={editing !== null} onClose={closeEdit}>
+        {editing !== null && (
+          <UserForm
+            brands={brands}
+            mode="edit"
+            initial={{
+              name: editing.name,
+              email: editing.email,
+              role: editing.role,
+              brandId: editing.brandId,
+            }}
+            isSelf={editing.id === currentUserId}
+            submitLabel="Guardar cambios"
+            onSubmit={handleEdit}
+            onCancel={closeEdit}
+          />
+        )}
+      </Modal>
+
       {deactivating !== null && (
         <DeactivateUserDialog
           user={deactivating}
@@ -138,7 +192,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] shadow-xs overflow-hidden">
+        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] shadow-xs overflow-visible">
           <div className="hidden lg:grid grid-cols-[1.5fr_1.8fr_0.9fr_1.1fr_auto] gap-4 px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-[#2d374e]">
             <span>Usuario</span>
             <span>Correo</span>
@@ -157,6 +211,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
                   : (brandNameById.get(user.brandId) ?? "Marca no disponible")
               }
               isCurrent={user.id === currentUserId}
+              onEdit={() => setEditing(user)}
               onDeactivate={() => setDeactivating(user)}
               onReactivate={() => setReactivating(user)}
               onAudit={() => setAuditing(user)}
@@ -172,6 +227,7 @@ interface UserRowProps {
   readonly user: ManagedUser;
   readonly brandName: string;
   readonly isCurrent: boolean;
+  readonly onEdit: () => void;
   readonly onDeactivate: () => void;
   readonly onReactivate: () => void;
   readonly onAudit: () => void;
@@ -181,6 +237,7 @@ function UserRow({
   user,
   brandName,
   isCurrent,
+  onEdit,
   onDeactivate,
   onReactivate,
   onAudit,
@@ -244,39 +301,162 @@ function UserRow({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-start lg:justify-end gap-1.5">
-        <button
-          type="button"
-          onClick={onAudit}
-          className="text-[11px] font-medium rounded-lg px-3 h-8 cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
-        >
-          Historial
-        </button>
-        {user.isActive ? (
-          <button
-            type="button"
-            onClick={onDeactivate}
-            disabled={isCurrent}
-            title={
-              isCurrent
-                ? "No puedes desactivar tu propia cuenta"
-                : "Desactivar cuenta"
-            }
-            className="text-[11px] font-medium rounded-lg px-3 h-8 cursor-pointer text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Desactivar
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onReactivate}
-            className="text-[11px] font-medium rounded-lg px-3 h-8 cursor-pointer text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40 transition-colors"
-          >
-            Reactivar
-          </button>
-        )}
+      <div className="flex items-center justify-start lg:justify-end">
+        <UserActionsMenu
+          isSelf={isCurrent}
+          isActive={user.isActive}
+          onEdit={onEdit}
+          onAudit={onAudit}
+          onDeactivate={onDeactivate}
+          onReactivate={onReactivate}
+        />
       </div>
     </div>
+  );
+}
+
+function UserActionsMenu({
+  isSelf,
+  isActive,
+  onEdit,
+  onAudit,
+  onDeactivate,
+  onReactivate,
+}: {
+  readonly isSelf: boolean;
+  readonly isActive: boolean;
+  readonly onEdit: () => void;
+  readonly onAudit: () => void;
+  readonly onDeactivate: () => void;
+  readonly onReactivate: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (
+        menuRef.current !== null &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={menuRef} className="relative inline-block text-left">
+      <button
+        type="button"
+        aria-label="Acciones del usuario"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-[#2d374e] dark:hover:text-white transition-colors cursor-pointer"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="w-5 h-5"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="5" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="12" cy="19" r="1.8" />
+        </svg>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 z-30 mt-1 w-44 rounded-xl border border-gray-100 dark:border-[#2d374e] bg-white dark:bg-[#232a3e] py-1.5 shadow-lg"
+        >
+          <MenuItem
+            onClick={() => {
+              setOpen(false);
+              onEdit();
+            }}
+          >
+            Editar
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              setOpen(false);
+              onAudit();
+            }}
+          >
+            Historial
+          </MenuItem>
+          {isActive ? (
+            <MenuItem
+              danger
+              disabled={isSelf}
+              title={
+                isSelf
+                  ? "No puedes desactivar tu propia cuenta"
+                  : "Desactivar cuenta"
+              }
+              onClick={() => {
+                setOpen(false);
+                onDeactivate();
+              }}
+            >
+              Desactivar
+            </MenuItem>
+          ) : (
+            <MenuItem
+              onClick={() => {
+                setOpen(false);
+                onReactivate();
+              }}
+            >
+              Reactivar
+            </MenuItem>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuItem({
+  children,
+  onClick,
+  danger = false,
+  disabled = false,
+  title,
+}: {
+  readonly children: React.ReactNode;
+  readonly onClick: () => void;
+  readonly danger?: boolean;
+  readonly disabled?: boolean;
+  readonly title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+        danger
+          ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+          : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e]"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 

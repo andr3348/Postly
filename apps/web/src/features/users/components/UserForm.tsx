@@ -4,28 +4,46 @@ import { useState } from "react";
 import type { Brand } from "@/features/brands/api";
 import {
   createUserSchema,
+  updateUserSchema,
   type CreateUserInput,
+  type UpdateUserInput,
+  type UserFormValues,
 } from "@/features/users/schemas";
 
 interface UserFormProps {
   readonly brands: readonly Brand[];
+  readonly mode?: "create" | "edit";
+  readonly initial?: {
+    readonly name: string;
+    readonly email: string;
+    readonly role: CreateUserInput["role"];
+    readonly brandId: string | null;
+  };
+  readonly isSelf?: boolean;
   readonly submitLabel: string;
-  readonly onSubmit: (data: CreateUserInput) => Promise<void>;
+  readonly onSubmit: (values: UserFormValues) => Promise<void>;
   readonly onCancel?: () => void;
 }
 
-/** Formulario de alta de usuarios del dashboard (solo ADMIN). */
+/** Formulario de alta/edición de usuarios del dashboard (solo ADMIN). */
 export function UserForm({
   brands,
+  mode = "create",
+  initial,
+  isSelf = false,
   submitLabel,
   onSubmit,
   onCancel,
 }: UserFormProps) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [email, setEmail] = useState(initial?.email ?? "");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<CreateUserInput["role"]>("MARKETING");
-  const [brandId, setBrandId] = useState(brands[0]?.id ?? "");
+  const [role, setRole] = useState<CreateUserInput["role"]>(
+    initial?.role ?? "MARKETING",
+  );
+  const [brandId, setBrandId] = useState(
+    initial?.brandId ?? (mode === "create" ? (brands[0]?.id ?? "") : ""),
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
@@ -34,21 +52,38 @@ export function UserForm({
     e.preventDefault();
     setErrorMsg("");
 
-    const parsed = createUserSchema.safeParse({
-      name,
-      email,
-      password,
-      role,
-      brandId,
-    });
-    if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
-      return;
+    let values: UserFormValues;
+    if (mode === "create") {
+      const parsed = createUserSchema.safeParse({
+        name,
+        email,
+        password,
+        role,
+        brandId,
+      });
+      if (!parsed.success) {
+        setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
+        return;
+      }
+      values = { ...parsed.data };
+    } else {
+      const parsed: ReturnType<typeof updateUserSchema.safeParse> =
+        updateUserSchema.safeParse({ name, role, brandId, password });
+      if (!parsed.success) {
+        setErrorMsg(parsed.error.issues[0]?.message ?? "Datos inválidos");
+        return;
+      }
+      const data: UpdateUserInput = parsed.data;
+      values = {
+        ...data,
+        brandId: data.brandId ?? "",
+        email: initial?.email ?? "",
+      };
     }
 
     setSaving(true);
     try {
-      await onSubmit(parsed.data);
+      await onSubmit(values);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "No se pudo guardar");
     } finally {
@@ -78,20 +113,33 @@ export function UserForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="maria@almaquinta.com"
-          required
-          className={inputClass}
+          required={mode === "create"}
+          disabled={mode === "edit"}
+          className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
         />
+        {mode === "edit" && (
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            El correo no se puede cambiar.
+          </span>
+        )}
       </Field>
 
-      <Field label="Contraseña">
+      <Field
+        label={mode === "create" ? "Contraseña" : "Nueva contraseña (opcional)"}
+      >
         <div className="relative">
           <input
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Mínimo 8 caracteres"
-            required
+            placeholder={
+              mode === "create"
+                ? "Mínimo 8 caracteres"
+                : "Dejar vacío para mantener la actual"
+            }
+            required={mode === "create"}
             className={`${inputClass} pr-20`}
+            autoComplete="new-password"
           />
           <button
             type="button"
@@ -107,11 +155,14 @@ export function UserForm({
         <select
           value={brandId}
           onChange={(e) => setBrandId(e.target.value)}
-          disabled={brands.length <= 1}
+          disabled={brands.length <= 1 || isSelf}
           className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
-          required
+          required={mode === "create"}
         >
-          {brands.length === 0 && (
+          {mode === "edit" && initial?.brandId === null && (
+            <option value="">Global (bootstrap)</option>
+          )}
+          {brands.length === 0 && mode === "create" && (
             <option value="">No hay marcas disponibles</option>
           )}
           {brands.map((brand) => (
@@ -120,22 +171,33 @@ export function UserForm({
             </option>
           ))}
         </select>
+        {isSelf && (
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            No puedes cambiar tu propia marca.
+          </span>
+        )}
       </Field>
 
       <Field label="Rol">
         <select
           value={role}
           onChange={(e) => setRole(e.target.value as CreateUserInput["role"])}
-          className={inputClass}
+          disabled={isSelf}
+          className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
         >
           <option value="MARKETING">Marketing</option>
           <option value="ADMIN">Administrador</option>
         </select>
+        {isSelf && (
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            No puedes cambiar tu propio rol.
+          </span>
+        )}
       </Field>
 
       <p className="text-[11px] text-gray-500 dark:text-gray-400">
-        El usuario quedará limitado a la marca elegida y podrá iniciar sesión
-        en <span className="font-medium">/login</span> con estas credenciales.
+        El usuario queda limitado a la marca elegida. Su correo es el usuario de
+        acceso en <span className="font-medium">/login</span>.
       </p>
 
       <div className="flex gap-2.5 mt-1">

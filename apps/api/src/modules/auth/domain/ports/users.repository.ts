@@ -17,6 +17,14 @@ export interface CreateUserData {
 }
 
 /** Cambio de estado con su evento de auditoría (misma transacción). */
+/** Campos editables de una cuenta (email inmutable). */
+export interface UpdateUserData {
+  readonly name?: string;
+  readonly role?: UserRole;
+  readonly brandId?: string;
+  readonly passwordHash?: string;
+}
+
 export interface SetUserActiveData {
   readonly userId: string;
   readonly isActive: boolean;
@@ -36,6 +44,8 @@ export interface UsersRepository {
   findAll(brandId?: string | null): Promise<User[]>;
   countActiveAdmins(): Promise<number>;
   create(data: CreateUserData): Promise<User>;
+  /** Devuelve `null` si el usuario no existe. */
+  update(id: string, data: UpdateUserData): Promise<User | null>;
   /** Devuelve `null` si el usuario no existe. */
   setActive(data: SetUserActiveData): Promise<User | null>;
   listAudit(targetUserId: string): Promise<UserAuditEvent[]>;

@@ -74,6 +74,7 @@ export function stubUsersRepository(
     findAll: async () => [],
     countActiveAdmins: async () => 1,
     create: async (data) => ({ ...BASE_USER, ...data }),
+    update: async (_id, data) => ({ ...BASE_USER, ...data }),
     setActive: async (data) => ({
       ...BASE_USER,
       isActive: data.isActive,

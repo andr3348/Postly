@@ -101,8 +101,9 @@ Facebook el formato sí elige el flujo (`/videos` o `video_reels`).
 
 **Caso extremo ADMIN** (todo lo de MARKETING, más): aprueba/rechaza/publica
 ahora, gestiona marcas (`/brands`), cuentas (`/brands/:id/accounts`, incluyendo
-desconectar `EXPIRED`) y usuarios (`/users`: alta, desactivación con motivo,
-reactivación y auditoría; no hay borrado), y ve todo sin filtro de autor. El
+desconectar `EXPIRED`) y usuarios (`/users`: alta, edición, desactivación con
+motivo, reactivación y auditoría; no hay borrado), y ve todo sin filtro de
+autor. El
 sistema es privado: no hay auto-registro; el primer ADMIN nace del seed (global,
 sin marca) y desde `/dashboard/users` crea las demás cuentas **asignando una
 marca**. Cada usuario creado queda limitado a esa marca: el switcher, marcas,

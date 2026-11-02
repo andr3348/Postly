@@ -128,6 +128,25 @@ describe('Users (e2e)', () => {
       .send({ email: createdEmail, password: 'secreto-123' })
       .expect(200);
 
+    const edited = await admin
+      .patch(`/api/users/${created.body.user.id}`)
+      .send({
+        name: 'Marketing editado',
+        role: 'ADMIN',
+        brandId,
+        password: 'nueva-clave-123',
+      })
+      .expect(200);
+    expect(edited.body.user).toMatchObject({
+      name: 'Marketing editado',
+      role: 'ADMIN',
+      brandId,
+    });
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: createdEmail, password: 'nueva-clave-123' })
+      .expect(200);
+
     await admin
       .post('/api/users')
       .send({

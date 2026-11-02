@@ -26,6 +26,8 @@ POST   /auth/sessions/revoke-others→ cierra todas menos la actual             
 GET    /users                      → { users: SafeUser[] }                      (solo ADMIN; createdAt DESC)
 POST   /users                      → { user: SafeUser }                         (solo ADMIN; 201; 409 email;
                                                                                 body: name,email,password,role,brandId)
+PATCH  /users/:id                  → { user: SafeUser }                         (solo ADMIN; name/role/brandId/password?;
+                                                                                email inmutable)
 POST   /users/:id/deactivate       → { user: SafeUser }                         (solo ADMIN; body: reason?)
 POST   /users/:id/reactivate       → { user: SafeUser }                         (solo ADMIN)
 GET    /users/:id/audit            → { events: UserAuditEvent[] }               (solo ADMIN)
@@ -71,8 +73,8 @@ Capas (`src/modules/auth/`):
   `Login` / `Refresh` / `Logout` / `GetMe` /
   `ListAuthSessions` / `RevokeAuthSession` / `RevokeOtherSessions`, más
   `AuthSessionIssuer` (crea la sesión y emite el par en login) y la gestión
-  de cuentas `CreateUser` / `ListUsers` / `DeactivateUser` / `ReactivateUser` /
-  `ListUserAudit` (solo ADMIN; no emiten sesión). Mensaje único ante email
+  de cuentas `CreateUser` / `UpdateUser` / `ListUsers` / `DeactivateUser` /
+  `ReactivateUser` / `ListUserAudit` (solo ADMIN; no emiten sesión). Mensaje único ante email
   inexistente o password incorrecto.
 - `infrastructure/` — `PrismaUsersRepository`, `PrismaBrandLookup` y
   `PrismaAuthSessionsRepository` (rotación transaccional, detección de reuso,
