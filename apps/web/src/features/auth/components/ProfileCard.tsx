@@ -9,7 +9,7 @@ function initials(name: string): string {
 }
 
 /**
- * Vista de perfil (solo lectura según contratos existentes de login/register/me).
+ * Vista de perfil (solo lectura según los contratos de login/me).
  * Muestra el nombre y el rol autenticados por el backend.
  */
 export function ProfileCard() {

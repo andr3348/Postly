@@ -9,7 +9,7 @@ import { getMe } from "./api";
  * Sesión de usuario en el cliente (solo lectura).
  *
  * Se alimenta de:
- * 1. Lo retornado por POST /auth/login y /auth/register ({ user }).
+ * 1. Lo retornado por POST /auth/login ({ user }).
  * 2. GET /auth/me (sonda protegida del backend) si se recarga la página o se navega directamente.
  *
  * Se persiste en localStorage para evitar parpadeos y se mantiene sincronizado.
@@ -42,7 +42,7 @@ function notify(): void {
   for (const listener of listeners) listener();
 }
 
-/** Guarda el usuario devuelto por `POST /auth/login`, `/auth/register` o `GET /auth/me`. */
+/** Guarda el usuario devuelto por `POST /auth/login` o `GET /auth/me`. */
 export function saveSessionUser(user: AuthUser): void {
   if (typeof window !== "undefined") {
     try {

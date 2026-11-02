@@ -1,10 +1,8 @@
 import { ApiError, apiJson } from '@/lib/api';
 import {
   loginSchema,
-  registerSchema,
   type AuthUser,
   type LoginInput,
-  type RegisterInput,
 } from './schemas';
 
 /**
@@ -19,18 +17,6 @@ export async function login(input: LoginInput): Promise<{ user: AuthUser }> {
     });
   } catch (error) {
     throw toSpanish(error, 'Credenciales inválidas');
-  }
-}
-
-export async function register(input: RegisterInput): Promise<{ user: AuthUser }> {
-  try {
-    return await apiJson<{ user: AuthUser }>('/auth/register', {
-      method: 'POST',
-      // El backend ignora `role` (siempre MARKETING; el admin nace del seed).
-      data: registerSchema.parse(input),
-    });
-  } catch (error) {
-    throw toSpanish(error, 'Error al registrar el usuario');
   }
 }
 
