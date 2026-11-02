@@ -16,7 +16,6 @@ hasheado (SHA-256)** y se rota en cada refresh. Cada login crea una
 revocación inmediata.
 
 ```text
-POST   /auth/register              → Set-Cookie access+refresh + { user }        (201; 409 si el email existe)
 POST   /auth/login                 → Set-Cookie access+refresh + { user }        (200; 401 credencial inválida; body: rememberMe?)
 POST   /auth/refresh               → lee Cookie refresh; rota el par + { user }  (200; 401 refresh inválido/reusado/ausente)
 POST   /auth/logout                → revoca la sesión y borra cookies            (204; público e idempotente)
@@ -24,7 +23,14 @@ GET    /auth/me                    → SafeUser                                 
 GET    /auth/sessions              → AuthSessionView[]                           (protegida; marca la actual)
 DELETE /auth/sessions/:sessionId   → revoca una sesión propia                    (204; si es la actual, borra cookies)
 POST   /auth/sessions/revoke-others→ cierra todas menos la actual                (204)
+GET    /users                      → { users: SafeUser[] }                      (solo ADMIN; createdAt DESC)
+POST   /users                      → { user: SafeUser }                         (solo ADMIN; 201; 409 email;
+                                                                                body: name,email,password,role)
 ```
+
+El alta pública `POST /auth/register` se eliminó: solo un `ADMIN` crea cuentas
+desde `POST /users`. Esa ruta **no inicia sesión** ni fija cookies; el usuario
+creado entra después con `POST /auth/login`.
 
 Capas (`src/modules/auth/`):
 
@@ -34,9 +40,10 @@ Capas (`src/modules/auth/`):
   `TOKEN_ISSUER` (access JWT), `REFRESH_TOKEN_SERVICE` (emisión/hash del
   refresh opaco), `AUTH_SESSIONS_REPOSITORY` y `SESSION_ISSUER`.
 - `application/` — casos de uso puros que dependen solo de puertos:
-  `Register` / `Login` / `Refresh` / `Logout` / `GetMe` /
+  `Login` / `Refresh` / `Logout` / `GetMe` /
   `ListAuthSessions` / `RevokeAuthSession` / `RevokeOtherSessions`, más
-  `AuthSessionIssuer` (crea la sesión y emite el par en login/registro).
+  `AuthSessionIssuer` (crea la sesión y emite el par en login) y la gestión
+  de cuentas `CreateUser` / `ListUsers` (solo ADMIN; no emiten sesión).
   Mensaje único ante email inexistente o password incorrecto.
 - `infrastructure/` — `PrismaUsersRepository` y
   `PrismaAuthSessionsRepository` (rotación transaccional, detección de reuso,
@@ -44,9 +51,10 @@ Capas (`src/modules/auth/`):
   access con `sub`, `email`, `role`, `sid`), `CryptoRefreshTokenService`
   (random + SHA-256), `JwtAuthGuard` global (sin passport, a propósito) con
   opt-out `@Public()`.
-- `presentation/` — controller delgado (sin try-catch), schemas Zod
-  (`register` / `login` / `refresh`), `@CurrentUser()` y fijado/borrado de
-  cookies.
+- `presentation/` — controllers delgados (sin try-catch), schemas Zod
+  (`login` / `refresh` / `create-user`), `@CurrentUser()` y fijado/borrado de
+  cookies. `UsersController` expone `GET /users` y `POST /users`; la
+  autorización ADMIN vive en los casos de uso (`ForbiddenError` → 403).
 
 Traducción dominio→HTTP centralizada en `src/shared/filters.ts`
 (`DomainExceptionFilter`, global vía `APP_FILTER`). Compartidos transversales
@@ -110,11 +118,12 @@ expuesto a XSS vía JS). Viajan en cookies `HttpOnly`, `SameSite=Lax`,
 `Path=/` y `Secure` solo en producción. Con “Mantener sesión activa”
 (`rememberMe: true`) ambas cookies son persistentes (`Max-Age`: access 15 min,
 refresh 7 días por default); sin él son cookies de sesión y mueren al cerrar
-el navegador. El registro crea una sesión no persistente. Nombres y opciones
-centralizados en `infrastructure/auth-cookies.ts`.
+el navegador. Los usuarios creados por un ADMIN no reciben sesión: deben
+hacer login. Nombres y opciones centralizados en
+`infrastructure/auth-cookies.ts`.
 
 **Limpieza.** Las sesiones vencidas del usuario se eliminan de forma
-oportunista en login/registro (`deleteExpiredForUser`); no hay cron en esta
+oportunista en login (`deleteExpiredForUser`); no hay cron en esta
 fase. La ventana de gracia de refresh concurrentes es de 15 s.
 
 **CSRF.** Al autenticar por cookie, los POST quedan expuestos a CSRF

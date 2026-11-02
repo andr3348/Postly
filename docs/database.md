@@ -173,8 +173,8 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
   cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
   `dataHash`; aplicada con `migrate deploy`).
-El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: único bootstrap
-del rol ADMIN, pues `register` siempre crea MARKETING) + 1 marca + 1 usuario
+El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: bootstrap
+inicial; después un ADMIN crea más cuentas con `POST /users`) + 1 marca + 1 usuario
 marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED
 aprobada con 2 targets y métricas + 1 DRAFT con contenido editable
 (`prisma db seed`, re-ejecutable; falla rápido sin las env).
