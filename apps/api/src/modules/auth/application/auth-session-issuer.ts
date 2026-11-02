@@ -16,7 +16,7 @@ import { TOKEN_ISSUER, type TokenIssuer } from '../domain/ports/token-issuer.por
 import { toSafeUser, type User } from '../domain/user.entity.js';
 
 /**
- * Crea una sesión nueva (login/registro) y emite el par:
+ * Crea una sesión nueva (login) y emite el par:
  * access JWT corto + refresh opaco. El refresh en claro solo se devuelve
  * al controller para la cookie; en BD queda su hash.
  */

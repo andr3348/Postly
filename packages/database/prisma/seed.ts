@@ -21,6 +21,8 @@ async function main() {
   await prisma.publicationTarget.deleteMany();
   await prisma.publication.deleteMany();
   await prisma.connectedAccount.deleteMany();
+  // La auditoría referencia User con RESTRICT: limpiarla antes que usuarios.
+  await prisma.userAuditLog.deleteMany();
   await prisma.user.deleteMany();
   await prisma.brand.deleteMany();
 
@@ -31,6 +33,7 @@ async function main() {
       email: requiredEnv('SEED_ADMIN_EMAIL'),
       name: 'Administrador',
       role: 'ADMIN',
+      isActive: true,
       passwordHash: await argon2.hash(requiredEnv('SEED_ADMIN_PASSWORD'), {
         type: argon2.argon2id,
       }),
@@ -41,6 +44,7 @@ async function main() {
     data: {
       email: 'marketing@almaquinta.com',
       name: 'Equipo Marketing',
+      isActive: true,
       passwordHash: await argon2.hash(requiredEnv('SEED_MARKETING_PASSWORD'), {
         type: argon2.argon2id,
       }),

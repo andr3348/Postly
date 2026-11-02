@@ -1,4 +1,8 @@
-import type { User, UserRole } from '../user.entity.js';
+import type {
+  User,
+  UserAuditEvent,
+  UserRole,
+} from '../user.entity.js';
 
 /** Datos mínimos para crear un usuario (el hash ya viene calculado). */
 export interface CreateUserData {
@@ -6,6 +10,17 @@ export interface CreateUserData {
   readonly name: string;
   readonly passwordHash: string;
   readonly role?: UserRole;
+  /** ADMIN que crea la cuenta; se registra en `UserAuditLog`. */
+  readonly createdById?: string | null;
+}
+
+/** Cambio de estado con su evento de auditoría (misma transacción). */
+export interface SetUserActiveData {
+  readonly userId: string;
+  readonly isActive: boolean;
+  readonly actorId: string;
+  readonly reason: string | null;
+  readonly now: Date;
 }
 
 /**
@@ -15,7 +30,12 @@ export interface CreateUserData {
 export interface UsersRepository {
   findByEmail(email: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
+  findAll(): Promise<User[]>;
+  countActiveAdmins(): Promise<number>;
   create(data: CreateUserData): Promise<User>;
+  /** Devuelve `null` si el usuario no existe. */
+  setActive(data: SetUserActiveData): Promise<User | null>;
+  listAudit(targetUserId: string): Promise<UserAuditEvent[]>;
 }
 
 export const USERS_REPOSITORY: unique symbol = Symbol('UsersRepository');

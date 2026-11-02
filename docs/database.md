@@ -46,9 +46,17 @@ User  1 ──N AuthSession 1 ──N RefreshToken
 - `User` — personal de marketing. `email` único, `name`, `passwordHash`
   (**argon2id**, nunca texto plano — ver decisión en `docs/backend.md`),
   `role` (`ADMIN` | `MARKETING`, default `MARKETING`), `createdAt`/`updatedAt`.
-  Relaciones renombradas: `createdPublications` (lo que redactó) y
-  `approvedPublications` (lo que aprobó); las cuentas conectadas se movieron a
-  `Brand`. Índice `[role]`.
+  **Soft delete**: `isActive` (default `true`), `deactivatedAt` y
+  `deactivatedById` (FK a otro `User`, `SET NULL`); las cuentas nunca se borran
+  para conservar publicaciones, sesiones y auditoría. Relaciones renombradas:
+  `createdPublications` (lo que redactó) y `approvedPublications` (lo que
+  aprobó); las cuentas conectadas se movieron a `Brand`. Índices `[role]` e
+  `[isActive]`.
+- `UserAuditLog` — historial inmutable de cuentas: `targetUserId` (usuario
+  afectado, FK `RESTRICT`), `actorUserId` (ADMIN que ejecutó, FK `SET NULL`),
+  `action` (`CREATED` | `DEACTIVATED` | `REACTIVATED`), `reason` opcional,
+  `metadata` JSONB y `createdAt`. Índices `[targetUserId, createdAt]` y
+  `[actorUserId, createdAt]`.
 - `AuthSession` — una fila por login/dispositivo (multisesión): `userId`,
   `persistent` (eligió “Mantener sesión activa”), `userAgent`/`ip` acotados,
   `expiresAt`, `lastUsedAt`, `revokedAt` (NULL = activa), `createdAt`/`updatedAt`.
@@ -127,7 +135,9 @@ User  1 ──N AuthSession 1 ──N RefreshToken
 TargetMetric`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
 `User → AuthSession → RefreshToken` y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra
-lo que aprobó); índices `[userId, status]` (bandeja por estado),
+lo que aprobó); `UserAuditLog.targetUser` usa `RESTRICT` para impedir borrar
+cuentas con historial, y `actorUser` usa `SET NULL`; índices `[userId, status]`
+(bandeja por estado),
 `[brandId, createdAt]` (biblioteca de medios, más recientes primero) e índice
 `[publicationTargetId, capturedAt]` (series temporales).
 
@@ -173,8 +183,8 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
   cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
   `dataHash`; aplicada con `migrate deploy`).
-El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: único bootstrap
-del rol ADMIN, pues `register` siempre crea MARKETING) + 1 marca + 1 usuario
+El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: bootstrap
+inicial; después un ADMIN crea más cuentas con `POST /users`) + 1 marca + 1 usuario
 marketing (hash real desde `SEED_MARKETING_PASSWORD`) + 1 publicación PUBLISHED
 aprobada con 2 targets y métricas + 1 DRAFT con contenido editable
 (`prisma db seed`, re-ejecutable; falla rápido sin las env).

@@ -22,6 +22,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   UsersIcon,
+  UserManagementIcon,
 } from "@/shared/components/icons/DashboardIcons";
 
 interface DashboardSidebarProps {
@@ -35,6 +36,8 @@ interface NavItem {
   name: string;
   href: string;
   icon: (props: React.SVGProps<SVGSVGElement>) => React.JSX.Element;
+  /** Solo visible para usuarios con rol ADMIN. */
+  adminOnly?: boolean;
 }
 
 /**
@@ -52,6 +55,12 @@ const navItems: NavItem[] = [
   },
   { name: "Biblioteca", href: "/dashboard/library", icon: LibraryIcon },
   { name: "Cuentas", href: "/dashboard/accounts", icon: UsersIcon },
+  {
+    name: "Usuarios",
+    href: "/dashboard/users",
+    icon: UserManagementIcon,
+    adminOnly: true,
+  },
   { name: "Informes", href: "/dashboard/analytics", icon: ReportsIcon },
 ];
 
@@ -133,6 +142,9 @@ export function DashboardSidebar({
           {/* Menú de Navegación */}
           <nav className="flex flex-col gap-1.5 mt-2">
             {navItems.map((item) => {
+              if (item.adminOnly === true && user?.role !== "ADMIN") {
+                return null;
+              }
               const Icon = item.icon;
               const isActive =
                 item.href === "/dashboard"

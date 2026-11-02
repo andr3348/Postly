@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 import { decrypt } from './../src/shared/encryption.js';
 import { LinkedInOAuthError } from './../src/shared/errors.js';
 import {
@@ -98,10 +99,7 @@ describe('LinkedInOAuth (e2e)', () => {
 
   async function registerAndCreateBrand(): Promise<ReturnType<typeof request.agent>> {
     const agent = request.agent(app.getHttpServer());
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E LinkedIn', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E LinkedIn' });
     const brand = await agent
       .post('/api/brands')
       .send({ name: 'Marca LinkedIn E2E' })

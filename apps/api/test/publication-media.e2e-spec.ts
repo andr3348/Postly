@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 
 /**
  * Galería de medios: solo publicaciones con `modelMedia`, acotadas por marca,
@@ -40,11 +41,11 @@ describe('Publication media library (e2e)', () => {
   it('lists only fal media for the brand, newest first, with filters and pagination', async () => {
     const agent = request.agent(app.getHttpServer());
 
-    const registered = await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E Media', password: 'secreto-123' })
-      .expect(201);
-    const userId = registered.body.user.id as string;
+    const registered = await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Media',
+    });
+    const userId = registered.id;
 
     const brand = await agent
       .post('/api/brands')

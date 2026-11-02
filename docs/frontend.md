@@ -1,6 +1,6 @@
 # Frontend — `apps/web` (Next.js 16.3.5, React 19, Tailwind 4)
 
-> Estado: Autenticación tradicional completada (login/registro, multisesión y logout con revocación). Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
+> Estado: Autenticación tradicional completada (login, multisesión y logout con revocación); el alta de cuentas es exclusiva de ADMIN desde `/dashboard/users`. Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
 > Integración con backend NestJS activa mediante cookies HttpOnly, sesión sincronizada cliente y proxy `/api`.
 > Asistente IA de ideas (Gemini) y modo Agente integrados en la creación de publicaciones.
 > Biblioteca de medios (`/dashboard/library`) completada sobre R2/fal.ai (solo lectura).
@@ -20,15 +20,18 @@ Esta capa pertenece exclusivamente al **Next.js App Router** y sus rutas se nomb
 
 ### B. Capa de Negocio / Módulos (`src/features/`)
 
-Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `dashboard`, `brands`, `publications`, `library`, `analytics`):
+Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `users`, `dashboard`, `brands`, `publications`, `library`, `analytics`):
 
 - **`src/features/auth`:**
-  - Componentes de UI: `LoginForm.tsx` (incluye “Mantener sesión activa”), `ProfileCard.tsx` y `SessionsCard.tsx` (perfil y sesiones activas en `/dashboard/profile`).
-  - Servicios API: `api.ts` (expone `login`, `register`, `getMe`, `logout`, `listAuthSessions`, `revokeAuthSession` y `revokeOtherAuthSessions`), `schemas.ts` (esquemas Zod).
+  - Componentes de UI: `LoginForm.tsx` (incluye “Mantener sesión activa” y “¿Olvidó su contraseña?”), `ProfileCard.tsx` y `SessionsCard.tsx` (perfil y sesiones activas en `/dashboard/profile`). El alta pública no existe.
+  - Servicios API: `api.ts` (expone `login`, `getMe`, `logout`, `listAuthSessions`, `revokeAuthSession` y `revokeOtherAuthSessions`), `schemas.ts` (esquemas Zod).
   - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth, se auto-sincroniza con `GET /auth/me` y reacciona al evento `postly:session-expired` limpiando el usuario local), `role-label.ts` (etiquetas en español para roles).
+- **`src/features/users`:**
+  - `api.ts`: contrato tipado de `GET /users`, `POST /users`, desactivación, reactivación y auditoría, con caché invalidable.
+  - `components/UserForm.tsx` y `UsersManager.tsx`: alta de cuentas y listado responsive con estado Activo/Inactivo, desactivación con motivo, reactivación e historial (`GET /users/:id/audit`). La vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`; no existe acción de borrado.
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
-  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema.
+  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. El item “Usuarios” solo aparece con rol `ADMIN`.
   - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`).
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.
 - **`src/features/ai`:**
@@ -65,9 +68,9 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 - **Rutas estrictamente en inglés**: `/login`, `/dashboard`, `/dashboard/profile`, `/dashboard/brands`, etc.
 - **Sin `fetch`/axios crudo en componentes**: cada feature expone `api.ts` (llamadas tipadas sobre el cliente central) + `schemas.ts` (Zod cliente espejando límites del backend con `z.email()`/`z.url()` top-level, nunca los métodos deprecados de `z.string()`; el backend siempre revalida).
 - **Eventos de form**: `React.SubmitEvent` (`FormEvent` está deprecado en `@types/react`).
-- **`src/lib/api.ts`**: cliente axios (`withCredentials` + baseURL `/api`) con interceptor refresh-on-401 single-flight (un reintento) y `apiJson<T>` (errores → `ApiError` con mensaje, `code`, `model` y `retryable` en español; los componentes llaman vía la capa `api.ts` de cada feature). Si el refresh falla emite `postly:session-expired`. Verificado en vivo: register → cookies → refresh → `/me` 200/401 y multisesión (listar/revocar).
+- **`src/lib/api.ts`**: cliente axios (`withCredentials` + baseURL `/api`) con interceptor refresh-on-401 single-flight (un reintento) y `apiJson<T>` (errores → `ApiError` con mensaje, `code`, `model` y `retryable` en español; los componentes llaman vía la capa `api.ts` de cada feature). Si el refresh falla emite `postly:session-expired`. Verificado en vivo: login → cookies → refresh → `/me` 200/401 y multisesión (listar/revocar).
 - **Sin `any` en `catch`**: `unknown` + narrowing (`err instanceof Error`).
-- **Sin selector de rol en register**: el backend lo ignora (siempre MARKETING; el admin nace del seed).
+- **Rol solo en la vista ADMIN**: el alta pública no existe; solo `/dashboard/users` (`GET/POST /users`) permite elegir `ADMIN` o `MARKETING`, y el backend rechaza a quien no sea `ADMIN`.
 - **Estilos de tema**: Paleta institucional en modo claro (fondo `#e9edf2`, texto `#083A3D`) y modo oscuro (fondo `#151922`, tarjetas `#232a3e`, texto blanco).
 
 ## 4. Mapa de vistas
@@ -77,6 +80,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Login institucional                | `/login`                        | Completado    | `POST /auth/login` — Set-Cookie + `{ user }`; `rememberMe` define cookie persistente vs de sesión |
 | Dashboard home (Shell + Resumen)   | `/dashboard`                    | Completado    | `GET /analytics/summary` — KPIs y canales reales; `not-found.tsx` global para rutas sin vista |
 | Perfil de usuario                  | `/dashboard/profile`            | Completado    | `GET /auth/me` (nombre y rol) + `GET /auth/sessions`, `DELETE /auth/sessions/:id` y `POST /auth/sessions/revoke-others` |
+| Usuarios (solo ADMIN)              | `/dashboard/users`              | Completado    | `GET /users` + `POST /users` (alta con `name`, `email`, `password` y `role`) + `POST /users/:id/deactivate` (motivo opcional) + `POST /users/:id/reactivate` + `GET /users/:id/audit`; las cuentas se desactivan, nunca se borran |
 | Marcas                             | `/dashboard/brands`             | Completado    | CRUD `/brands` + logo subido como archivo a R2 (`POST /uploads?kind=brand-logo`) + contexto global (`BrandProvider`, persistido) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |

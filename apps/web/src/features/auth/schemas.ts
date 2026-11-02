@@ -15,14 +15,6 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(1, 'Nombre requerido').max(100),
-  email: z.email('Correo inválido').max(254),
-  password: z.string().min(8, 'Mínimo 8 caracteres').max(128),
-});
-
-export type RegisterInput = z.infer<typeof registerSchema>;
-
 export interface AuthUser {
   readonly id: string;
   readonly email: string;

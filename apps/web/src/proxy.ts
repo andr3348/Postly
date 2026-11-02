@@ -6,8 +6,8 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get('accessToken')?.value || request.cookies.get('refreshToken')?.value;
   const { pathname } = request.nextUrl;
 
-  // Definimos rutas públicas
-  const isAuthRoute = pathname === '/login' || pathname === '/register';
+  // Definimos rutas públicas: el alta de usuarios ya no es pública.
+  const isAuthRoute = pathname === '/login';
   
   // 1. Si accede a la raíz de la web, redirigimos dependiendo de su sesión
   if (pathname === '/') {
@@ -22,7 +22,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // 3. Si SÍ hay sesión y trata de entrar a /login o /register, forzar al dashboard
+  // 3. Si SÍ hay sesión y trata de entrar a /login, forzar al dashboard
   if (token && isAuthRoute) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { seedUserAndLogin } from './helpers/auth.js';
 
 /** Datos mínimos por plataforma para conectar una cuenta en el seed e2e. */
 const ACCOUNT_SEED = {
@@ -65,10 +66,7 @@ describe('Dispatch (e2e)', () => {
     platforms: Array<keyof typeof ACCOUNT_SEED> = ['LINKEDIN'],
     mediaType: 'IMAGE' | 'VIDEO' = 'IMAGE',
   ): Promise<void> {
-    await agent
-      .post('/api/auth/register')
-      .send({ email, name: 'E2E N8N', password: 'secreto-123' })
-      .expect(201);
+    await seedUserAndLogin(agent, app, { email, name: 'E2E N8N' });
 
     const brand = await agent.post('/api/brands').send({ name: 'Marca N8N' }).expect(201);
     brandId = brand.body.brand.id as string;

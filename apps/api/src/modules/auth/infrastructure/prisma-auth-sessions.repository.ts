@@ -111,6 +111,9 @@ export class PrismaAuthSessionsRepository implements AuthSessionsRepository {
         userId,
         revokedAt: null,
         expiresAt: { gt: now },
+        // Defensa adicional: una cuenta desactivada no pasa el guard aunque
+        // por alguna razón conservara una sesión sin revocar.
+        user: { is: { isActive: true } },
       },
       select: { id: true },
     });
@@ -166,6 +169,14 @@ export class PrismaAuthSessionsRepository implements AuthSessionsRepository {
         id: { not: currentSessionId },
         revokedAt: null,
       },
+      data: { revokedAt: now },
+    });
+    return result.count;
+  }
+
+  async revokeAllForUser(userId: string, now: Date): Promise<number> {
+    const result = await this.prisma.client.authSession.updateMany({
+      where: { userId, revokedAt: null },
       data: { revokedAt: now },
     });
     return result.count;
