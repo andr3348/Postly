@@ -16,6 +16,14 @@ enum Role {
   MARKETING
 }
 
+// Historial de acciones sobre cuentas. Se conserva aunque el usuario se
+// desactive y nunca se borra en cascada con el usuario afectado.
+enum UserAuditAction {
+  CREATED
+  DEACTIVATED
+  REACTIVATED
+}
+
 enum MediaType {
   IMAGE
   VIDEO
@@ -92,9 +100,22 @@ model User {
   passwordHash String
   role         Role   @default(MARKETING)
 
+  // Soft delete: las cuentas nunca se borran para conservar publicaciones,
+  // sesiones y auditoría. El correo sigue siendo único; para reutilizarlo se
+  // reactiva la misma cuenta.
+  isActive        Boolean   @default(true)
+  deactivatedAt   DateTime?
+  deactivatedById String?
+  deactivatedBy   User?     @relation("UserDeactivations", fields: [deactivatedById], references: [id], onDelete: SetNull)
+  deactivatedUsers User[]   @relation("UserDeactivations")
+
   // Trazabilidad de creación y aprobación
   createdPublications  Publication[] @relation("CreatedPublications")
   approvedPublications Publication[] @relation("ApprovedPublications")
+
+  // Historial de acciones (quién creó/desactivó/reactivó esta cuenta).
+  auditReceived  UserAuditLog[] @relation("UserAuditTarget")
+  auditPerformed UserAuditLog[] @relation("UserAuditActor")
 
   // Sesiones de login (multi-dispositivo). El refresh opaco vive hasheado.
   authSessions AuthSession[]
@@ -103,6 +124,24 @@ model User {
   updatedAt DateTime @updatedAt
 
   @@index([role])
+  @@index([isActive])
+}
+
+// Evento inmutable de auditoría de cuentas. `onDelete: Restrict` en el
+// usuario afectado impide borrar cuentas con historial por accidente.
+model UserAuditLog {
+  id           String          @id @default(cuid())
+  targetUserId String
+  targetUser   User            @relation("UserAuditTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  actorUserId  String?
+  actorUser    User?           @relation("UserAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  action       UserAuditAction
+  reason       String?         @db.Text
+  metadata     Json?
+  createdAt    DateTime        @default(now())
+
+  @@index([targetUserId, createdAt])
+  @@index([actorUserId, createdAt])
 }
 
 // Sesión de login por dispositivo/navegador. El access JWT es corto y lleva
