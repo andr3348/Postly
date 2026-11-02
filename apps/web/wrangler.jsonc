@@ -3,24 +3,27 @@
   "name": "postly-web",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-10-28",
-  "compatibility_flags": [
-    "nodejs_compat",
-    "global_fetch_strictly_public"
-  ],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "postly-web"
-    }
+      "service": "postly-web",
+    },
   ],
   "vars": {
-    "API_ORIGIN": "https://postly-xmk5.onrender.com"
+    "API_ORIGIN": "https://postly-xmk5.onrender.com",
   },
   "observability": {
-    "enabled": true
-  }
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+    },
+    "traces": {
+      "enabled": false,
+    },
+  },
 }
