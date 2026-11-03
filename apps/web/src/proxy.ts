@@ -6,6 +6,16 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get('accessToken')?.value || request.cookies.get('refreshToken')?.value;
   const { pathname } = request.nextUrl;
 
+  // Los Server Actions (POST con header `next-action`) no son navegaciones:
+  // redirigirlos rompe el protocolo RSC y el cliente lanza
+  // "An unexpected response was received from the server.". Cada acción
+  // valida la sesión por su cuenta en el servidor.
+  const isServerAction =
+    request.method === 'POST' && request.headers.has('next-action');
+  if (isServerAction) {
+    return NextResponse.next();
+  }
+
   // Definimos rutas públicas: el alta de usuarios ya no es pública.
   const isAuthRoute = pathname === '/login';
   
