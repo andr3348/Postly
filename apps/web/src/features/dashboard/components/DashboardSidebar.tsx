@@ -99,12 +99,12 @@ export function DashboardSidebar({
   const handleLogout = () => {
     startTransition(async () => {
       // Revoca la sesión en el backend (refresh incluido) y limpia el estado
-      // local. El server action borra las cookies aunque la API no responda.
-      await logout();
-      await clearAuthCookiesAction();
+      // local. El backend ya borra las cookies HttpOnly al responder 204; el
+      // server action solo es el fallback si esa llamada falla (red).
+      const ok = await logout();
+      if (!ok) await clearAuthCookiesAction();
       clearSessionUser();
       router.replace("/login");
-      router.refresh();
     });
   };
 
