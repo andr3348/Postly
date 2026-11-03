@@ -192,7 +192,7 @@ publicación demo.
 | `N8N_DISPATCH_WEBHOOK_URL` | URL pública del webhook de n8n |
 | `WEB_ORIGIN` | URL del Worker (p. ej. `https://postly.workers.dev`) |
 | `WEB_APP_URL` | misma URL del Worker (callback OAuth) |
-| `META_APP_ID` / `META_APP_SECRET` | app de Meta |
+| `META_APP_ID` / `META_APP_SECRET` | app de Meta; el App ID debe ser numérico |
 | `META_OAUTH_REDIRECT_URI` | `https://<api>.onrender.com/api/connected-accounts/meta/oauth/callback` |
 | `GEMINI_*`, `FAL_*`, `R2_*` | credenciales reales de la demo |
 

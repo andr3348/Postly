@@ -212,7 +212,7 @@ export class MetaGraphOAuthClient implements MetaOAuthClient {
     if (this.options === null) {
       throw new MetaOAuthError(
         'META_OAUTH_NOT_CONFIGURED',
-        'La conexión con Meta no está configurada en el servidor. Revisa META_APP_ID, META_APP_SECRET, META_OAUTH_REDIRECT_URI y WEB_APP_URL.',
+        'La conexión con Meta no está configurada en el servidor. Revisa META_APP_ID (App ID numérico de Meta), META_APP_SECRET, META_OAUTH_CONFIG_ID (misma app), META_OAUTH_REDIRECT_URI y WEB_APP_URL.',
         503,
       );
     }

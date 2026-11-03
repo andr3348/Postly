@@ -479,13 +479,29 @@ falta preparar la app de Meta. Antes de conectar:
 
 | Variable | Obligatoria | Detalle |
 | --- | --- | --- |
-| `META_APP_ID` | Sí | App Business de Meta. |
+| `META_APP_ID` | Sí | App ID **numérico** de la app Business (no Page ID ni IG App ID). |
 | `META_APP_SECRET` | Sí | Solo backend; no se registra ni se envía al frontend. |
 | `META_OAUTH_REDIRECT_URI` | Sí | Igual al panel de Meta, carácter por carácter; HTTPS en Live. |
 | `WEB_APP_URL` | Sí | URL absoluta del dashboard; destino del 302 del callback. |
 | `META_OAUTH_CONFIG_ID` | No | Configuración *User access token*; si existe, define permisos/activos y se ignora `META_OAUTH_SCOPES`. |
 | `META_OAUTH_SCOPES` | No | Default: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`. |
 | `META_GRAPH_VERSION` | No | Default `v25.0`. `v26.0` es la última (jul. 2026); `v25.0` sigue soportada hasta 2028-07-29. |
+
+**Si Meta muestra “Invalid App ID”**
+
+1. Abre el enlace que genera el botón y revisa el parámetro `client_id`.
+   Debe ser exactamente el **App ID** de *App settings → Basic*.
+2. En Render, confirma que `META_APP_ID` es el App ID numérico de esa app
+   (no el placeholder `your_meta_app_id`, un Page ID ni el IG App ID). El API
+   ahora rechaza IDs no numéricos con 503 `META_OAUTH_NOT_CONFIGURED` antes de
+   redirigir a Meta.
+3. `META_OAUTH_CONFIG_ID`, si está definido, debe pertenecer a la **misma
+   app**; si no, bórralo temporalmente o crea otra configuración de
+   *Facebook Login for Business* en esa app.
+4. Guarda los cambios en Render y reinicia/redeploya el servicio. Los env vars
+   no se recargan solos.
+5. Verifica que la app no esté eliminada/deshabilitada y que estés usando el
+   App ID de la app correcta (no el de otra Business).
 
 **Estados y tiempos de la sesión**
 
