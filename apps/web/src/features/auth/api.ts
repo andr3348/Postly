@@ -73,14 +73,16 @@ export async function revokeOtherAuthSessions(): Promise<void> {
 }
 
 /**
- * Logout con revocación en servidor. Es best-effort: aunque la red falle, el
- * frontend limpia su estado local y el usuario vuelve al login.
+ * Logout con revocación en servidor. Es best-effort: devuelve `true` si el
+ * backend respondió (y por tanto ya borró las cookies HttpOnly) o `false` si
+ * falló, para que el llamador decida si debe limpiarlas como fallback.
  */
-export async function logout(): Promise<void> {
+export async function logout(): Promise<boolean> {
   try {
     await apiJson<void>('/auth/logout', { method: 'POST' });
+    return true;
   } catch {
-    // La sesión local se limpia igualmente en el llamador.
+    return false;
   }
 }
 
