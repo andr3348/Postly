@@ -49,6 +49,12 @@ export function resolveMetaOAuthOptions(config: ConfigService): MetaOAuthOptions
     return null;
   }
 
+  // Meta devuelve "Invalid App ID" si el client_id no es el App ID numérico
+  // de la app. Falla antes de redirigir en vez de mandar un placeholder.
+  if (!/^\d+$/.test(appId.trim())) {
+    return null;
+  }
+
   const rawScopes = config.get<string>('META_OAUTH_SCOPES');
   const scopes =
     rawScopes === undefined || rawScopes.trim() === ''
@@ -59,11 +65,17 @@ export function resolveMetaOAuthOptions(config: ConfigService): MetaOAuthOptions
           .filter((scope) => scope !== '');
 
   const configId = config.get<string>('META_OAUTH_CONFIG_ID');
+  if (configId !== undefined && configId !== '' && !/^\d+$/.test(configId.trim())) {
+    return null;
+  }
   return metaOAuthOptionsSchema.parse({
-    appId,
+    appId: appId.trim(),
     appSecret,
     redirectUri,
-    configId: configId === undefined || configId === '' ? null : configId,
+    configId:
+      configId === undefined || configId.trim() === ''
+        ? null
+        : configId.trim(),
     graphVersion: config.get<string>('META_GRAPH_VERSION') ?? 'v25.0',
     webAppUrl: webAppUrl.replace(/\/+$/, ''),
     scopes: scopes.length > 0 ? scopes : [...DEFAULT_SCOPES],
