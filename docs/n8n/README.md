@@ -6,7 +6,7 @@ los necesita para ejecutarse en producción.
 
 - Contrato y operación: [`../n8n.md`](../n8n.md)
 - Publicación: [`post-content.workflow.json`](./post-content.workflow.json)
-  (35 nodos)
+  (41 nodos)
 - Métricas: [`collect-metrics.workflow.json`](./collect-metrics.workflow.json)
   (14 nodos)
 
@@ -29,8 +29,10 @@ los necesita para ejecutarse en producción.
 5. Activar `Post Content` solo cuando las credenciales y la URL estén listas.
    Activar `Collect Metrics` cuando el backend ya tenga publicaciones
    `PUBLISHED`/`PARTIAL` con targets de Facebook o Instagram.
-6. Tras importar o editar, publicar la versión y reiniciar n8n. Una edición en
-   el editor no cambia el workflow activo hasta ese paso.
+6. Tras importar o editar, **publicar la versión** (botón Publish) o llamar
+   `POST /rest/workflows/:id/activate` con el `versionId`. Guardar cambios por
+   REST (`PATCH`) no cambia la versión activa: las ejecuciones siguen usando la
+   anterior. No hace falta reiniciar n8n para publicar una versión.
 
 > Las URLs `http://host.docker.internal:3001/...` de los nodos HTTP son de
 > desarrollo local (n8n en Docker). Antes de usarlos en producción hay que
@@ -44,7 +46,12 @@ los necesita para ejecutarse en producción.
 - `Webhook` `POST /webhook/publish-now` para despertar el despacho inmediato.
 - Ramas de Facebook e Instagram para `FEED`/`REEL` y `IMAGE`/`VIDEO`.
 - Publica `targets.caption` (título + descripción ya compuestos por el backend).
-- Reporte de éxito/fallo con `dispatchAttemptId` y `stage`.
+- Reporte de éxito/fallo con `dispatchAttemptId` y `stage`. Las ramas de fallo
+  toman el target y el intento desde `Split Out`, no desde la salida del nodo
+  HTTP que falló, para que el reporte no termine en `/targets//report`.
+- Instagram espera a que el contenedor de imagen quede en `status_code=FINISHED`
+  (hasta 20 revisiones cada 5 s) antes de ejecutar `media_publish`; así se evita
+  el error `9007`/`2207027` por publicar antes de tiempo.
 - En Facebook feed imagen reporta `post_id` (no el id interno de la foto) para
   que la recolección de insights encuentre el post.
 - Nodos de permalink posteriores al publish; sus fallos no convierten una
@@ -92,8 +99,8 @@ un snapshot:
 
 | Workflow | Nodos | Archivo |
 | --- | --- | --- |
-| `Post Content` | 35 | `post-content.workflow.json` |
+| `Post Content` | 41 | `post-content.workflow.json` |
 | `Collect Metrics` | 14 | `collect-metrics.workflow.json` |
 
-- Export: 25/10/2026
+- Export: 07/11/2026
 - Origen: n8n local (`http://localhost:5678`)
