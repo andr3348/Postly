@@ -55,7 +55,7 @@ Aquí viven los componentes UI agnósticos, tokens y utilidades puras usadas tra
 - **Componentes y Marca:** `AlmaLogo.tsx` (isotipo y tipografía vectorial oficial de Alma Quinta reactivo a temas mediante `currentColor`).
 - **Iconografía Vectorial:** `src/shared/components/icons/DashboardIcons.tsx` (redes sociales: Facebook, Instagram, LinkedIn; utilitarios: web, analítica, planificación, biblioteca/galería, reportes, sol/luna, chevrons).
 - **Theming Global:** `src/shared/context/ThemeContext.tsx` (proveedor global de modo claro y oscuro, sincronizado con `localStorage` y `.dark` de Tailwind v4).
-- **Paleta y tokens:** `src/app/globals.css` define la regla 60/30/10 con Sand `#D8CBB3` como superficie dominante en claro, Charcoal `#1E1E1C` como superficie dominante en oscuro y Electric blue `#2F6BFF` reservado al 10% (CTA, foco, estado activo, enlaces y serie principal de gráficos). Los componentes consumen tokens semánticos (`background`, `card`, `foreground`, `muted`, `border`, `accent`, `sidebar`, `chart-*`), no hex directos.
+- **Paleta y tokens:** `src/app/globals.css` define la regla 60/30/10 con Sand `#E4DAC8` como superficie dominante en claro, Charcoal `#1E1E1C` como superficie dominante en oscuro y Electric blue `#2F6BFF` reservado al 10% (CTA, foco, estado activo, enlaces y serie principal de gráficos). El sidebar usa Sand más oscuro en claro y Charcoal en oscuro, y el área de contenido tiene un glow de fondo (Sand oscuro en claro, azul al 10% en oscuro). Los componentes consumen tokens semánticos (`background`, `card`, `foreground`, `muted`, `border`, `accent`, `sidebar`, `chart-*`), no hex directos.
 
 ## 2. Flujo de Autenticación e Integración con NestJS
 

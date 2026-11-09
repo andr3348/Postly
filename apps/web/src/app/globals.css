@@ -15,7 +15,7 @@
  */
 :root {
   --charcoal: #1e1e1c;
-  --sand: #d8cbb3;
+  --sand: #e4dac8;
   --electric-blue: #2f6bff;
   --brand-tile: color-mix(in srgb, var(--charcoal) 22%, var(--sand));
 
@@ -30,7 +30,7 @@
   --secondary: color-mix(in srgb, var(--sand) 86%, var(--charcoal));
   --secondary-foreground: var(--charcoal);
   --muted: color-mix(in srgb, var(--sand) 88%, var(--charcoal));
-  --muted-foreground: color-mix(in srgb, var(--charcoal) 70%, var(--sand));
+  --muted-foreground: color-mix(in srgb, var(--charcoal) 74%, var(--sand));
   --accent: var(--electric-blue);
   --accent-foreground: #ffffff;
   --destructive: #b91c1c;
@@ -46,13 +46,13 @@
   --chart-5: color-mix(in srgb, var(--charcoal) 30%, var(--sand));
 
   --radius: 0.625rem;
-  --sidebar: var(--charcoal);
-  --sidebar-foreground: var(--sand);
+  --sidebar: color-mix(in srgb, var(--sand) 88%, var(--charcoal));
+  --sidebar-foreground: var(--charcoal);
   --sidebar-primary: var(--electric-blue);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: color-mix(in srgb, var(--sand) 12%, var(--charcoal));
-  --sidebar-accent-foreground: var(--sand);
-  --sidebar-border: color-mix(in srgb, var(--sand) 16%, var(--charcoal));
+  --sidebar-accent: color-mix(in srgb, var(--sand) 82%, var(--charcoal));
+  --sidebar-accent-foreground: var(--charcoal);
+  --sidebar-border: color-mix(in srgb, var(--charcoal) 18%, var(--sand));
   --sidebar-ring: var(--electric-blue);
 
   color-scheme: light;
@@ -143,6 +143,41 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer components {
+  /*
+   * Glow de fondo del área de contenido de cada tab.
+   * Oscuro: el 10% azul, como el cuadro de Insights.
+   * Claro: un Sand más oscuro para dar profundidad sin competir con el texto.
+   */
+  .dashboard-glow {
+    background:
+      radial-gradient(
+        ellipse 80% 55% at 12% 0%,
+        color-mix(in srgb, var(--charcoal) 9%, transparent),
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 65% 50% at 100% 100%,
+        color-mix(in srgb, var(--charcoal) 12%, transparent),
+        transparent 65%
+      );
+  }
+
+  .dark .dashboard-glow {
+    background:
+      radial-gradient(
+        ellipse 80% 55% at 12% 0%,
+        color-mix(in srgb, var(--accent) 18%, transparent),
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 65% 50% at 100% 100%,
+        color-mix(in srgb, var(--accent) 10%, transparent),
+        transparent 65%
+      );
+  }
 }
 
 @layer base {

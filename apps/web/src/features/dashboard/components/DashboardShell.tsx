@@ -29,8 +29,14 @@ export function DashboardShell({ children }: DashboardShellProps) {
           {/* Barra Superior */}
           <DashboardNavbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
 
-          {/* Contenido Inyectado */}
-          <main className="flex-1">{children}</main>
+          {/* Contenido Inyectado con glow de fondo por tab */}
+          <main className="relative flex-1 overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="dashboard-glow pointer-events-none absolute inset-0"
+            />
+            <div className="relative z-10">{children}</div>
+          </main>
         </div>
       </div>
     </BrandProvider>

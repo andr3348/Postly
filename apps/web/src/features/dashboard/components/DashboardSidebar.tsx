@@ -246,7 +246,7 @@ export function DashboardSidebar({
                 type="button"
                 onClick={onToggleCollapse}
                 title="Expandir barra lateral"
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer"
               >
                 <ChevronRightIcon className="w-4 h-4" />
               </button>
@@ -267,7 +267,7 @@ export function DashboardSidebar({
                     <span className="text-[13px] font-medium text-sidebar-foreground truncate">
                       {user?.name ?? "Usuario"}
                     </span>
-                    <span className="text-[11px] text-sidebar-foreground/60 truncate">
+                    <span className="text-[11px] text-sidebar-foreground/70 truncate">
                       {user ? ROLE_LABEL[user.role] : "Marketing"}
                     </span>
                   </span>
@@ -277,14 +277,14 @@ export function DashboardSidebar({
                   onClick={handleLogout}
                   disabled={isPending}
                   title="Cerrar sesión"
-                  className="p-1.5 rounded-lg text-sidebar-foreground/60 hover:text-red-400 hover:bg-sidebar-accent transition-colors cursor-pointer disabled:opacity-50"
+                  className="p-1.5 rounded-lg text-sidebar-foreground/70 hover:text-red-400 hover:bg-sidebar-accent transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <LogoutIcon className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Fila 2: Chevron de Colapso y Selector de Tema */}
-              <div className="flex items-center justify-between px-2 pt-1 text-sidebar-foreground/60">
+              <div className="flex items-center justify-between px-2 pt-1 text-sidebar-foreground/70">
                 <button
                   type="button"
                   onClick={onToggleCollapse}
