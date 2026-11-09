@@ -26,6 +26,7 @@ describe('AI settings per brand (e2e)', () => {
   const r2Verify = vi.fn().mockResolvedValue({ detail: 'bucket' });
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     const tag = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
     adminEmail = `e2e-ai-admin-${tag}@postly.test`;
     marketingEmail = `e2e-ai-marketing-${tag}@postly.test`;
@@ -141,7 +142,7 @@ describe('AI settings per brand (e2e)', () => {
     expect(row?.geminiApiKey?.split(':')).toHaveLength(3);
   });
 
-  it('permite leer a MARKETING pero solo ADMIN muta y verifica', async () => {
+  it('reserva toda la configuración a ADMIN', async () => {
     const admin = await loginAs(adminEmail, 'ADMIN', null);
     const marketing = await loginAs(marketingEmail, 'MARKETING', brandA);
 
@@ -150,11 +151,7 @@ describe('AI settings per brand (e2e)', () => {
       .send({ falKey: 'fal-secret' })
       .expect(200);
 
-    const read = await marketing
-      .get(`/api/brands/${brandA}/ai-settings`)
-      .expect(200);
-    expect(read.body.settings.hasFalKey).toBe(true);
-
+    await marketing.get(`/api/brands/${brandA}/ai-settings`).expect(403);
     await marketing.get(`/api/brands/${brandB}/ai-settings`).expect(403);
     await marketing
       .put(`/api/brands/${brandA}/ai-settings`)
@@ -165,9 +162,35 @@ describe('AI settings per brand (e2e)', () => {
       .send({ provider: 'GEMINI', geminiApiKey: 'otra' })
       .expect(403);
 
-    await admin
+    const adminRead = await admin
       .get(`/api/brands/${brandB}/ai-settings`)
       .expect(200);
+    expect(adminRead.body.settings.hasFalKey).toBe(false);
+  });
+
+  it('rechaza endpoints R2 no HTTPS o privados', async () => {
+    const admin = await loginAs(adminEmail, 'ADMIN', null);
+
+    await admin
+      .put(`/api/brands/${brandA}/ai-settings`)
+      .send({ r2Endpoint: 'http://127.0.0.1:9000' })
+      .expect(400);
+    await admin
+      .put(`/api/brands/${brandA}/ai-settings`)
+      .send({ r2Endpoint: 'https://169.254.169.254' })
+      .expect(400);
+    await admin
+      .put(`/api/brands/${brandA}/ai-settings`)
+      .send({
+        r2PublicBaseUrl: 'https://account-1.r2.cloudflarestorage.com',
+      })
+      .expect(400);
+
+    expect(
+      await prisma.client.brandAiSettings.findUnique({
+        where: { brandId: brandA },
+      }),
+    ).toBeNull();
   });
 
   it('prueba credenciales sin persistirlas y valida la configuración efectiva', async () => {

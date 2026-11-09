@@ -17,19 +17,31 @@ const optionalUrl = z
   .string()
   .trim()
   .max(2000)
-  .refine((value) => value === "" || isHttpUrl(value), {
-    message: "Debe ser una URL http(s) válida.",
+  .refine((value) => value === "" || isSafeHttpsUrl(value), {
+    message:
+      "Debe ser una URL HTTPS pública, sin IPs privadas ni puertos distintos de 443.",
   });
 
-const optionalPositiveInt = z
-  .string()
-  .trim()
-  .refine(
-    (value) =>
-      value === "" ||
-      (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0),
-    { message: "Debe ser un entero positivo." },
-  );
+const safePublicBaseUrl = optionalUrl.refine(
+  (value) => value === "" || !isR2PrivateEndpoint(value),
+  {
+    message: "La URL pública no puede apuntar al endpoint S3 privado de R2.",
+  },
+);
+
+const optionalPositiveInt = (max: number) =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value === "" ||
+        (/^\d+$/.test(value) &&
+          Number.isSafeInteger(Number(value)) &&
+          Number(value) > 0 &&
+          Number(value) <= max),
+      { message: `Debe ser un entero positivo ≤ ${max}.` },
+    );
 
 export const aiSettingsFormSchema = z.object({
   geminiApiKey: z.string().max(8000),
@@ -38,15 +50,15 @@ export const aiSettingsFormSchema = z.object({
   falKey: z.string().max(8000),
   falImageModel: optionalText(200),
   falVideoModel: optionalText(200),
-  falPollIntervalMs: optionalPositiveInt,
-  falTimeoutMs: optionalPositiveInt,
+  falPollIntervalMs: optionalPositiveInt(60_000),
+  falTimeoutMs: optionalPositiveInt(900_000),
   r2AccountId: optionalText(200),
   r2AccessKeyId: optionalText(500),
   r2SecretAccessKey: z.string().max(8000),
   r2Bucket: optionalText(200),
-  r2PublicBaseUrl: optionalUrl,
+  r2PublicBaseUrl: safePublicBaseUrl,
   r2Endpoint: optionalUrl,
-  r2MaxUploadBytes: optionalPositiveInt,
+  r2MaxUploadBytes: optionalPositiveInt(2_147_483_647),
 });
 
 export type AiSettingsFormValues = z.infer<typeof aiSettingsFormSchema>;
@@ -199,10 +211,65 @@ function typedValue(value: string): string | undefined {
   return trimmed === "" ? undefined : trimmed;
 }
 
-function isHttpUrl(value: string): boolean {
+const BLOCKED_HOSTS = new Set([
+  "localhost",
+  "metadata",
+  "metadata.google.internal",
+  "instance-data",
+  "instance-data.ec2.internal",
+]);
+
+const BLOCKED_HOST_SUFFIXES = [
+  ".localhost",
+  ".local",
+  ".internal",
+  ".home.arpa",
+  ".lan",
+];
+
+/**
+ * Espejo básico del validador del backend. La autoridad final es la API; esto
+ * solo evita que el formulario acepte URLs que el servidor va a rechazar.
+ */
+function isR2PrivateEndpoint(value: string): boolean {
+  try {
+    return new URL(value).hostname
+      .toLowerCase()
+      .replace(/\.$/, "")
+      .endsWith(".r2.cloudflarestorage.com");
+  } catch {
+    return false;
+  }
+}
+
+function isSafeHttpsUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
+    if (url.protocol !== "https:") return false;
+    if (url.username !== "" || url.password !== "") return false;
+    if (url.port !== "" && url.port !== "443") return false;
+
+    const host = url.hostname
+      .toLowerCase()
+      .replace(/^\[/, "")
+      .replace(/\]$/, "")
+      .replace(/\.$/, "");
+    if (BLOCKED_HOSTS.has(host)) return false;
+    if (BLOCKED_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
+      return false;
+    }
+    if (/^(0|10|127)\./.test(host)) return false;
+    if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)) return false;
+    if (/^169\.254\./.test(host)) return false;
+    if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(host)) return false;
+    if (/^192\.168\./.test(host)) return false;
+    if (/^198\.(18|19)\./.test(host)) return false;
+    if (/^224\./.test(host)) return false;
+    if (host === "::1" || host === "::") return false;
+    if (host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }

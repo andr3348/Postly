@@ -134,4 +134,43 @@ describe('R2VerifierAdapter', () => {
       code: 'R2_BUCKET_NOT_FOUND',
     });
   });
+
+  it('rechaza endpoints R2 no HTTPS o privados', async () => {
+    const verifier = new R2VerifierAdapter({
+      createClient: () => ({ send: vi.fn() }),
+    });
+
+    await expect(
+      verifier.verify({ ...R2_CONFIG, endpoint: 'http://127.0.0.1:9000' }),
+    ).rejects.toMatchObject({
+      code: 'R2_ENDPOINT_NOT_ALLOWED',
+    });
+    await expect(
+      verifier.verify({ ...R2_CONFIG, endpoint: 'https://169.254.169.254' }),
+    ).rejects.toMatchObject({
+      code: 'R2_ENDPOINT_NOT_ALLOWED',
+    });
+    await expect(
+      verifier.verify({
+        ...R2_CONFIG,
+        publicBaseUrl: 'https://account-1.r2.cloudflarestorage.com',
+      }),
+    ).rejects.toMatchObject({
+      code: 'R2_ENDPOINT_NOT_ALLOWED',
+    });
+  });
+
+  it('pasa un AbortSignal al HeadBucket', async () => {
+    const send = vi.fn().mockResolvedValue({});
+    const verifier = new R2VerifierAdapter({
+      createClient: () => ({ send }),
+    });
+
+    await verifier.verify(R2_CONFIG);
+
+    const options = send.mock.calls[0]?.[1] as
+      | { readonly abortSignal?: AbortSignal }
+      | undefined;
+    expect(options?.abortSignal).toBeInstanceOf(AbortSignal);
+  });
 });

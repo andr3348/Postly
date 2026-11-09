@@ -143,12 +143,10 @@ export class PrismaAiConfigResolver implements AiConfigResolver {
         bucket,
         publicBaseUrl,
         endpoint,
-        maxUploadBytes:
-          stored?.r2MaxUploadBytes ??
-          toPositiveInt(
-            this.env('R2_MAX_UPLOAD_BYTES'),
-            DEFAULT_R2_MAX_UPLOAD_BYTES,
-          ),
+        maxUploadBytes: resolveR2MaxUploadBytes(
+          stored?.r2MaxUploadBytes,
+          this.env('R2_MAX_UPLOAD_BYTES'),
+        ),
       };
     });
   }
@@ -207,4 +205,23 @@ function toPositiveInt(
 ): number {
   const parsed = Number.parseInt(value ?? '', 10);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/**
+ * A diferencia de los intervalos de fal (donde un valor inválido cae al
+ * default), R2_MAX_UPLOAD_BYTES conserva el fail-fast histórico: un valor
+ * inválido se representa como 0 y el storage lo rechaza con R2_NOT_CONFIGURED.
+ */
+function resolveR2MaxUploadBytes(
+  stored: number | null | undefined,
+  env: string | null,
+): number {
+  if (stored !== null && stored !== undefined) {
+    return Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
+  }
+  if (env === null) {
+    return DEFAULT_R2_MAX_UPLOAD_BYTES;
+  }
+  const parsed = Number(env);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
 }

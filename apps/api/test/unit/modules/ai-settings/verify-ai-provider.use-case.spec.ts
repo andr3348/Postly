@@ -123,4 +123,48 @@ describe('VerifyAiProviderUseCase', () => {
     });
     expect(result).toEqual({ valid: true, provider: 'R2', detail: 'bucket' });
   });
+
+  it('no valida R2 si falta la URL pública', async () => {
+    const { useCase, r2 } = setup({
+      r2: {
+        accountId: 'account-1',
+        accessKeyId: 'stored-access',
+        secretAccessKey: 'stored-secret',
+        bucket: 'stored-bucket',
+        publicBaseUrl: '',
+        endpoint: 'https://account-1.r2.cloudflarestorage.com',
+        maxUploadBytes: 1024,
+      },
+    });
+
+    await expect(
+      useCase.execute({ brandId: 'brand-1', provider: 'R2' }),
+    ).rejects.toMatchObject({
+      code: 'AI_SETTINGS_NOT_CONFIGURED',
+      provider: 'R2',
+    });
+    expect(r2.verify).not.toHaveBeenCalled();
+  });
+
+  it('no valida R2 si el límite de subida es inválido', async () => {
+    const { useCase, r2 } = setup({
+      r2: {
+        accountId: 'account-1',
+        accessKeyId: 'stored-access',
+        secretAccessKey: 'stored-secret',
+        bucket: 'stored-bucket',
+        publicBaseUrl: 'https://pub.example.com',
+        endpoint: 'https://account-1.r2.cloudflarestorage.com',
+        maxUploadBytes: 0,
+      },
+    });
+
+    await expect(
+      useCase.execute({ brandId: 'brand-1', provider: 'R2' }),
+    ).rejects.toMatchObject({
+      code: 'AI_SETTINGS_NOT_CONFIGURED',
+      provider: 'R2',
+    });
+    expect(r2.verify).not.toHaveBeenCalled();
+  });
 });

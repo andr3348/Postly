@@ -116,11 +116,18 @@ export class VerifyAiProviderUseCase {
       accessKeyId === null ||
       secretAccessKey === null ||
       bucket === null ||
+      publicBaseUrl === null ||
       endpoint === null
     ) {
       throw notConfigured(
         'R2',
-        'Faltan credenciales de R2 (access key, secret, bucket o endpoint).',
+        'Faltan credenciales de R2 (access key, secret, bucket, URL pública o endpoint).',
+      );
+    }
+    if (resolved !== null && resolved.maxUploadBytes <= 0) {
+      throw notConfigured(
+        'R2',
+        'R2_MAX_UPLOAD_BYTES debe ser un entero positivo.',
       );
     }
 
@@ -129,7 +136,7 @@ export class VerifyAiProviderUseCase {
       accessKeyId,
       secretAccessKey,
       bucket,
-      publicBaseUrl: publicBaseUrl ?? '',
+      publicBaseUrl,
       endpoint,
       maxUploadBytes: resolved?.maxUploadBytes ?? 0,
     };

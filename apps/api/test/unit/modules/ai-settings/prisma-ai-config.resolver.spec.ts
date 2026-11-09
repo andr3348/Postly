@@ -133,6 +133,25 @@ describe('PrismaAiConfigResolver', () => {
     });
   });
 
+  it('marca R2_MAX_UPLOAD_BYTES inválido como 0 para fallar rápido', async () => {
+    const resolver = new PrismaAiConfigResolver(
+      repository(
+        stored({
+          r2AccountId: 'account-1',
+          r2AccessKeyId: 'access',
+          r2SecretAccessKey: 'secret',
+          r2Bucket: 'bucket',
+          r2PublicBaseUrl: 'https://pub.example.com',
+        }),
+      ),
+      config({ R2_MAX_UPLOAD_BYTES: 'no-es-un-numero' }),
+    );
+
+    await expect(resolver.resolveR2('brand-1')).resolves.toMatchObject({
+      maxUploadBytes: 0,
+    });
+  });
+
   it('invalidate vuelve a leer la fila de la marca', async () => {
     const repo = repository(stored({ falKey: 'old-key' }));
     const resolver = new PrismaAiConfigResolver(repo, config({}));

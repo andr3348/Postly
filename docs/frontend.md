@@ -31,7 +31,7 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `components/UserForm.tsx` y `UsersManager.tsx`: alta y **edición** de cuentas. El selector de **marca** solo aparece para MARKETING (ADMIN es global); el listado incluye filtros por marca y rol, estado Activo/Inactivo, menú de acciones de tres puntos (Editar, Historial, Desactivar/Reactivar), desactivación con motivo, reactivación e historial (`GET /users/:id/audit`). La vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`; no existe acción de borrado.
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
-  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario,   cierre de sesión y alternancia de tema. Los items “Configuración IA” y
+  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. Los items “Configuración IA” y
   “Usuarios” solo aparecen con rol `ADMIN`.
   - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`). El backend filtra la lista: un usuario con marca solo ve la suya y el switcher la selecciona automáticamente.
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.

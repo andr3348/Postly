@@ -488,4 +488,3 @@ async function readErrorMessage(response: Response): Promise<string | null> {
     return null;
   }
 }
-

@@ -1,5 +1,9 @@
 import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3';
 import { AiSettingsVerificationError } from '../../../shared/errors.js';
+import {
+  isR2PrivateEndpoint,
+  isSafePublicHttpsUrl,
+} from '../../../shared/network-safety.js';
 import type { R2Config } from '../domain/ports/ai-config.resolver.js';
 import type {
   ProviderVerifyResult,
@@ -7,8 +11,13 @@ import type {
   R2VerifierInput,
 } from '../domain/ports/ai-provider-verifier.js';
 
+const R2_VERIFY_TIMEOUT_MS = 10_000;
+
 interface S3Sender {
-  send(command: unknown): Promise<unknown>;
+  send(
+    command: unknown,
+    options?: { readonly abortSignal?: AbortSignal },
+  ): Promise<unknown>;
 }
 
 export interface R2VerifierHooks {
@@ -27,9 +36,28 @@ export class R2VerifierAdapter implements R2Verifier {
   }
 
   async verify(input: R2VerifierInput): Promise<ProviderVerifyResult> {
+    if (!isSafePublicHttpsUrl(input.endpoint)) {
+      throw new AiSettingsVerificationError(
+        'R2',
+        'R2_ENDPOINT_NOT_ALLOWED',
+        'El endpoint de R2 debe ser una URL HTTPS pública, sin IPs privadas ni puertos distintos de 443.',
+      );
+    }
+    if (
+      !isSafePublicHttpsUrl(input.publicBaseUrl) ||
+      isR2PrivateEndpoint(input.publicBaseUrl)
+    ) {
+      throw new AiSettingsVerificationError(
+        'R2',
+        'R2_ENDPOINT_NOT_ALLOWED',
+        'La URL pública de R2 debe ser HTTPS y no puede apuntar al endpoint S3 privado.',
+      );
+    }
+
     try {
       await this.createClient(input).send(
         new HeadBucketCommand({ Bucket: input.bucket }),
+        { abortSignal: AbortSignal.timeout(R2_VERIFY_TIMEOUT_MS) },
       );
       return { detail: input.bucket };
     } catch (error) {

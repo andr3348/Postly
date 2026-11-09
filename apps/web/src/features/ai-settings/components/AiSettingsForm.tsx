@@ -59,6 +59,10 @@ export function AiSettingsForm({
 
   const setField = (field: keyof AiSettingsFormValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
+    const provider = providerForField(field);
+    if (provider !== null) {
+      setVerify((current) => ({ ...current, [provider]: IDLE }));
+    }
     setSavedMsg("");
     setErrorMsg("");
   };
@@ -73,6 +77,10 @@ export function AiSettingsForm({
       }
       return next;
     });
+    setVerify((current) => ({
+      ...current,
+      [providerForSecret(field)]: IDLE,
+    }));
     setSavedMsg("");
     setErrorMsg("");
   };
@@ -515,6 +523,21 @@ function Field({
       {children}
     </label>
   );
+}
+
+function providerForField(
+  field: keyof AiSettingsFormValues,
+): AiProvider | null {
+  if (field.startsWith("gemini")) return "GEMINI";
+  if (field.startsWith("fal")) return "FAL";
+  if (field.startsWith("r2")) return "R2";
+  return null;
+}
+
+function providerForSecret(field: SecretField): AiProvider {
+  if (field === "geminiApiKey") return "GEMINI";
+  if (field === "falKey") return "FAL";
+  return "R2";
 }
 
 const inputClass =

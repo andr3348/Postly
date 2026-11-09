@@ -903,8 +903,9 @@ solo aplica a Facebook/Instagram (Zod → 400); `mediaType` default
 
 Etapas dentro del mismo request:
 
-0. **Preflight**: `MediaStorage.assertConfigured()` valida los `R2_*` sin
-   hacer red. Si falta configuración responde 503 `R2_NOT_CONFIGURED` antes
+0. **Preflight**: `MediaStorage.assertConfigured(brandId)` valida la
+   configuración R2 de la marca (o el respaldo de entorno) sin hacer red. Si
+   falta configuración responde 503 `R2_NOT_CONFIGURED` antes
    de llamar a Gemini o fal, evitando cobrar texto/media.
 1. **Texto**: reusa `GenerateTextUseCase` en modo `COPY` (misma marca,
    contexto y validación Zod). Se toma la variante 0 con su `title`,
@@ -945,8 +946,10 @@ ganan y los secretos se descifran en el adaptador.
 - R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
   `R2_BUCKET`, `R2_PUBLIC_BASE_URL` (bucket público de solo lectura),
   `R2_ENDPOINT` opcional (vacío = endpoint global de R2; permite la
-  jurisdicción EU o un endpoint S3 compatible y, si se define, `R2_ACCOUNT_ID`
-  puede omitirse) y `R2_MAX_UPLOAD_BYTES` (default 200 MB / 209715200 bytes).
+  jurisdicción EU o un endpoint S3 compatible **HTTPS público**, sin IPs
+  privadas/link-local ni puertos distintos de 443; si se define,
+  `R2_ACCOUNT_ID` puede omitirse) y `R2_MAX_UPLOAD_BYTES` (default 200 MB /
+  209715200 bytes).
 
 Sin credenciales no se llama a la red y responde 503 estructurado:
 `FAL_NOT_CONFIGURED` (falta `FAL_KEY`) o `R2_NOT_CONFIGURED` (faltan `R2_*`
@@ -1035,15 +1038,20 @@ POST /brands/:brandId/ai-settings/verify → { valid, provider, detail } (ADMIN)
      body: { provider: GEMINI | FAL | R2, ...credenciales opcionales }
 ```
 
-**Permisos:** `GET` exige sesión y acceso a la marca (`BrandAccessGuard`);
-`PUT` y `verify` exigen además `AdminGuard`. Un usuario MARKETING puede leer
-solo los flags, nunca los secretos.
+**Permisos:** toda la superficie (`GET`, `PUT` y `verify`) exige `AdminGuard`
+además de `BrandAccessGuard`. Un usuario MARKETING no puede leer ni modificar
+la configuración.
 
 **Campos.** Gemini: `geminiApiKey` (cifrado), `geminiTextModel`,
 `geminiTextFallbackModel`. fal.ai: `falKey` (cifrado), `falImageModel`,
 `falVideoModel`, `falPollIntervalMs`, `falTimeoutMs`. R2: `r2AccountId`,
 `r2AccessKeyId`, `r2SecretAccessKey` (cifrado), `r2Bucket`,
-`r2PublicBaseUrl`, `r2Endpoint`, `r2MaxUploadBytes`.
+`r2PublicBaseUrl`, `r2Endpoint`, `r2MaxUploadBytes`. `r2PublicBaseUrl` y
+`r2Endpoint` deben ser URLs **HTTPS públicas** (sin IPs privadas/link-local,
+credenciales embebidas ni puertos distintos de 443); la URL pública no puede
+apuntar al endpoint S3 privado `*.r2.cloudflarestorage.com`. Límites:
+`falPollIntervalMs` ≤ 60000, `falTimeoutMs` ≤ 900000 y `r2MaxUploadBytes` ≤
+2147483647.
 
 **Semántica de actualización:** campo omitido = conservar; `null` o cadena
 vacía = limpiar y volver al respaldo de entorno. La respuesta pública reemplaza
@@ -1058,19 +1066,23 @@ marca sin fila sigue funcionando con `.env`.
 
 **Verificación sin persistir.** Gemini usa `GET /v1beta/models` (y comprueba el
 modelo si se indica); fal.ai usa `GET https://api.fal.ai/v1/models?limit=1`; R2
-usa `HeadBucketCommand`. Si no se envían credenciales, se valida la
-configuración efectiva guardada/`env`. Los errores llevan
+usa `HeadBucketCommand` con timeout de 10 s. Si no se envían credenciales, se
+valida la configuración efectiva guardada/`env`. R2 exige el conjunto completo,
+incluida `r2PublicBaseUrl`, y rechaza endpoints no HTTPS o privados antes de
+crear el cliente S3. Los errores llevan
 `{ statusCode, code, provider, message }` y nunca incluyen la credencial:
 `AI_SETTINGS_NOT_CONFIGURED`, `GEMINI_AUTH_FAILED`, `GEMINI_MODEL_NOT_FOUND`,
 `GEMINI_UNREACHABLE`, `FAL_AUTH_FAILED`, `FAL_UNREACHABLE`, `R2_AUTH_FAILED`,
-`R2_BUCKET_NOT_FOUND` y `R2_UNREACHABLE`.
+`R2_BUCKET_NOT_FOUND`, `R2_ENDPOINT_NOT_ALLOWED` y `R2_UNREACHABLE`.
 
-**Tests:** 20 unitarios en `test/unit/modules/ai-settings/` (prioridad
-DB/entorno, caché e invalidación, endpoint derivado de R2, actualización sin
-exponer secretos, verificación combinando valores escritos y guardados, y
-mapeo de errores de los tres verificadores) y 3 e2e en
-`test/ai-settings.e2e-spec.ts` (cifrado en reposo y respuestas sin secretos,
-lectura MARKETING vs. mutación ADMIN y verificación sin persistir).
+**Tests:** unitarios en `test/unit/modules/ai-settings/` y
+`test/unit/shared/network-safety.spec.ts` (prioridad DB/entorno, caché e
+invalidación, endpoint derivado de R2, rotación de secretos, rechazo de
+endpoints privados, actualización sin exponer secretos, verificación
+combinando valores escritos y guardados, y mapeo de errores de los tres
+verificadores) y 5 e2e en `test/ai-settings.e2e-spec.ts` (cifrado en reposo y
+respuestas sin secretos, configuración solo ADMIN, rechazo de endpoints R2
+inseguros y verificación sin persistir).
 
 ## 12. Tests y comandos
 

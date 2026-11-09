@@ -372,6 +372,7 @@ export type AiSettingsVerificationCode =
   | 'FAL_UNREACHABLE'
   | 'R2_AUTH_FAILED'
   | 'R2_BUCKET_NOT_FOUND'
+  | 'R2_ENDPOINT_NOT_ALLOWED'
   | 'R2_UNREACHABLE';
 
 /**

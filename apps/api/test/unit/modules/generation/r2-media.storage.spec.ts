@@ -163,6 +163,24 @@ describe('R2MediaStorage', () => {
     });
   });
 
+  it('rechaza endpoints R2 no HTTPS o privados', async () => {
+    const httpStorage = new R2MediaStorage(
+      config(fullSettings({ R2_ENDPOINT: 'http://127.0.0.1:9000' })),
+    );
+    await expect(httpStorage.assertConfigured()).rejects.toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+    });
+
+    const privateStorage = new R2MediaStorage(
+      config(fullSettings({ R2_ENDPOINT: 'https://169.254.169.254' })),
+    );
+    await expect(privateStorage.assertConfigured()).rejects.toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+    });
+  });
+
   it('descarga en streaming, sube con cabeceras correctas y devuelve la URL pública', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(new Uint8Array([1, 2, 3]), {
@@ -235,6 +253,48 @@ describe('R2MediaStorage', () => {
     await storage.uploadFromUrl(upload);
 
     expect(clients[0]?.endpoint).toBe('https://eu.r2.test');
+  });
+
+  it('crea un cliente nuevo cuando rota solo el secretAccessKey', async () => {
+    let secret = 'secret-old';
+    const resolver: AiConfigResolver = {
+      resolveGemini: async () => null,
+      resolveFal: async () => null,
+      resolveR2: async () => ({
+        accountId: 'acc-1',
+        accessKeyId: 'key-1',
+        secretAccessKey: secret,
+        bucket: 'postly',
+        publicBaseUrl: 'https://cdn.test',
+        endpoint: 'https://acc-1.r2.cloudflarestorage.com',
+        maxUploadBytes: 1024,
+      }),
+      invalidate: () => {},
+    };
+    const createdSecrets: string[] = [];
+    const storage = new R2MediaStorage(resolver, {
+      createClient: (settings) => {
+        createdSecrets.push(settings.secretAccessKey);
+        return { send: vi.fn() };
+      },
+      createUpload: () => ({ done: async () => ({}) }),
+    });
+
+    await storage.uploadFromStream({
+      brandId: 'brand-1',
+      key: 'brands/brand-1/a.txt',
+      body: Readable.from(Buffer.from('a')),
+      contentType: 'text/plain',
+    });
+    secret = 'secret-new';
+    await storage.uploadFromStream({
+      brandId: 'brand-1',
+      key: 'brands/brand-1/b.txt',
+      body: Readable.from(Buffer.from('b')),
+      contentType: 'text/plain',
+    });
+
+    expect(createdSecrets).toEqual(['secret-old', 'secret-new']);
   });
 
   it('cae al contentType de entrada si la respuesta no trae uno útil', async () => {

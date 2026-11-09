@@ -29,9 +29,8 @@ import {
 
 /**
  * Configuración de IA por marca. Las respuestas nunca incluyen secretos: solo
- * valores no sensibles y flags de "está configurado". Las mutaciones y las
- * pruebas de credenciales exigen ADMIN; la lectura está disponible para
- * cualquier sesión con acceso a la marca.
+ * valores no sensibles y flags de "está configurado". Toda la superficie
+ * (lectura, mutación y prueba de credenciales) exige ADMIN.
  */
 @Controller('brands/:brandId/ai-settings')
 @UseGuards(BrandAccessGuard)
@@ -43,6 +42,7 @@ export class BrandAiSettingsController {
   ) {}
 
   @Get()
+  @UseGuards(AdminGuard)
   async findOne(
     @Param('brandId') brandId: string,
   ): Promise<{ settings: BrandAiSettings }> {
