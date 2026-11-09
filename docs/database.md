@@ -30,6 +30,7 @@ Brand 1 ──N ConnectedAccount
 Brand 1 ──N MetaOAuthSession
 Brand 1 ──N LinkedInOAuthSession
 Brand 1 ──1 AnalyticsInsight
+Brand 1 ──1 BrandAiSettings
 User  1 ──N Publication (como creador)
 User  1 ──N Publication (como aprobador)
 User  1 ──N AuthSession 1 ──N RefreshToken
@@ -132,9 +133,20 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   + versión del prompt), `model`, `tokensUsed` y `generatedAt`. Evita llamar a
   Gemini en cada visita; se regenera cuando cambia el hash y venció la ventana
   de 6 h, o cada 24 h. Cascada `Brand → AnalyticsInsight`.
+- `BrandAiSettings` — configuración de proveedores de IA **por marca**
+  (`brandId` único, cascada `Brand → BrandAiSettings`). Guarda los modelos y
+  parámetros de Gemini (`geminiTextModel`, `geminiTextFallbackModel`), fal.ai
+  (`falImageModel`, `falVideoModel`, `falPollIntervalMs`, `falTimeoutMs`) y R2
+  (`r2AccountId`, `r2AccessKeyId`, `r2Bucket`, `r2PublicBaseUrl`,
+  `r2Endpoint`, `r2MaxUploadBytes`). Los secretos (`geminiApiKey`, `falKey`,
+  `r2SecretAccessKey`) se guardan **cifrados** con AES-256-GCM usando
+  `ENCRYPTION_KEY` (mismo esquema que `ConnectedAccount`). Un campo `null`
+  significa «usar la variable de entorno de respaldo»; los secretos nunca se
+  devuelven por HTTP.
 
 **Reglas de integridad:** cascadas `Brand → Publication → PublicationTarget →
 TargetMetric`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
+`Brand → BrandAiSettings`,
 `User → AuthSession → RefreshToken` y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra
 lo que aprobó); `UserAuditLog.targetUser` usa `RESTRICT` para impedir borrar
@@ -147,7 +159,8 @@ cuentas con historial, y `actorUser` usa `SET NULL`; índices `[userId, status]`
 refresh rotatorio y revocación ✓, multi-marca con
 contexto IA por marca ✓, trazabilidad de
 prompts/modelos/tokens ✓, flujo de estados para n8n (con aprobación
-`PENDING_APPROVAL` y `dispatchedAt`) ✓, tokens OAuth por marca y plataforma
+`PENDING_APPROVAL` y `dispatchedAt`) ✓, configuración de IA por marca
+(`BrandAiSettings`, secretos cifrados) ✓, tokens OAuth por marca y plataforma
 con ciclo de vida ✓ (Meta y LinkedIn; LinkedIn además con refresh token y
 sesión temporal de organización),
 publicación por canal con reintentos (`status` + `errorMessage`) ✓, formato
@@ -191,6 +204,9 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261025180000_analytics_insight/` (`AnalyticsInsight`:
   cache por marca con `brandId` único, FK cascade, `recommendations TEXT[]` y
   `dataHash`; aplicada con `migrate deploy`).
++ `prisma/migrations/20261109141625_brand_ai_settings/` (`BrandAiSettings`:
+  configuración de IA por marca, secretos cifrados y `brandId` único con FK
+  cascade; generada con `migrate dev`).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: bootstrap
 inicial; después un ADMIN crea más cuentas con `POST /users`) + 1 marca + 1 usuario
 marketing asignado a la marca demo (hash real desde
