@@ -154,12 +154,12 @@
   .dashboard-glow {
     background:
       radial-gradient(
-        ellipse 80% 55% at 12% 0%,
+        ellipse 90% 60% at 70% -5%,
         color-mix(in srgb, var(--charcoal) 9%, transparent),
         transparent 60%
       ),
       radial-gradient(
-        ellipse 65% 50% at 100% 100%,
+        ellipse 60% 55% at 92% 92%,
         color-mix(in srgb, var(--charcoal) 12%, transparent),
         transparent 65%
       );
@@ -168,13 +168,13 @@
   .dark .dashboard-glow {
     background:
       radial-gradient(
-        ellipse 80% 55% at 12% 0%,
-        color-mix(in srgb, var(--accent) 18%, transparent),
+        ellipse 90% 60% at 70% -5%,
+        color-mix(in srgb, var(--accent) 24%, transparent),
         transparent 60%
       ),
       radial-gradient(
-        ellipse 65% 50% at 100% 100%,
-        color-mix(in srgb, var(--accent) 10%, transparent),
+        ellipse 60% 55% at 92% 92%,
+        color-mix(in srgb, var(--accent) 14%, transparent),
         transparent 65%
       );
   }
