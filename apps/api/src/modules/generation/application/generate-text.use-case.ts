@@ -30,6 +30,7 @@ export class GenerateTextUseCase {
 
     const prompts = buildBrandPrompt(brand, input);
     const generated = await this.generator.generate({
+      brandId: input.brandId,
       systemPrompt: prompts.systemPrompt,
       userPrompt: prompts.userPrompt,
       mode: input.mode,

@@ -1,5 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  AI_CONFIG_RESOLVER,
+  type AiConfigResolver,
+} from '../../ai-settings/domain/ports/ai-config.resolver.js';
 import {
   AiGenerationError,
   AiGenerationInvalidResponseError,
@@ -60,24 +63,20 @@ class GeminiHttpError extends Error {
 @Injectable()
 export class GeminiTextGenerator implements LlmTextGenerator {
   private readonly logger = new Logger(GeminiTextGenerator.name);
-  private readonly apiKey: string | undefined;
-  private readonly primaryModel: string;
-  private readonly fallbackModel: string;
 
-  constructor(config: ConfigService) {
-    this.apiKey = config.get<string>('GEMINI_API_KEY')?.trim() || undefined;
-    this.primaryModel =
-      config.get<string>('GEMINI_TEXT_MODEL')?.trim() || 'gemini-3.8-flash';
-    this.fallbackModel =
-      config.get<string>('GEMINI_TEXT_FALLBACK_MODEL')?.trim() ||
-      'gemini-3.5-flash-lite';
-  }
+  constructor(
+    @Inject(AI_CONFIG_RESOLVER)
+    private readonly resolver: AiConfigResolver,
+  ) {}
 
   async generate(
     input: LlmTextGeneratorInput,
   ): Promise<LlmTextGeneratorResult> {
-    if (this.apiKey === undefined) {
-      this.logger.error('GEMINI_API_KEY no está configurada');
+    const config = await this.resolver.resolveGemini(input.brandId ?? null);
+    if (config === null) {
+      this.logger.error(
+        'Gemini no está configurado para la marca ni en el entorno',
+      );
       throw new AiGenerationUnavailableError({
         code: 'GEMINI_NOT_CONFIGURED',
         message:
@@ -87,27 +86,36 @@ export class GeminiTextGenerator implements LlmTextGenerator {
     }
 
     try {
-      return await this.generateWithModel(this.primaryModel, input);
+      return await this.generateWithModel(
+        config.primaryModel,
+        config.apiKey,
+        input,
+      );
     } catch (error) {
-      this.logFailure(this.primaryModel, error, 'warn');
-      if (!isRetryable(error) || this.fallbackModel === this.primaryModel) {
-        throw toDomainError(error, this.primaryModel);
+      this.logFailure(config.primaryModel, error, 'warn');
+      if (!isRetryable(error) || config.fallbackModel === config.primaryModel) {
+        throw toDomainError(error, config.primaryModel);
       }
       this.logger.warn(
-        `Reintentando con el modelo de respaldo ${this.fallbackModel}`,
+        `Reintentando con el modelo de respaldo ${config.fallbackModel}`,
       );
     }
 
     try {
-      return await this.generateWithModel(this.fallbackModel, input);
+      return await this.generateWithModel(
+        config.fallbackModel,
+        config.apiKey,
+        input,
+      );
     } catch (error) {
-      this.logFailure(this.fallbackModel, error, 'error');
-      throw toDomainError(error, this.fallbackModel);
+      this.logFailure(config.fallbackModel, error, 'error');
+      throw toDomainError(error, config.fallbackModel);
     }
   }
 
   private async generateWithModel(
     model: string,
+    apiKey: string,
     input: LlmTextGeneratorInput,
   ): Promise<LlmTextGeneratorResult> {
     const url = `${GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`;
@@ -130,7 +138,7 @@ export class GeminiTextGenerator implements LlmTextGenerator {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-goog-api-key': this.apiKey ?? '',
+          'x-goog-api-key': apiKey,
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),

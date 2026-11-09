@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import {
+  AI_CONFIG_RESOLVER,
+  type AiConfigResolver,
+} from '../ai-settings/domain/ports/ai-config.resolver.js';
+import { AiSettingsModule } from '../ai-settings/ai-settings.module.js';
 import { BrandModule } from '../brand/brand.module.js';
 import { PublicationsModule } from '../publications/publications.module.js';
 import { GenerateAgentUseCase } from './application/generate-agent.use-case.js';
@@ -21,7 +25,7 @@ import { GenerationController } from './presentation/generation.controller.js';
  * test (fetch/cliente S3/sleep) no entren en los metadatos de DI.
  */
 @Module({
-  imports: [BrandModule, PublicationsModule],
+  imports: [AiSettingsModule, BrandModule, PublicationsModule],
   controllers: [GenerationController],
   providers: [
     GenerateTextUseCase,
@@ -29,13 +33,15 @@ import { GenerationController } from './presentation/generation.controller.js';
     { provide: LLM_TEXT_GENERATOR, useClass: GeminiTextGenerator },
     {
       provide: MEDIA_GENERATOR,
-      useFactory: (config: ConfigService) => new FalMediaGenerator(config),
-      inject: [ConfigService],
+      useFactory: (resolver: AiConfigResolver) =>
+        new FalMediaGenerator(resolver),
+      inject: [AI_CONFIG_RESOLVER],
     },
     {
       provide: MEDIA_STORAGE,
-      useFactory: (config: ConfigService) => new R2MediaStorage(config),
-      inject: [ConfigService],
+      useFactory: (resolver: AiConfigResolver) =>
+        new R2MediaStorage(resolver),
+      inject: [AI_CONFIG_RESOLVER],
     },
   ],
   // Analytics usa el mismo adaptador para interpretar sus agregados.
