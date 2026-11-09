@@ -36,7 +36,7 @@ export function MetaPagePicker({ session, onSubmit, onCancel }: MetaPagePickerPr
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-800/60 border border-gray-100 dark:border-[#2d374e] rounded-[10px] px-3 py-2">
+      <p className="text-xs text-muted-foreground bg-muted dark:bg-muted/60 border border-border rounded-[10px] px-3 py-2">
         Elige la página que publicará. Las cuentas de Meta deben estar
         conectadas: Instagram se habilita después desde su tarjeta.
       </p>
@@ -52,8 +52,8 @@ export function MetaPagePicker({ session, onSubmit, onCancel }: MetaPagePickerPr
               key={page.id}
               className={`flex items-start gap-3 border rounded-[12px] px-3 py-3 cursor-pointer transition-colors ${
                 selected
-                  ? "border-[#2d79f3] bg-blue-50/60 dark:bg-blue-950/30"
-                  : "border-[#ecedec] dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-[#2d374e]"
+                  ? "border-accent bg-accent/15"
+                  : "border-border dark:border-border hover:bg-muted dark:hover:bg-muted"
               }`}
             >
               <input
@@ -62,16 +62,16 @@ export function MetaPagePicker({ session, onSubmit, onCancel }: MetaPagePickerPr
                 value={page.id}
                 checked={selected}
                 onChange={() => setSelectedId(page.id)}
-                className="mt-0.5 accent-[#2d79f3]"
+                className="mt-0.5 accent-accent"
               />
               <span className="flex-1 min-w-0">
-                <span className="block text-sm font-semibold text-[#151717] dark:text-white truncate">
+                <span className="block text-sm font-semibold text-foreground truncate">
                   {page.name}
                 </span>
-                <span className="block text-[11px] text-gray-500 dark:text-gray-400">
+                <span className="block text-[11px] text-muted-foreground">
                   {page.id}
                 </span>
-                <span className="block text-[11px] mt-0.5 text-gray-500 dark:text-gray-400">
+                <span className="block text-[11px] mt-0.5 text-muted-foreground">
                   {page.instagram
                     ? `Instagram: @${page.instagram.username}`
                     : "Sin Instagram vinculado"}
@@ -86,14 +86,14 @@ export function MetaPagePicker({ session, onSubmit, onCancel }: MetaPagePickerPr
         <button
           type="submit"
           disabled={saving || session.pages.length === 0}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-primary/90 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? "Guardando…" : "Guardar conexión"}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
+          className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors duration-200"
         >
           Cancelar
         </button>

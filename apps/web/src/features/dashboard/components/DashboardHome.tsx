@@ -45,8 +45,8 @@ export function DashboardHome() {
     <Suspense
       fallback={
         <div className="flex flex-col gap-5 pb-6">
-          <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+          <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+            <p className="text-sm text-muted-foreground">
               Cargando métricas…
             </p>
           </div>
@@ -68,12 +68,12 @@ function HomeContent() {
 
   if (current === null) {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-muted-foreground">
           Sin marcas todavía.{" "}
           <Link
             href="/dashboard/brands"
-            className="font-medium text-[#2d79f3] hover:underline"
+            className="font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline"
           >
             Crea una marca
           </Link>{" "}
@@ -136,18 +136,18 @@ function HomeSummary({ brandId }: { brandId: string }) {
         {metrics.map((metric) => (
           <div
             key={metric.title}
-            className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-5 shadow-xs transition-all duration-200 hover:shadow-md"
+            className="bg-card border border-border rounded-[22px] p-5 shadow-xs transition-all duration-200 hover:shadow-md"
           >
-            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {metric.title}
             </span>
-            <div className="text-2xl sm:text-3xl font-bold text-[#083A3D] dark:text-white mt-2 mb-1">
+            <div className="text-2xl sm:text-3xl font-bold text-foreground mt-2 mb-1">
               {metric.value}
             </div>
             <span
               className={`text-xs font-medium ${
                 metric.isPositive
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "text-foreground dark:text-foreground"
                   : "text-amber-600 dark:text-amber-400"
               }`}
             >
@@ -160,12 +160,12 @@ function HomeSummary({ brandId }: { brandId: string }) {
       {/* Fila Principal: Panel de Resumen Omnicanal y Próximas Publicaciones */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
         {/* Canales Conectados */}
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div className="bg-card border border-border rounded-3xl p-6 shadow-xs flex flex-col justify-between">
           <div>
-            <h2 className="text-base font-semibold text-[#083A3D] dark:text-white mb-1">
+            <h2 className="text-base font-semibold text-foreground mb-1">
               Estado de Canales
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-5">
+            <p className="text-xs text-muted-foreground mb-5">
               Plataformas con métricas registradas
             </p>
 
@@ -175,13 +175,13 @@ function HomeSummary({ brandId }: { brandId: string }) {
                 return (
                   <div
                     key={channel.name}
-                    className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60"
+                    className="flex items-center justify-between p-3 rounded-xl bg-muted/60 border border-border dark:border-border/60"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-5 h-5 flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" />
                       </div>
-                      <span className="text-xs sm:text-sm font-medium text-gray-800 dark:text-gray-200">
+                      <span className="text-xs sm:text-sm font-medium text-foreground">
                         {channel.name}
                       </span>
                     </div>
@@ -189,8 +189,8 @@ function HomeSummary({ brandId }: { brandId: string }) {
                     <span
                       className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                         channel.connected
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-                          : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400"
+                          ? "bg-accent text-accent-foreground"
+                          : "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground"
                       }`}
                     >
                       {channel.status}
@@ -203,43 +203,43 @@ function HomeSummary({ brandId }: { brandId: string }) {
         </div>
 
         {/* Panel de Rendimiento / Insights de IA (Placeholder alineado a docs/frontend.md) */}
-        <div className="lg:col-span-2 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-card border border-border rounded-3xl p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+              <h2 className="text-base font-semibold text-foreground">
                 Insights Estratégicos con IA
               </h2>
               <span className="text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400 px-2.5 py-1 rounded-full">
                 Vista previa
               </span>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-5">
+            <p className="text-xs text-muted-foreground mb-5">
               Análisis predictivo omnicanal generado para optimizar el alcance ·{" "}
               <Link
                 href="/dashboard/analytics"
-                className="font-medium text-[#2d79f3] hover:underline"
+                className="font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline"
               >
                 abrir informes reales
               </Link>
             </p>
 
             <div className="space-y-3.5">
-              <div className="p-4 rounded-2xl bg-gray-50/90 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-                <span className="text-xs font-semibold text-[#083A3D] dark:text-emerald-400 block mb-1">
+              <div className="p-4 rounded-2xl bg-muted/60 border border-border dark:border-border/60">
+                <span className="text-xs font-semibold text-foreground dark:text-foreground block mb-1">
                   💡 Mejor momento de publicación
                 </span>
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Las publicaciones realizadas en Instagram y Facebook los
                   martes y jueves entre las 11:00 AM y 1:00 PM han obtenido un
                   28% más de interacción en el sector.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-gray-50/90 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-                <span className="text-xs font-semibold text-[#083A3D] dark:text-emerald-400 block mb-1">
+              <div className="p-4 rounded-2xl bg-muted/60 border border-border dark:border-border/60">
+                <span className="text-xs font-semibold text-foreground dark:text-foreground block mb-1">
                   📈 Formato destacado
                 </span>
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   El contenido con imágenes de productos y descripciones
                   concisas aumentó el CTR en un 18.4% respecto al mes anterior.
                 </p>

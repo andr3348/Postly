@@ -9,7 +9,7 @@ const STATUS_META: Readonly<
 > = {
   DRAFT: {
     label: "Borrador",
-    className: "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300",
+    className: "bg-muted text-muted-foreground",
   },
   PENDING_APPROVAL: {
     label: "Pendiente",
@@ -17,15 +17,15 @@ const STATUS_META: Readonly<
   },
   SCHEDULED: {
     label: "Programada",
-    className: "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-400",
+    className: "bg-muted text-muted-foreground",
   },
   PROCESSING: {
     label: "En proceso",
-    className: "bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-400",
+    className: "bg-accent/15 text-foreground",
   },
   PUBLISHED: {
     label: "Publicada",
-    className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400",
+    className: "bg-accent text-accent-foreground",
   },
   PARTIAL: {
     label: "Parcial",
@@ -58,7 +58,7 @@ const TARGET_META: Readonly<
   },
   SUCCESS: {
     label: "Publicado",
-    className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400",
+    className: "bg-accent text-accent-foreground",
   },
   FAILED: {
     label: "Falló",

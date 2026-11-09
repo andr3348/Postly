@@ -42,7 +42,7 @@ export function SidebarBrandLogo({ collapsed }: SidebarBrandLogoProps) {
     return (
       <span
         aria-hidden="true"
-        className={`${dimensions} rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse`}
+        className={`${dimensions} rounded-xl bg-sidebar-accent animate-pulse`}
       />
     );
   }

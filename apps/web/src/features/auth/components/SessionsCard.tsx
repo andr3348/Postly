@@ -171,13 +171,13 @@ export function SessionsCard() {
   };
 
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 sm:p-8 shadow-xs transition-colors duration-200">
+    <section className="bg-card border border-border rounded-[22px] p-6 sm:p-8 shadow-xs transition-colors duration-200">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h2 className="text-lg sm:text-xl font-semibold text-foreground">
             Sesiones activas
           </h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Cada inicio de sesión crea una sesión independiente. Si ves un
             dispositivo que no reconoces, ciérralo y cambia tu contraseña.
           </p>
@@ -206,7 +206,7 @@ export function SessionsCard() {
       )}
 
       {sessions === null && error === null && (
-        <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-6 text-sm text-muted-foreground">
           Cargando sesiones…
         </p>
       )}
@@ -218,31 +218,31 @@ export function SessionsCard() {
               key={session.id}
               className="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
             >
-              <span className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-[#2c364d] text-[#083A3D] dark:text-gray-200 flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-xl bg-muted dark:bg-muted text-foreground dark:text-foreground flex items-center justify-center shrink-0">
                 <DeviceIcon className="w-5 h-5" />
               </span>
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">
+                  <p className="text-sm font-semibold text-foreground truncate">
                     {deviceLabel(session.userAgent)}
                   </p>
                   {session.current && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent/200" />
                       Esta sesión
                     </span>
                   )}
                   {session.persistent && (
-                    <span className="rounded-full bg-[#083A3D]/10 dark:bg-[#7387b3]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#083A3D] dark:text-[#c7d2fe]">
+                    <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-foreground">
                       Recordada
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Última actividad: {formatDate(session.lastUsedAt)}
                 </p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">
+                <p className="text-xs text-muted-foreground/70 dark:text-muted-foreground">
                   Inició: {formatDate(session.createdAt)} · IP:{" "}
                   {session.ip ?? "desconocida"}
                 </p>
@@ -254,7 +254,7 @@ export function SessionsCard() {
                 disabled={busyId === session.id}
                 title="Cerrar esta sesión"
                 aria-label={`Cerrar sesión de ${deviceLabel(session.userAgent)}`}
-                className="shrink-0 rounded-lg p-2 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors disabled:opacity-40 cursor-pointer"
+                className="shrink-0 rounded-lg p-2 text-muted-foreground/70 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors disabled:opacity-40 cursor-pointer"
               >
                 <TrashIcon className="w-4 h-4" />
               </button>

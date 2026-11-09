@@ -137,10 +137,10 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
     <div className="flex flex-col gap-5 pb-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">
             Usuarios
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Crea cuentas, asígnalas a una marca y desactívalas sin borrar su
             historial. Solo los administradores ven esta vista.
           </p>
@@ -149,7 +149,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="self-start sm:self-auto bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200"
+            className="self-start sm:self-auto bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-primary/90  transition-colors duration-200"
           >
             Nuevo usuario
           </button>
@@ -211,7 +211,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
               aria-label="Filtrar por marca"
               value={brandFilter}
               onChange={(event) => setBrandFilter(event.target.value)}
-              className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
+              className="h-9 rounded-[10px] border border-border dark:border-border bg-card dark:bg-muted px-3 text-xs font-medium text-foreground/80 dark:text-foreground focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
             >
               <option value="ALL">Todas las marcas</option>
               <option value="GLOBAL">Global (sin marca)</option>
@@ -227,30 +227,30 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
               onChange={(event) =>
                 setRoleFilter(event.target.value as "ALL" | UserRole)
               }
-              className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
+              className="h-9 rounded-[10px] border border-border dark:border-border bg-card dark:bg-muted px-3 text-xs font-medium text-foreground/80 dark:text-foreground focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
             >
               <option value="ALL">Todos los roles</option>
               <option value="ADMIN">Administradores</option>
               <option value="MARKETING">Marketing</option>
             </select>
           </div>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
+          <span className="text-xs text-muted-foreground">
             {filteredUsers.length} de {users.length} usuarios
           </span>
         </div>
       )}
 
       {filteredUsers.length === 0 ? (
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+        <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">
             {users.length === 0
               ? "Sin usuarios todavía. Crea la primera cuenta para el equipo."
               : "No hay usuarios que coincidan con los filtros."}
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] shadow-xs overflow-visible">
-          <div className="hidden lg:grid grid-cols-[1.5fr_1.8fr_0.9fr_1.1fr_auto] gap-4 px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-[#2d374e]">
+        <div className="bg-card border border-border rounded-[22px] shadow-xs overflow-visible">
+          <div className="hidden lg:grid grid-cols-[1.5fr_1.8fr_0.9fr_1.1fr_auto] gap-4 px-6 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground border-b border-border">
             <span>Usuario</span>
             <span>Correo</span>
             <span>Rol</span>
@@ -301,39 +301,39 @@ function UserRow({
 }: UserRowProps) {
   return (
     <div
-      className={`grid grid-cols-1 lg:grid-cols-[1.5fr_1.8fr_0.9fr_1.1fr_auto] gap-3 lg:gap-4 px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-[#2d374e] last:border-b-0 ${
-        user.isActive ? "" : "bg-gray-50/70 dark:bg-slate-900/20"
+      className={`grid grid-cols-1 lg:grid-cols-[1.5fr_1.8fr_0.9fr_1.1fr_auto] gap-3 lg:gap-4 px-5 sm:px-6 py-4 border-b border-border last:border-b-0 ${
+        user.isActive ? "" : "bg-muted/70 dark:bg-muted/40"
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
         <span
           className={`w-9 h-9 rounded-full text-white flex items-center justify-center text-xs font-semibold shrink-0 ${
             user.isActive
-              ? "bg-[#083A3D] dark:bg-[#394560]"
-              : "bg-gray-400 dark:bg-slate-600"
+              ? "bg-primary"
+              : "bg-muted-foreground/40 dark:bg-muted"
           }`}
         >
           {initials(user.name)}
         </span>
         <div className="flex flex-col min-w-0">
-          <span className="flex items-center gap-2 text-sm font-medium text-[#083A3D] dark:text-white truncate">
+          <span className="flex items-center gap-2 text-sm font-medium text-foreground truncate">
             <span className="truncate">{user.name}</span>
             {isCurrent && (
-              <span className="text-[10px] font-semibold bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300 px-2 py-0.5 rounded-full shrink-0">
+              <span className="text-[10px] font-semibold bg-muted text-muted-foreground px-2 py-0.5 rounded-full shrink-0">
                 Tú
               </span>
             )}
           </span>
-          <span className="text-xs text-gray-500 dark:text-gray-400 lg:hidden truncate">
+          <span className="text-xs text-muted-foreground lg:hidden truncate">
             {user.email}
           </span>
-          <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate">
+          <span className="text-[11px] text-muted-foreground/70 dark:text-muted-foreground truncate">
             {brandName}
           </span>
         </div>
       </div>
 
-      <span className="hidden lg:flex items-center text-sm text-gray-600 dark:text-gray-300 truncate">
+      <span className="hidden lg:flex items-center text-sm text-muted-foreground truncate">
         {user.email}
       </span>
 
@@ -352,7 +352,7 @@ function UserRow({
           {user.isActive ? "Activo" : "Inactivo"}
         </span>
         {!user.isActive && (
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+          <span className="text-[11px] text-muted-foreground">
             {deactivationDetail(user)}
           </span>
         )}
@@ -419,7 +419,7 @@ function UserActionsMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-[#2d374e] dark:hover:text-white transition-colors cursor-pointer"
+        className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground transition-colors cursor-pointer"
       >
         <svg
           viewBox="0 0 24 24"
@@ -436,7 +436,7 @@ function UserActionsMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-30 mt-1 w-44 rounded-xl border border-gray-100 dark:border-[#2d374e] bg-white dark:bg-[#232a3e] py-1.5 shadow-lg"
+          className="absolute right-0 z-30 mt-1 w-44 rounded-xl border border-border bg-card py-1.5 shadow-lg"
         >
           <MenuItem
             onClick={() => {
@@ -509,7 +509,7 @@ function MenuItem({
       className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
         danger
           ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-          : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e]"
+          : "text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
       }`}
     >
       {children}
@@ -553,13 +553,13 @@ function DeactivateUserDialog({
             {errorMsg}
           </p>
         )}
-        <p className="text-sm text-gray-600 dark:text-gray-300">
+        <p className="text-sm text-muted-foreground">
           <span className="font-semibold">{user.name}</span> dejará de poder
           iniciar sesión y sus sesiones activas se cerrarán. La cuenta y todo su
           historial se conservan.
         </p>
         <label className="flex flex-col gap-1">
-          <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">
+          <span className="text-foreground dark:text-foreground font-semibold text-sm">
             Motivo (opcional)
           </span>
           <textarea
@@ -568,7 +568,7 @@ function DeactivateUserDialog({
             rows={3}
             maxLength={500}
             placeholder="Ej. Baja temporal del equipo"
-            className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 py-2.5 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80"
+            className="rounded-[10px] border-[1.5px] border-border dark:border-border px-3 py-2.5 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-sm w-full placeholder:text-muted-foreground/70"
           />
         </label>
         <div className="flex gap-2.5">
@@ -582,7 +582,7 @@ function DeactivateUserDialog({
           <button
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
+            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors duration-200"
           >
             Cancelar
           </button>
@@ -626,7 +626,7 @@ function ReactivateUserDialog({
             {errorMsg}
           </p>
         )}
-        <p className="text-sm text-gray-600 dark:text-gray-300">
+        <p className="text-sm text-muted-foreground">
           La cuenta de <span className="font-semibold">{user.name}</span> volverá
           a estar activa y podrá iniciar sesión con sus credenciales actuales.
         </p>
@@ -635,14 +635,14 @@ function ReactivateUserDialog({
             type="button"
             onClick={() => void handleConfirm()}
             disabled={saving}
-            className="bg-emerald-600 text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-emerald-700 transition-colors duration-200 disabled:opacity-50"
+            className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-primary/90 transition-colors duration-200 disabled:opacity-50"
           >
             {saving ? "Reactivando…" : "Reactivar usuario"}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
+            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors duration-200"
           >
             Cancelar
           </button>
@@ -687,12 +687,12 @@ function UserAuditDialog({
           <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
         )}
         {events === null && errorMsg === "" && (
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-muted-foreground">
             Cargando historial…
           </p>
         )}
         {events !== null && events.length === 0 && (
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-muted-foreground">
             Sin eventos registrados.
           </p>
         )}
@@ -701,21 +701,21 @@ function UserAuditDialog({
             {events.map((event) => (
               <li
                 key={event.id}
-                className="rounded-xl border border-gray-100 dark:border-[#2d374e] px-3 py-2.5"
+                className="rounded-xl border border-border px-3 py-2.5"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-[#083A3D] dark:text-white">
+                  <span className="text-sm font-medium text-foreground">
                     {auditActionLabel(event.action)}
                   </span>
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400 shrink-0">
+                  <span className="text-[11px] text-muted-foreground shrink-0">
                     {formatDateTime(event.createdAt)}
                   </span>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Por {event.actorName ?? "Sistema"}
                 </p>
                 {event.reason !== null && event.reason !== "" && (
-                  <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Motivo: {event.reason}
                   </p>
                 )}
@@ -730,25 +730,25 @@ function UserAuditDialog({
 
 function LoadingCard({ message }: { message: string }) {
   return (
-    <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-      <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
+    <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+      <p className="text-sm text-muted-foreground">{message}</p>
     </div>
   );
 }
 
 function AccessDenied() {
   return (
-    <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center flex flex-col items-center gap-3">
-      <h1 className="text-lg font-semibold text-[#083A3D] dark:text-white">
+    <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center flex flex-col items-center gap-3">
+      <h1 className="text-lg font-semibold text-foreground">
         Solo administradores
       </h1>
-      <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md">
+      <p className="text-sm text-muted-foreground max-w-md">
         La gestión de usuarios está reservada al rol Administrador. El backend
         también rechaza esta operación para cualquier otra cuenta.
       </p>
       <Link
         href="/dashboard"
-        className="text-sm font-medium text-[#2070d6] dark:text-[#4294f8] hover:underline"
+        className="text-sm font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline"
       >
         Volver al dashboard
       </Link>
@@ -788,14 +788,14 @@ function deactivationDetail(user: ManagedUser): string {
 
 function roleBadgeClass(role: ManagedUser["role"]): string {
   return role === "ADMIN"
-    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-    : "bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400";
+    ? "bg-accent text-accent-foreground"
+    : "bg-accent/15 text-foreground";
 }
 
 function statusBadgeClass(isActive: boolean): string {
   return isActive
-    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-    : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300";
+    ? "bg-accent text-accent-foreground"
+    : "bg-muted text-muted-foreground";
 }
 
 function auditActionLabel(action: UserAuditEvent["action"]): string {

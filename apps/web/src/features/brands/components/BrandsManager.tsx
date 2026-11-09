@@ -23,8 +23,8 @@ export function BrandsManager() {
   return (
     <Suspense
       fallback={
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando marcas…</p>
+        <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">Cargando marcas…</p>
         </div>
       }
     >
@@ -85,11 +85,11 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
     <div className="flex flex-col gap-5 pb-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">
             Marcas
           </h1>
           {!isAdmin && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Solo un administrador puede crear, editar o eliminar marcas.
             </p>
           )}
@@ -98,7 +98,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200"
+            className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-primary/90  transition-colors duration-200"
           >
             Nueva marca
           </button>
@@ -138,8 +138,8 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
       </Modal>
 
       {brands.length === 0 && !showCreate ? (
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+        <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">
             Sin marcas todavía. Crea la primera para empezar a publicar.
           </p>
         </div>
@@ -148,7 +148,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
           {brands.map((brand) => (
             <article
               key={brand.id}
-              className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3"
+              className="bg-card border border-border rounded-[22px] p-6 shadow-xs flex flex-col gap-3"
             >
                 <div className="flex items-center gap-3">
                   <BrandLogo
@@ -159,18 +159,18 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                   <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
                     <h2
                       title={brand.name}
-                      className="text-base font-semibold text-[#083A3D] dark:text-white truncate"
+                      className="text-base font-semibold text-foreground truncate"
                     >
                       {brand.name}
                     </h2>
                     {brand.id === currentId && (
-                      <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 px-2.5 py-1 rounded-full shrink-0">
+                      <span className="text-[11px] font-semibold bg-accent text-accent-foreground px-2.5 py-1 rounded-full shrink-0">
                         Actual
                       </span>
                     )}
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   {brand.aiTone}
                 </p>
                 {brand.defaultHashtags.length > 0 && (
@@ -178,7 +178,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                     {brand.defaultHashtags.map((tag) => (
                       <span
                         key={tag}
-                        className="text-[11px] font-medium bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full"
+                        className="text-[11px] font-medium bg-muted text-muted-foreground px-2 py-0.5 rounded-full"
                       >
                         {tag}
                       </span>
@@ -193,7 +193,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                         setEditingId(brand.id);
                         setConfirmingId(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors"
                     >
                       Editar
                     </button>
@@ -209,7 +209,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                         <button
                           type="button"
                           onClick={() => setConfirmingId(null)}
-                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors"
                         >
                           Cancelar
                         </button>

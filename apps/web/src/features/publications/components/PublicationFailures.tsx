@@ -86,13 +86,13 @@ export function PublicationFailures({
   };
 
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
+    <section className="bg-card border border-border rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+          <h2 className="text-base font-semibold text-foreground">
             Fallos de publicación
           </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {failed.length === 1
               ? "1 canal no se pudo publicar."
               : `${failed.length} canales no se pudieron publicar.`}{" "}
@@ -107,7 +107,7 @@ export function PublicationFailures({
               setErrorMsg("");
               setSelected(retryable.map((target) => target.platform as RetryablePlatform));
             }}
-            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
+            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             Reintentar canales de Meta
           </button>
@@ -124,13 +124,13 @@ export function PublicationFailures({
           return (
             <article
               key={target.id}
-              className="rounded-[14px] border border-gray-100 dark:border-[#2d374e] bg-gray-50/60 dark:bg-[#1b2234] p-4 flex flex-col gap-2"
+              className="rounded-[14px] border border-border bg-muted/60 dark:bg-muted/40 p-4 flex flex-col gap-2"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-[#151717] dark:text-white">
+                <span className="text-sm font-semibold text-foreground">
                   {platformLabel(target.platform)}
                 </span>
-                <span className="text-[11px] rounded-full px-2 py-0.5 bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-[#2d374e] text-gray-600 dark:text-gray-300">
+                <span className="text-[11px] rounded-full px-2 py-0.5 bg-card border border-border text-muted-foreground">
                   {formatLabel(target.format)}
                 </span>
                 {failure !== null && (
@@ -145,23 +145,23 @@ export function PublicationFailures({
                 )}
               </div>
 
-              <p className="text-sm text-[#151717] dark:text-white">
+              <p className="text-sm text-foreground">
                 {failure?.message ??
                   target.errorMessage ??
                   "La red social rechazó la publicación sin detallar la causa."}
               </p>
               {failure !== null && failure.action !== "" && (
-                <p className="text-xs text-gray-600 dark:text-gray-300">{failure.action}</p>
+                <p className="text-xs text-muted-foreground">{failure.action}</p>
               )}
 
               <div className="flex flex-wrap items-center gap-3">
                 {retryPlatform !== null && (
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                  <span className="text-[11px] text-muted-foreground">
                     Reintentos usados: {target.retryCount} de {MAX_TARGET_RETRIES}
                   </span>
                 )}
                 {retryPlatform === null && (
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                  <span className="text-[11px] text-muted-foreground">
                     El reintento automático solo está disponible para Facebook e Instagram.
                   </span>
                 )}
@@ -173,7 +173,7 @@ export function PublicationFailures({
                       setErrorMsg("");
                       setSelected([retryPlatform]);
                     }}
-                    className="text-xs font-medium rounded-[10px] px-3.5 h-[32px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                    className="text-xs font-medium rounded-[10px] px-3.5 h-[32px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                   >
                     Reintentar {platformLabel(target.platform)}
                   </button>
@@ -181,7 +181,7 @@ export function PublicationFailures({
               </div>
 
               {failure !== null && (
-                <details className="text-[11px] text-gray-500 dark:text-gray-400">
+                <details className="text-[11px] text-muted-foreground">
                   <summary className="cursor-pointer select-none">Detalle técnico</summary>
                   <dl className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1">
                     {failure.code !== null && (
@@ -221,7 +221,7 @@ export function PublicationFailures({
       </div>
 
       {!terminal && status === "PROCESSING" && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-muted-foreground">
           Esperando el reporte de los canales restantes. El reintento se habilita cuando la
           publicación termina.
         </p>
@@ -233,7 +233,7 @@ export function PublicationFailures({
         </p>
       )}
       {terminal && !isAdmin && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-muted-foreground">
           Solo un administrador puede reintentar los canales fallidos.
         </p>
       )}
@@ -246,14 +246,14 @@ export function PublicationFailures({
         }}
       >
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-gray-700 dark:text-gray-300">
+          <p className="text-sm text-foreground/80">
             Se reintentará solo{" "}
             <strong>
               {selected?.map((platform) => platformLabel(platform)).join(", ") ?? ""}
             </strong>
             . Los canales que ya se publicaron no se vuelven a enviar.
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-muted-foreground">
             No se pedirá una nueva aprobación. Se reutiliza la aprobación original y n8n
             procesará únicamente los canales seleccionados.
           </p>
@@ -263,7 +263,7 @@ export function PublicationFailures({
               type="button"
               disabled={busy}
               onClick={() => setSelected(null)}
-              className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] disabled:opacity-50 transition-colors"
+              className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted disabled:opacity-50 transition-colors"
             >
               Cancelar
             </button>
@@ -271,7 +271,7 @@ export function PublicationFailures({
               type="button"
               disabled={busy}
               onClick={() => void confirmRetry()}
-              className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+              className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {busy ? "Programando…" : "Confirmar reintento"}
             </button>

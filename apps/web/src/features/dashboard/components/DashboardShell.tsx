@@ -15,7 +15,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   return (
     <BrandProvider>
-      <div className="min-h-screen bg-[#e9edf2] dark:bg-[#151922] text-gray-900 dark:text-gray-100 flex p-3.5 gap-3.5 transition-colors duration-300 font-sans">
+      <div className="min-h-screen bg-background text-foreground flex p-3.5 gap-3.5 transition-colors duration-300 font-sans">
         {/* Sidebar Lateral */}
         <DashboardSidebar
           isCollapsed={isCollapsed}

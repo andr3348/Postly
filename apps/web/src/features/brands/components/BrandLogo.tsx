@@ -31,7 +31,7 @@ export function BrandLogo({ name, logoUrl, className }: BrandLogoProps) {
     return (
       <span
         aria-hidden="true"
-        className={`${dimensions} rounded-xl bg-[#083A3D] dark:bg-[#394560] text-white flex items-center justify-center text-xl font-semibold shrink-0 select-none`}
+        className={`${dimensions} rounded-xl bg-primary text-primary-foreground flex items-center justify-center text-xl font-semibold shrink-0 select-none`}
       >
         {initial}
       </span>
@@ -40,7 +40,7 @@ export function BrandLogo({ name, logoUrl, className }: BrandLogoProps) {
 
   return (
     <span
-      className={`relative ${dimensions} rounded-xl overflow-hidden shrink-0 border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800`}
+      className={`relative ${dimensions} rounded-xl overflow-hidden shrink-0 border border-border bg-brand-tile`}
     >
       <Image
         src={logoUrl.trim()}

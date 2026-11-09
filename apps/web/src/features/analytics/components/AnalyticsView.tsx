@@ -71,9 +71,9 @@ function AnalyticsInner() {
   if (current === null) {
     return (
       <Panel>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-muted-foreground">
           Sin marcas todavía.{" "}
-          <Link href="/dashboard/brands" className="font-medium text-[#2d79f3] hover:underline">
+          <Link href="/dashboard/brands" className="font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline">
             Crea una marca
           </Link>{" "}
           para ver informes de su contenido.
@@ -85,10 +85,10 @@ function AnalyticsInner() {
   return (
     <div className="flex flex-col gap-5 pb-6">
       <div>
-        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+        <h1 className="text-lg sm:text-xl font-semibold text-foreground">
           Informes
         </h1>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Marca: {current.name} · agregados de publicaciones y métricas (solo lectura)
         </p>
       </div>
@@ -106,12 +106,12 @@ function SummaryContent({ brandId }: { brandId: string }) {
   if (summary.totalPublications === 0) {
     return (
       <Panel>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-muted-foreground">
           Esta marca no tiene publicaciones aún, así que no hay métricas que
           agregar.{" "}
           <Link
             href="/dashboard/publications/new"
-            className="font-medium text-[#2d79f3] hover:underline"
+            className="font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline"
           >
             Crea la primera
           </Link>
@@ -146,15 +146,15 @@ function SummaryContent({ brandId }: { brandId: string }) {
 
 function KpiCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <Card className="rounded-3xl border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e] gap-3 py-5">
+    <Card className="rounded-3xl border-border shadow-xs bg-card gap-3 py-5">
       <CardHeader className="px-5">
         <CardDescription className="text-xs font-medium">{label}</CardDescription>
-        <CardTitle className="text-2xl font-semibold tabular-nums text-[#083A3D] dark:text-white">
+        <CardTitle className="text-2xl font-semibold tabular-nums text-foreground">
           {value}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-5">
-        <p className="text-[11px] text-gray-500 dark:text-gray-400">{hint}</p>
+        <p className="text-[11px] text-muted-foreground">{hint}</p>
       </CardContent>
     </Card>
   );
@@ -171,9 +171,9 @@ function StatusChartCard({ byStatus }: { byStatus: Record<string, number> }) {
   })).filter((row) => row.count > 0);
 
   return (
-    <Card className="rounded-3xl border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e]">
+    <Card className="rounded-3xl border-border shadow-xs bg-card">
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold text-[#083A3D] dark:text-white">
+        <CardTitle className="text-sm font-semibold text-foreground">
           Publicaciones por estado
         </CardTitle>
         <CardDescription className="text-xs">
@@ -182,7 +182,7 @@ function StatusChartCard({ byStatus }: { byStatus: Record<string, number> }) {
       </CardHeader>
       <CardContent className="px-5 pb-5">
         {data.length === 0 ? (
-          <p className="text-xs text-gray-500 dark:text-gray-400 py-8 text-center">
+          <p className="text-xs text-muted-foreground py-8 text-center">
             Sin estados registrados todavía.
           </p>
         ) : (
@@ -214,9 +214,9 @@ function PlatformChartCard({ summary }: { summary: AnalyticsSummary }) {
   }));
 
   return (
-    <Card className="rounded-3xl border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e]">
+    <Card className="rounded-3xl border-border shadow-xs bg-card">
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold text-[#083A3D] dark:text-white">
+        <CardTitle className="text-sm font-semibold text-foreground">
           Rendimiento por canal
         </CardTitle>
         <CardDescription className="text-xs">
@@ -225,11 +225,11 @@ function PlatformChartCard({ summary }: { summary: AnalyticsSummary }) {
       </CardHeader>
       <CardContent className="px-5 pb-5 flex flex-col gap-3">
         {data.length === 0 ? (
-          <p className="text-xs text-gray-500 dark:text-gray-400 py-8 text-center">
+          <p className="text-xs text-muted-foreground py-8 text-center">
             Aún no hay destinos con métricas.{" "}
             <Link
               href="/dashboard/publications"
-              className="font-medium text-[#2d79f3] hover:underline"
+              className="font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline"
             >
               Regístralas desde el detalle
             </Link>{" "}
@@ -251,7 +251,7 @@ function PlatformChartCard({ summary }: { summary: AnalyticsSummary }) {
               {data.map((row) => (
                 <span
                   key={row.label}
-                  className="text-[11px] font-medium rounded-full px-2.5 py-1 bg-gray-50 text-gray-600 dark:bg-[#2c364d]/60 dark:text-gray-300 border border-gray-100 dark:border-slate-700/60"
+                  className="text-[11px] font-medium rounded-full px-2.5 py-1 bg-muted text-muted-foreground dark:bg-muted/60 dark:text-muted-foreground border border-border dark:border-border/60"
                 >
                   {row.label}: {row.engagementRate.toFixed(2)}% de engagement
                 </span>
@@ -266,9 +266,9 @@ function PlatformChartCard({ summary }: { summary: AnalyticsSummary }) {
 
 function Panel({ children, text }: { children?: React.ReactNode; text?: string }) {
   return (
-    <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
+    <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
       {children ?? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{text}</p>
+        <p className="text-sm text-muted-foreground">{text}</p>
       )}
     </div>
   );

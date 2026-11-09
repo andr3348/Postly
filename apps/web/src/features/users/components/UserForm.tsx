@@ -118,7 +118,7 @@ export function UserForm({
           className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
         />
         {mode === "edit" && (
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+          <span className="text-[11px] text-muted-foreground">
             El correo no se puede cambiar.
           </span>
         )}
@@ -144,7 +144,7 @@ export function UserForm({
           <button
             type="button"
             onClick={() => setShowPassword((current) => !current)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white px-2 py-1 rounded-md hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground px-2 py-1 rounded-md hover:bg-muted dark:hover:bg-muted transition-colors cursor-pointer"
           >
             {showPassword ? "Ocultar" : "Ver"}
           </button>
@@ -168,7 +168,7 @@ export function UserForm({
           <option value="ADMIN">Administrador</option>
         </select>
         {isSelf && (
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+          <span className="text-[11px] text-muted-foreground">
             No puedes cambiar tu propio rol.
           </span>
         )}
@@ -193,14 +193,14 @@ export function UserForm({
             ))}
           </select>
           {isSelf && (
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            <span className="text-[11px] text-muted-foreground">
               No puedes cambiar tu propia marca.
             </span>
           )}
         </Field>
       )}
 
-      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+      <p className="text-[11px] text-muted-foreground">
         El usuario queda limitado a la marca elegida. Su correo es el usuario de
         acceso en <span className="font-medium">/login</span>.
       </p>
@@ -209,7 +209,7 @@ export function UserForm({
         <button
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200 disabled:opacity-50"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-primary/90  transition-colors duration-200 disabled:opacity-50"
         >
           {saving ? "Guardando…" : submitLabel}
         </button>
@@ -217,7 +217,7 @@ export function UserForm({
           <button
             type="button"
             onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
+            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors duration-200"
           >
             Cancelar
           </button>
@@ -230,7 +230,7 @@ export function UserForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">
+      <span className="text-foreground dark:text-foreground font-semibold text-sm">
         {label}
       </span>
       {children}
@@ -239,4 +239,4 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
+  "rounded-[10px] border-[1.5px] border-border dark:border-border px-3 h-[46px] focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-sm w-full placeholder:text-muted-foreground/70";

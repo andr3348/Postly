@@ -15,8 +15,8 @@ export const PublicationsLoader = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Cargando publicaciones…</p>
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-muted-foreground">Cargando publicaciones…</p>
       </div>
     ),
   },
@@ -30,8 +30,8 @@ export const PublicationDetailLoader = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Cargando publicación…</p>
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-muted-foreground">Cargando publicación…</p>
       </div>
     ),
   },
@@ -45,8 +45,8 @@ export const PublicationEditorLoader = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Cargando borrador…</p>
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-muted-foreground">Cargando borrador…</p>
       </div>
     ),
   },

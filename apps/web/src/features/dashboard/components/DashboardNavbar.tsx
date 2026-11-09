@@ -23,7 +23,7 @@ const BrandSwitcher = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-600 text-xs sm:text-sm text-gray-400">
+      <div className="px-3 py-1.5 rounded-xl border border-border text-xs sm:text-sm text-muted-foreground/70">
         Cargando…
       </div>
     ),
@@ -48,7 +48,7 @@ export function DashboardNavbar({ onOpenMobileMenu }: DashboardNavbarProps) {
   ];
 
   return (
-    <header className="sticky top-3.5 z-30 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] shadow-sm px-4 sm:px-6 py-2.5 flex items-center justify-between transition-colors duration-300">
+    <header className="sticky top-3.5 z-30 bg-card border border-border rounded-[22px] shadow-sm px-4 sm:px-6 py-2.5 flex items-center justify-between transition-colors duration-300">
       {/* Pestañas de Vista: enlaces reales a rutas */}
       <div className="flex items-center gap-1.5 sm:gap-2">
         {tabs.map(({ name, href, Icon }) => {
@@ -61,8 +61,8 @@ export function DashboardNavbar({ onOpenMobileMenu }: DashboardNavbarProps) {
               aria-label={name}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 isActive
-                  ? "border border-gray-300 dark:border-slate-600 bg-gray-50/80 dark:bg-[#2d374e] text-gray-900 dark:text-white shadow-xs"
-                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-[#2d374e]/50"
+                  ? "border border-accent bg-accent text-accent-foreground shadow-xs"
+                  : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               }`}
             >
               <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
@@ -81,7 +81,7 @@ export function DashboardNavbar({ onOpenMobileMenu }: DashboardNavbarProps) {
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Abrir menú de navegación"
-          className="lg:hidden p-1.5 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+          className="lg:hidden p-1.5 rounded-xl text-foreground/80 hover:bg-muted dark:hover:bg-muted transition-colors cursor-pointer"
         >
           <MenuIcon className="w-5 h-5" />
         </button>

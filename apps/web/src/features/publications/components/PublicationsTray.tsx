@@ -47,10 +47,10 @@ function TrayInner({ version }: { version: number }) {
 
   if (current === null) {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-muted-foreground">
           Sin marcas todavía.{" "}
-          <Link href="/dashboard/brands" className="font-medium text-[#2d79f3] hover:underline">
+          <Link href="/dashboard/brands" className="font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline">
             Crea una marca
           </Link>{" "}
           antes de publicar.
@@ -63,16 +63,16 @@ function TrayInner({ version }: { version: number }) {
     <div className="flex flex-col gap-5 pb-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">
             Publicaciones
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Marca: {current.name} · flujo DRAFT → PENDING → SCHEDULED (n8n)
           </p>
         </div>
         <Link
           href="/dashboard/publications/new"
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 flex items-center"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-primary/90 transition-colors duration-200 flex items-center"
         >
           Nueva publicación
         </Link>
@@ -118,8 +118,8 @@ function FilterBar() {
             onClick={() => select(value === activeStatus ? null : value)}
             className={`text-xs font-medium rounded-full px-3.5 py-1.5 cursor-pointer transition-colors border ${
               active
-                ? "bg-[#083A3D] text-white border-[#083A3D] dark:bg-[#2d374e] dark:border-slate-500"
-                : "bg-white text-gray-600 border-gray-200 dark:bg-transparent dark:text-gray-400 dark:border-slate-600 hover:text-gray-900 dark:hover:text-white"
+                ? "bg-accent text-accent-foreground border-accent"
+                : "bg-card text-muted-foreground border-border dark:bg-transparent dark:text-muted-foreground dark:border-border hover:text-foreground dark:hover:text-foreground"
             }`}
           >
             {label}
@@ -138,8 +138,8 @@ function PublicationsList({ brandId, version }: { brandId: string; version: numb
 
   if (publications.length === 0) {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-muted-foreground">
           {status === null
             ? "Sin publicaciones en esta marca. Crea la primera desde Nueva publicación."
             : "Sin publicaciones con este estado."}
@@ -154,22 +154,22 @@ function PublicationsList({ brandId, version }: { brandId: string; version: numb
         <Link
           key={publication.id}
           href={`/dashboard/publications/${publication.id}`}
-          className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[18px] p-5 shadow-xs flex flex-col gap-1.5 transition-colors hover:border-gray-300 dark:hover:border-slate-500 cursor-pointer"
+          className="bg-card border border-border rounded-[18px] p-5 shadow-xs flex flex-col gap-1.5 transition-colors hover:border-border dark:hover:border-border cursor-pointer"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <span className="block text-sm font-medium text-[#083A3D] dark:text-white truncate">
+              <span className="block text-sm font-medium text-foreground truncate">
                 {publication.title ?? publication.copy}
               </span>
               {publication.title !== null && (
-                <span className="block text-xs text-gray-500 dark:text-gray-400 truncate">
+                <span className="block text-xs text-muted-foreground truncate">
                   {publication.copy}
                 </span>
               )}
             </div>
             <PublicationStatusBadge status={publication.status} />
           </div>
-          <div className="flex flex-wrap gap-x-3 text-xs text-gray-500 dark:text-gray-400">
+          <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
             <span>Actualizada {formatDateTime(publication.updatedAt)}</span>
             {publication.scheduledAt !== null && (
               <span>· Programada {formatDateTime(publication.scheduledAt)}</span>
@@ -183,8 +183,8 @@ function PublicationsList({ brandId, version }: { brandId: string; version: numb
 
 function PanelCard({ text }: { text: string }) {
   return (
-    <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-      <p className="text-sm text-gray-500 dark:text-gray-400">{text}</p>
+    <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+      <p className="text-sm text-muted-foreground">{text}</p>
     </div>
   );
 }

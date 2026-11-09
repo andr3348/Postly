@@ -21,43 +21,43 @@ export function ProfileCard() {
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 sm:p-8 shadow-xs transition-colors duration-200">
-        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white mb-6">
+      <div className="bg-card border border-border rounded-[22px] p-6 sm:p-8 shadow-xs transition-colors duration-200">
+        <h1 className="text-lg sm:text-xl font-semibold text-foreground mb-6">
           Perfil de Usuario
         </h1>
 
         <div className="flex items-center gap-5">
-          <div className="w-16 h-16 rounded-full bg-[#083A3D] dark:bg-[#394560] text-white flex items-center justify-center text-xl font-semibold shrink-0 select-none">
+          <div className="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xl font-semibold shrink-0 select-none">
             {initials(displayName)}
           </div>
           <div className="min-w-0">
-            <p className="text-lg font-semibold text-gray-900 dark:text-white truncate">
+            <p className="text-lg font-semibold text-foreground truncate">
               {displayName}
             </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
+            <p className="text-sm text-muted-foreground truncate">
               {displayEmail}
             </p>
-            <span className="inline-flex mt-2 items-center rounded-full bg-[#083A3D]/10 dark:bg-[#7387b3]/20 px-3 py-1 text-xs font-medium text-[#083A3D] dark:text-[#c7d2fe]">
+            <span className="inline-flex mt-2 items-center rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-foreground">
               {displayRole}
             </span>
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-gray-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl bg-gray-50/70 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
+        <div className="mt-8 pt-6 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="p-4 rounded-xl bg-muted/60 border border-border dark:border-border/60">
+            <span className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider block mb-1">
               Nombre de cuenta
             </span>
-            <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+            <span className="text-sm font-medium text-foreground">
               {displayName}
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-gray-50/70 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
+          <div className="p-4 rounded-xl bg-muted/60 border border-border dark:border-border/60">
+            <span className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider block mb-1">
               Rol del sistema
             </span>
-            <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+            <span className="text-sm font-medium text-foreground">
               {displayRole}
             </span>
           </div>

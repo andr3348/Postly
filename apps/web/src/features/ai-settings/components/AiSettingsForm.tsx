@@ -146,10 +146,10 @@ export function AiSettingsForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 pb-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">
             Configuración de IA
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
             Claves y modelos de la marca <strong>{brandName}</strong>. Los
             secretos se cifran en la base de datos; si un campo queda vacío se
             usa la variable de entorno como respaldo.
@@ -158,7 +158,7 @@ export function AiSettingsForm({
         <button
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors disabled:opacity-50"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-primary/90  transition-colors disabled:opacity-50"
         >
           {saving ? "Guardando…" : "Guardar configuración"}
         </button>
@@ -170,7 +170,7 @@ export function AiSettingsForm({
         </p>
       )}
       {savedMsg !== "" && (
-        <p className="text-sm text-emerald-600 dark:text-emerald-400 font-medium">
+        <p className="text-sm text-foreground dark:text-foreground font-medium">
           {savedMsg}
         </p>
       )}
@@ -378,7 +378,7 @@ export function AiSettingsForm({
         <button
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors disabled:opacity-50"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-primary/90  transition-colors disabled:opacity-50"
         >
           {saving ? "Guardando…" : "Guardar configuración"}
         </button>
@@ -405,24 +405,24 @@ function ProviderCard({
   readonly children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-5 shadow-xs flex flex-col gap-4">
+    <section className="bg-card border border-border rounded-[22px] p-5 shadow-xs flex flex-col gap-4">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+            <h2 className="text-base font-semibold text-foreground">
               {title}
             </h2>
             <span
               className={`text-[11px] font-medium rounded-full px-2 py-0.5 ${
                 configured
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-                  : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300"
+                  ? "bg-accent text-accent-foreground"
+                  : "bg-muted text-muted-foreground"
               }`}
             >
               {configured ? "Clave guardada" : `Respaldo ${fallbackVariable}`}
             </span>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             {description}
           </p>
         </div>
@@ -431,14 +431,14 @@ function ProviderCard({
             type="button"
             onClick={onVerify}
             disabled={verify.status === "verifying"}
-            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors disabled:opacity-50 border border-gray-200 dark:border-[#2d374e]"
+            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors disabled:opacity-50 border border-border"
           >
             {verify.status === "verifying"
               ? "Verificando…"
               : "Probar conexión"}
           </button>
           {verify.status === "ok" && (
-            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            <p className="text-xs font-medium text-foreground dark:text-foreground">
               Conexión verificada
               {verify.detail !== null ? `: ${verify.detail}` : ""}
             </p>
@@ -491,13 +491,13 @@ function SecretFieldInput({
           <button
             type="button"
             onClick={onToggleClear}
-            className="shrink-0 text-xs font-medium rounded-[10px] px-3 h-[46px] cursor-pointer border border-gray-200 dark:border-[#2d374e] text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+            className="shrink-0 text-xs font-medium rounded-[10px] px-3 h-[46px] cursor-pointer border border-border text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors"
           >
             {cleared ? "Deshacer" : "Limpiar"}
           </button>
         )}
       </div>
-      <span className="text-[11px] text-gray-500 dark:text-gray-400">
+      <span className="text-[11px] text-muted-foreground">
         {cleared
           ? `Se usará ${fallbackVariable} del entorno.`
           : hasStored
@@ -517,7 +517,7 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">
+      <span className="text-foreground dark:text-foreground font-semibold text-sm">
         {label}
       </span>
       {children}
@@ -541,4 +541,4 @@ function providerForSecret(field: SecretField): AiProvider {
 }
 
 const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
+  "rounded-[10px] border-[1.5px] border-border dark:border-border px-3 h-[46px] focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-sm w-full placeholder:text-muted-foreground/70";

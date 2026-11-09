@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className="h-full antialiased"
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-[#e9edf2] dark:bg-[#151922] transition-colors duration-200">
+      <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-200">
         {/* Aplica .dark antes de hidratar: evita el destello claro en
             usuarios con tema oscuro. Solo toca la clase de <html> (ya con
             suppressHydrationWarning), nunca el árbol React. */}

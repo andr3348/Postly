@@ -25,8 +25,8 @@ export function PublicationEditor({ id }: { id: string }) {
   return (
     <Suspense
       fallback={
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando borrador…</p>
+        <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">Cargando borrador…</p>
         </div>
       }
     >
@@ -56,20 +56,20 @@ function EditorInner({ id }: { id: string }) {
 
   if (publication.status !== "DRAFT") {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs">
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-base sm:text-lg font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-base sm:text-lg font-semibold text-foreground">
             Solo se editan borradores
           </h1>
           <PublicationStatusBadge status={publication.status} />
         </div>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-2 text-sm text-muted-foreground">
           Esta publicación ya entró al flujo de aprobación o publicación. Revisa
           sus canales y estado en el detalle.
         </p>
         <Link
           href={detailHref}
-          className="mt-4 inline-flex h-[36px] items-center rounded-[10px] bg-[#151717] px-4 text-xs font-medium text-white transition-colors hover:bg-[#252727]"
+          className="mt-4 inline-flex h-[36px] items-center rounded-[10px] bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           Volver al detalle
         </Link>
@@ -81,12 +81,12 @@ function EditorInner({ id }: { id: string }) {
     <div className="flex flex-col gap-5 pb-6">
       <div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">
             Editar borrador
           </h1>
           <PublicationStatusBadge status={publication.status} />
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Misma vista que crear: ajusta el texto y la media; los canales y el
           flujo se gestionan en su detalle.
         </p>
@@ -99,13 +99,13 @@ function EditorInner({ id }: { id: string }) {
         />
         <div
           id="publication-form"
-          className="scroll-mt-6 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs"
+          className="scroll-mt-6 bg-card border border-border rounded-[22px] p-6 shadow-xs"
         >
           <div className="mb-4">
-            <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+            <h2 className="text-base font-semibold text-foreground">
               Datos de la publicación
             </h2>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-xs text-muted-foreground">
               Ajusta el texto y la media del borrador manualmente.
             </p>
           </div>

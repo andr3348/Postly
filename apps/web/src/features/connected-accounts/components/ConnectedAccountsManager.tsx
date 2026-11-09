@@ -57,8 +57,8 @@ export function ConnectedAccountsManager() {
   return (
     <Suspense
       fallback={
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando cuentas…</p>
+        <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">Cargando cuentas…</p>
         </div>
       }
     >
@@ -105,8 +105,8 @@ function ManagerInner({
 
   if (current === null) {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+      <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+        <p className="text-sm text-muted-foreground">
           Sin marcas todavía. Crea una marca antes de conectar cuentas.
         </p>
       </div>
@@ -325,10 +325,10 @@ function AccountsGrid({
     <div className="flex flex-col gap-5 pb-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">
             Cuentas conectadas
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Marca: {brandName} · Meta y LinkedIn con OAuth; TikTok con token verificado
           </p>
         </div>
@@ -409,58 +409,58 @@ function AccountsGrid({
           return (
             <article
               key={platform}
-              className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3"
+              className="bg-card border border-border rounded-[22px] p-6 shadow-xs flex flex-col gap-3"
             >
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-muted dark:bg-muted flex items-center justify-center shrink-0">
                   <Icon className="w-6 h-6" />
                 </span>
                 <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+                  <h2 className="text-base font-semibold text-foreground">
                     {label}
                   </h2>
                   <StatusBadge status={account?.status ?? null} />
                 </div>
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-muted-foreground">
                 {account
                   ? `${account.accountName}${account.externalAccountId ? ` · ${account.externalAccountId}` : ""}`
                   : "Sin vincular en esta marca."}
               </p>
 
               {platform === "FACEBOOK" && (
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                <p className="text-[11px] text-muted-foreground">
                   {account
                     ? "Vuelve a conectar para renovar el Page token de Meta."
                     : "Inicia sesión con Meta y elige la página (OAuth)."}
                 </p>
               )}
               {isInstagram && (
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                <p className="text-[11px] text-muted-foreground">
                   {instagramBlocked
                     ? "Depende de Facebook: conecta primero la página para habilitar Instagram."
                     : "Meta requiere que la página de Facebook y la cuenta de Instagram estén vinculadas."}
                 </p>
               )}
               {isLinkedIn && (
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                <p className="text-[11px] text-muted-foreground">
                   {account
                     ? "Reconecta para renovar el acceso o cambiar de página."
                     : "Requiere Community Management API y rol de administrador, administrador de contenido o publicador de contenido patrocinado en la página."}
                 </p>
               )}
               {account?.authType === "META_OAUTH" && (
-                <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                <p className="text-[11px] text-muted-foreground/70 dark:text-muted-foreground">
                   Vinculada con OAuth de Meta.
                 </p>
               )}
               {account?.authType === "LINKEDIN_OAUTH" && (
-                <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                <p className="text-[11px] text-muted-foreground/70 dark:text-muted-foreground">
                   Vinculada con OAuth de LinkedIn.
                 </p>
               )}
               {isLinkedIn && account?.authType === "LINKEDIN_OAUTH" && (
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                <p className="text-[11px] text-muted-foreground">
                   {account.hasRefreshToken
                     ? account.refreshTokenExpiresAt
                       ? `Renovación automática activa hasta ${formatDate(account.refreshTokenExpiresAt)}.`
@@ -472,7 +472,7 @@ function AccountsGrid({
               )}
 
               {!isAdmin && (
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                <p className="text-[11px] text-muted-foreground">
                   Solo un administrador puede conectar, renovar o desvincular
                   cuentas.
                 </p>
@@ -486,7 +486,7 @@ function AccountsGrid({
                       type="button"
                       onClick={() => void handleFacebookOAuth()}
                       disabled={busy}
-                      className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="bg-primary text-primary-foreground text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {busy ? "Redirigiendo…" : account ? "Reconectar" : "Conectar Facebook"}
                     </button>
@@ -496,7 +496,7 @@ function AccountsGrid({
                         setConnecting(platform);
                         setConfirming(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors border border-border"
                     >
                       Token manual
                     </button>
@@ -512,7 +512,7 @@ function AccountsGrid({
                           ? "Conecta primero la página de Facebook"
                           : undefined
                       }
-                      className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="bg-primary text-primary-foreground text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {busy ? "Detectando…" : account ? "Reconectar" : "Conectar Instagram"}
                     </button>
@@ -522,7 +522,7 @@ function AccountsGrid({
                         setConnecting(platform);
                         setConfirming(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors border border-border"
                     >
                       Token manual
                     </button>
@@ -533,7 +533,7 @@ function AccountsGrid({
                       type="button"
                       onClick={() => void handleLinkedInOAuth()}
                       disabled={busy}
-                      className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="bg-primary text-primary-foreground text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {busy ? "Redirigiendo…" : account ? "Reconectar" : "Conectar LinkedIn"}
                     </button>
@@ -543,7 +543,7 @@ function AccountsGrid({
                         setConnecting(platform);
                         setConfirming(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors border border-border"
                     >
                       Token manual
                     </button>
@@ -555,7 +555,7 @@ function AccountsGrid({
                       setConnecting(platform);
                       setConfirming(null);
                     }}
-                    className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
+                    className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors border border-border"
                   >
                     {account ? "Actualizar" : "Conectar"}
                   </button>
@@ -573,7 +573,7 @@ function AccountsGrid({
                     <button
                       type="button"
                       onClick={() => setConfirming(null)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors"
                     >
                       Cancelar
                     </button>
@@ -620,7 +620,7 @@ function AccountsGrid({
 function StatusBadge({ status }: { status: ConnectedAccount["status"] | null }) {
   if (status === "CONNECTED") {
     return (
-      <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 px-2.5 py-1 rounded-full shrink-0">
+      <span className="text-[11px] font-semibold bg-accent text-accent-foreground px-2.5 py-1 rounded-full shrink-0">
         Conectada
       </span>
     );
@@ -634,13 +634,13 @@ function StatusBadge({ status }: { status: ConnectedAccount["status"] | null }) 
   }
   if (status === "DISCONNECTED") {
     return (
-      <span className="text-[11px] font-semibold bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300 px-2.5 py-1 rounded-full shrink-0">
+      <span className="text-[11px] font-semibold bg-muted text-muted-foreground px-2.5 py-1 rounded-full shrink-0">
         Desvinculada
       </span>
     );
   }
   return (
-    <span className="text-[11px] font-semibold bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-gray-400 px-2.5 py-1 rounded-full shrink-0">
+    <span className="text-[11px] font-semibold bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground px-2.5 py-1 rounded-full shrink-0">
       Sin vincular
     </span>
   );

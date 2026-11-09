@@ -54,11 +54,11 @@ function BrandLibrary() {
   if (brand === null) {
     return (
       <LibraryPanel>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-muted-foreground">
           Sin marcas todavía.{" "}
           <Link
             href="/dashboard/brands"
-            className="font-medium text-[#2d79f3] hover:underline"
+            className="font-medium text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:underline"
           >
             Crea una marca
           </Link>{" "}
@@ -71,14 +71,14 @@ function BrandLibrary() {
   return (
     <div className="flex flex-col gap-5 pb-6">
       <header className="flex items-center gap-3">
-        <span className="w-10 h-10 rounded-2xl bg-[#083A3D]/10 text-[#083A3D] dark:bg-[#2d374e] dark:text-white flex items-center justify-center shrink-0">
+        <span className="w-10 h-10 rounded-2xl bg-accent/15 text-foreground dark:bg-muted dark:text-foreground flex items-center justify-center shrink-0">
           <LibraryIcon className="w-5 h-5" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">
             Biblioteca
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Imágenes y videos generados en el modo Agente · Marca: {brand.name}
           </p>
         </div>
@@ -145,8 +145,8 @@ function FilterBar({ activeType }: { activeType: PublicationMedia | null }) {
             onClick={() => select(value)}
             className={`text-xs font-medium rounded-full px-3.5 py-1.5 cursor-pointer transition-colors border ${
               active
-                ? "bg-[#083A3D] text-white border-[#083A3D] dark:bg-[#2d374e] dark:border-slate-500"
-                : "bg-white text-gray-600 border-gray-200 dark:bg-transparent dark:text-gray-400 dark:border-slate-600 hover:text-gray-900 dark:hover:text-white"
+                ? "bg-accent text-accent-foreground border-accent"
+                : "bg-card text-muted-foreground border-border dark:bg-transparent dark:text-muted-foreground dark:border-border hover:text-foreground dark:hover:text-foreground"
             }`}
           >
             {label}
@@ -227,7 +227,7 @@ function MediaGrid({
         <p className="text-sm font-medium text-red-500 mb-1">
           No se pudo cargar la biblioteca
         </p>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{error}</p>
+        <p className="text-xs text-muted-foreground mb-4">{error}</p>
         <button
           type="button"
           onClick={() => {
@@ -238,7 +238,7 @@ function MediaGrid({
             setHasMore(false);
             setReloadToken((value) => value + 1);
           }}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors duration-200"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:bg-primary/90 transition-colors duration-200"
         >
           Reintentar
         </button>
@@ -272,7 +272,7 @@ function MediaGrid({
             onClick={() => void loadMore()}
             disabled={loadingMore}
             aria-busy={loadingMore}
-            className="bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-slate-600 text-[#083A3D] dark:text-white text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:border-gray-400 dark:hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-default"
+            className="bg-card border border-border text-foreground text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:border-border dark:hover:border-border transition-colors disabled:opacity-50 disabled:cursor-default"
           >
             {loadingMore
               ? "Cargando…"
@@ -305,9 +305,9 @@ function MediaCard({
       type="button"
       onClick={onOpen}
       aria-label={`Abrir ${label.toLowerCase()}: ${title}`}
-      className="group flex h-full w-full flex-col overflow-hidden rounded-[18px] border border-gray-100 dark:border-[#2d374e] bg-white dark:bg-[#232a3e] text-left shadow-xs cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d79f3] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#151922]"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-[18px] border border-border bg-card text-left shadow-xs cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-border dark:hover:border-border hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:focus-visible:ring-offset-background"
     >
-      <span className="relative block aspect-[4/3] w-full overflow-hidden bg-gray-100 dark:bg-slate-800">
+      <span className="relative block aspect-[4/3] w-full overflow-hidden bg-muted">
         <MediaThumbnail item={item} />
         <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
           {label}
@@ -327,10 +327,10 @@ function MediaCard({
       </span>
 
       <span className="flex flex-1 flex-col gap-1 px-4 py-3.5">
-        <span className="block truncate text-sm font-semibold text-[#083A3D] dark:text-white">
+        <span className="block truncate text-sm font-semibold text-foreground">
           {title}
         </span>
-        <span className="block text-xs text-gray-500 dark:text-gray-400">
+        <span className="block text-xs text-muted-foreground">
           {formatDateTime(item.createdAt)}
         </span>
       </span>
@@ -384,10 +384,10 @@ function MediaModal({
         <MediaFullPreview item={item} />
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-600 dark:bg-slate-800 dark:text-gray-300">
+          <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground dark:bg-muted dark:text-muted-foreground">
             {label}
           </span>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
+          <span className="text-xs text-muted-foreground">
             Creada {formatDateTime(item.createdAt)}
           </span>
         </div>
@@ -397,7 +397,7 @@ function MediaModal({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/dashboard/publications/${item.publicationId}`}
-            className="bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-slate-600 text-[#083A3D] dark:text-white text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:border-gray-400 dark:hover:border-slate-400 transition-colors"
+            className="bg-card border border-border text-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:border-border dark:hover:border-border transition-colors"
           >
             Ver publicación
           </Link>
@@ -412,7 +412,7 @@ function MediaFullPreview({ item }: { item: LibraryMediaItem }) {
   const unavailable = !isSafeMediaUrl(url);
 
   return (
-    <div className="flex min-h-48 max-h-[55vh] items-center justify-center overflow-hidden rounded-[18px] border border-gray-100 bg-gray-50 dark:border-[#2d374e] dark:bg-slate-800">
+    <div className="flex min-h-48 max-h-[55vh] items-center justify-center overflow-hidden rounded-[18px] border border-border bg-muted dark:border-border dark:bg-muted">
       {unavailable ? (
         <MediaUnavailable />
       ) : item.mediaType === "VIDEO" ? (
@@ -466,7 +466,7 @@ function CopyUrlButton({ url }: { url: string }) {
       <button
         type="button"
         onClick={() => void copy()}
-        className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 self-start"
+        className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-primary/90 transition-colors duration-200 self-start"
       >
         {state === "copied" ? "URL copiada" : "Copiar URL"}
       </button>
@@ -475,7 +475,7 @@ function CopyUrlButton({ url }: { url: string }) {
           No se pudo copiar automáticamente. Copia la URL de abajo.
         </p>
       )}
-      <p className="break-all rounded-lg bg-gray-50 px-2.5 py-2 text-[11px] leading-relaxed text-gray-500 dark:bg-slate-800 dark:text-gray-400">
+      <p className="break-all rounded-lg bg-muted px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground dark:bg-muted dark:text-muted-foreground">
         {url}
       </p>
     </div>
@@ -487,18 +487,18 @@ function EmptyState({ mediaType }: { mediaType: PublicationMedia | null }) {
     mediaType === "IMAGE" ? "imágenes" : mediaType === "VIDEO" ? "videos" : "media";
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[22px] border border-gray-100 bg-white px-6 py-12 text-center shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#083A3D]/10 text-[#083A3D] dark:bg-[#2d374e] dark:text-white">
+    <div className="flex flex-col items-center gap-3 rounded-[22px] border border-border bg-card px-6 py-12 text-center shadow-xs dark:border-border dark:bg-card">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/15 text-foreground dark:bg-muted dark:text-foreground">
         <LibraryIcon className="h-6 w-6" />
       </span>
-      <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+      <h2 className="text-base font-semibold text-foreground">
         {mediaType === null
           ? "Aún no hay media generada"
           : `Sin ${mediaName} en esta marca`}
       </h2>
-      <p className="max-w-xl text-sm text-gray-500 dark:text-gray-400">
+      <p className="max-w-xl text-sm text-muted-foreground">
         La media aparece aquí cuando creas una publicación con el modo{" "}
-        <strong className="font-semibold text-gray-700 dark:text-gray-200">
+        <strong className="font-semibold text-foreground/80 dark:text-foreground">
           Agente
         </strong>
         . La biblioteca solo incluye archivos generados por fal.ai: no muestra
@@ -507,14 +507,14 @@ function EmptyState({ mediaType }: { mediaType: PublicationMedia | null }) {
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
         <Link
           href="/dashboard/publications/new"
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:bg-[#252727] transition-colors duration-200"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:bg-primary/90 transition-colors duration-200"
         >
           Crear con Agente
         </Link>
         {mediaType !== null && (
           <Link
             href="/dashboard/library"
-            className="bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-slate-600 text-[#083A3D] dark:text-white text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:border-gray-400 dark:hover:border-slate-400 transition-colors"
+            className="bg-card border border-border text-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:border-border dark:hover:border-border transition-colors"
           >
             Ver todos
           </Link>
@@ -534,12 +534,12 @@ function GridSkeleton() {
       {SKELETONS.map((key) => (
         <div
           key={key}
-          className="overflow-hidden rounded-[18px] border border-gray-100 bg-white dark:border-[#2d374e] dark:bg-[#232a3e]"
+          className="overflow-hidden rounded-[18px] border border-border bg-card dark:border-border dark:bg-card"
         >
-          <div className="aspect-[4/3] animate-pulse bg-gray-100 dark:bg-slate-800" />
+          <div className="aspect-[4/3] animate-pulse bg-muted" />
           <div className="flex flex-col gap-2 px-4 py-3.5">
-            <div className="h-3.5 w-2/3 animate-pulse rounded bg-gray-100 dark:bg-slate-800" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-gray-100 dark:bg-slate-800" />
+            <div className="h-3.5 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
           </div>
         </div>
       ))}
@@ -549,7 +549,7 @@ function GridSkeleton() {
 
 function MediaUnavailable() {
   return (
-    <span className="flex h-full min-h-40 w-full items-center justify-center px-4 text-center text-xs text-gray-500 dark:text-gray-400">
+    <span className="flex h-full min-h-40 w-full items-center justify-center px-4 text-center text-xs text-muted-foreground">
       Vista previa no disponible
     </span>
   );
@@ -563,9 +563,9 @@ function LibraryPanel({
   text?: string;
 }) {
   return (
-    <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
+    <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
       {children ?? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{text}</p>
+        <p className="text-sm text-muted-foreground">{text}</p>
       )}
     </div>
   );

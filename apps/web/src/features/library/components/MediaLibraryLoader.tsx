@@ -16,8 +16,8 @@ export const MediaLibraryLoader = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex flex-col gap-5 pb-6">
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+        <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">
             Cargando biblioteca…
           </p>
         </div>

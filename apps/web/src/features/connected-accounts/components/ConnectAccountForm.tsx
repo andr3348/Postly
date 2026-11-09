@@ -118,7 +118,7 @@ export function ConnectAccountForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       {(platform === "FACEBOOK" || platform === "INSTAGRAM") && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-800/60 border border-gray-100 dark:border-[#2d374e] rounded-[10px] px-3 py-2">
+        <p className="text-xs text-muted-foreground bg-muted dark:bg-muted/60 border border-border rounded-[10px] px-3 py-2">
           {META_NOTE}
         </p>
       )}
@@ -145,7 +145,7 @@ export function ConnectAccountForm({
           required
           className={inputClass}
         />
-        <span className="text-[11px] text-gray-500 dark:text-gray-400">{meta.idHint}</span>
+        <span className="text-[11px] text-muted-foreground">{meta.idHint}</span>
       </Field>
       <Field label="Access token">
         <input
@@ -161,7 +161,7 @@ export function ConnectAccountForm({
           spellCheck={false}
           className={inputClass}
         />
-        <span className="text-[11px] text-gray-500 dark:text-gray-400">{meta.tokenHint}</span>
+        <span className="text-[11px] text-muted-foreground">{meta.tokenHint}</span>
       </Field>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Refresh token (opcional)">
@@ -193,18 +193,18 @@ export function ConnectAccountForm({
         />
       </Field>
 
-      <div className="flex flex-col gap-2 border-t border-gray-100 dark:border-[#2d374e] pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleVerify}
             disabled={verify.status === "verifying"}
-            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors disabled:opacity-50 border border-gray-200 dark:border-[#2d374e]"
+            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-foreground/80 hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors disabled:opacity-50 border border-border"
           >
             {verify.status === "verifying" ? "Verificando…" : "Probar conexión"}
           </button>
           {verify.status === "ok" && (
-            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            <p className="text-xs font-medium text-foreground dark:text-foreground">
               Conexión verificada{verify.displayName ? `: ${verify.displayName}` : ""}
             </p>
           )}
@@ -213,7 +213,7 @@ export function ConnectAccountForm({
           )}
         </div>
         {!verified && (
-          <p className="text-[11px] text-gray-500 dark:text-gray-400">
+          <p className="text-[11px] text-muted-foreground">
             Verifica contra {meta.provider} antes de guardar: no se almacena nada sin prueba exitosa.
           </p>
         )}
@@ -224,7 +224,7 @@ export function ConnectAccountForm({
           type="submit"
           disabled={saving || !verified}
           title={verified ? undefined : "Primero prueba la conexión"}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-primary/90 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? "Guardando…" : submitLabel}
         </button>
@@ -232,7 +232,7 @@ export function ConnectAccountForm({
           <button
             type="button"
             onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
+            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors duration-200"
           >
             Cancelar
           </button>
@@ -306,11 +306,11 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">{label}</span>
+      <span className="text-foreground dark:text-foreground font-semibold text-sm">{label}</span>
       {children}
     </label>
   );
 }
 
 const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
+  "rounded-[10px] border-[1.5px] border-border dark:border-border px-3 h-[46px] focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-sm w-full placeholder:text-muted-foreground/70";

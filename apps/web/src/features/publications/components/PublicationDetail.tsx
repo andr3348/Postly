@@ -59,8 +59,8 @@ export function PublicationDetail({ id }: { id: string }) {
   return (
     <Suspense
       fallback={
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando publicación…</p>
+        <div className="bg-card border border-border rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">Cargando publicación…</p>
         </div>
       }
     >
@@ -115,23 +115,23 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
   return (
     <div className="flex flex-col gap-3.5 pb-6">
       {/* Encabezado + flujo */}
-      <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
+      <section className="bg-card border border-border rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-base sm:text-lg font-semibold text-[#083A3D] dark:text-white truncate">
+              <h1 className="text-base sm:text-lg font-semibold text-foreground truncate">
                 {brandName}
               </h1>
               <PublicationStatusBadge status={publication.status} />
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Creada {formatDateTime(publication.createdAt)} · Actualizada{" "}
               {formatDateTime(publication.updatedAt)}
               {publication.scheduledAt !== null &&
                 ` · Programada para ${formatDateTime(publication.scheduledAt)}`}
             </p>
             {publication.approvedById !== null && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Aprobada {formatDateTime(publication.approvedAt)} por {publication.approvedById}
               </p>
             )}
@@ -140,7 +140,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
             {canEditContent && (
               <Link
                 href={`/dashboard/publications/${id}/edit`}
-                className="inline-flex items-center text-xs font-medium rounded-[10px] px-4 h-[36px] text-gray-700 border border-gray-200 dark:text-gray-300 dark:border-[#2d374e] hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors"
+                className="inline-flex items-center text-xs font-medium rounded-[10px] px-4 h-[36px] text-foreground/80 border border-border dark:text-muted-foreground dark:border-border hover:bg-muted dark:hover:bg-muted transition-colors"
               >
                 Editar borrador
               </Link>
@@ -150,7 +150,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                 type="button"
                 disabled={busy || !hasTargets}
                 onClick={() => void runFlow(() => submitPublication(id))}
-                className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
+                className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
               >
                 Enviar a aprobación
               </button>
@@ -165,14 +165,14 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                       onClick={() =>
                         void runFlow(() => publishNow(id), () => setPublishingNow(false))
                       }
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                     >
                       {busy ? "Publicando…" : "Confirmar publicación"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setPublishingNow(false)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors"
                     >
                       Cancelar
                     </button>
@@ -187,7 +187,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                         setPublishingNow(false);
                         setFlowMsg("");
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                     >
                       Aprobar
                     </button>
@@ -199,7 +199,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                         setRejecting(false);
                         setFlowMsg("");
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
+                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                     >
                       Publicar ahora
                     </button>
@@ -216,7 +216,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                         <button
                           type="button"
                           onClick={() => setRejecting(false)}
-                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors"
                         >
                           Cancelar
                         </button>
@@ -242,7 +242,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
         </div>
 
         {canSubmit && (
-          <p className="text-[11px] text-gray-500 dark:text-gray-400">
+          <p className="text-[11px] text-muted-foreground">
             {hasTargets
               ? "Se envía a revisión (PENDING_APPROVAL) para que un ADMIN la programe."
               : "Agrega al menos un canal en «Canales destino» para poder enviar a aprobación."}
@@ -260,32 +260,32 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
         {flowMsg !== "" && <p className="text-sm text-red-500 font-medium">{flowMsg}</p>}
 
         {/* Contenido */}
-        <div className="flex flex-col gap-3 border-t border-gray-100 dark:border-[#2d374e] pt-4">
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
           {publication.title !== null && (
             <div>
-              <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+              <h2 className="text-xs font-semibold text-muted-foreground mb-1">
                 Título
               </h2>
-              <p className="text-sm font-medium text-[#151717] dark:text-white whitespace-pre-line">
+              <p className="text-sm font-medium text-foreground whitespace-pre-line">
                 {publication.title}
               </p>
             </div>
           )}
           {publication.originalPrompt !== "" && (
             <div>
-              <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+              <h2 className="text-xs font-semibold text-muted-foreground mb-1">
                 Prompt original
               </h2>
-              <p className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">
+              <p className="text-sm text-muted-foreground whitespace-pre-line">
                 {publication.originalPrompt}
               </p>
             </div>
           )}
           <div>
-            <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            <h2 className="text-xs font-semibold text-muted-foreground mb-1">
               Descripción
             </h2>
-            <p className="text-sm text-[#151717] dark:text-white whitespace-pre-line">
+            <p className="text-sm text-foreground whitespace-pre-line">
               {publication.copy}
             </p>
           </div>
@@ -334,20 +334,20 @@ function MediaPreview({ url, type, name }: { url: string; type: string; name: st
 
   return (
     <div>
-      <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+      <h2 className="text-xs font-semibold text-muted-foreground mb-1">
         Media ({type === "VIDEO" ? "video" : "imagen"})
       </h2>
       {type === "VIDEO" ? (
         <video controls src={url.trim()} className="w-full max-w-md rounded-[18px]" />
       ) : (
-        <span className="relative block w-full max-w-md h-64 rounded-[18px] overflow-hidden border border-gray-100 dark:border-[#2d374e]">
+        <span className="relative block w-full max-w-md h-64 rounded-[18px] overflow-hidden border border-border">
           <Image
             src={url.trim()}
             alt={`Media de ${name}`}
             fill
             sizes="(max-width: 768px) 100vw, 448px"
             unoptimized
-            className="object-contain bg-gray-50 dark:bg-slate-800"
+            className="object-contain bg-muted dark:bg-muted"
           />
         </span>
       )}
@@ -371,8 +371,8 @@ function TargetsSection({
   return (
     <Suspense
       fallback={
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando canales…</p>
+        <div className="bg-card border border-border rounded-[22px] p-6 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">Cargando canales…</p>
         </div>
       }
     >
@@ -421,19 +421,19 @@ function TargetsInner({
   };
 
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3">
+    <section className="bg-card border border-border rounded-[22px] p-6 shadow-xs flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+        <h2 className="text-base font-semibold text-foreground">
           Canales destino
         </h2>
-        <span className="text-xs text-gray-500 dark:text-gray-400">
+        <span className="text-xs text-muted-foreground">
           {targets.length === 0
             ? "Sin canales"
             : `${targets.length} canal${targets.length === 1 ? "" : "es"}`}
         </span>
       </div>
       {mediaType === "VIDEO" && (
-        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+        <p className="text-[11px] text-muted-foreground">
           En Instagram ambos formatos se comparten al feed. En Facebook, Feed y Reel
           usan flujos de publicación distintos.
         </p>
@@ -441,7 +441,7 @@ function TargetsInner({
       {errorMsg !== "" && <p className="text-sm text-red-500 font-medium">{errorMsg}</p>}
 
       {targets.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-muted-foreground">
           Agrega al menos un canal: es requisito para enviar a aprobación.
         </p>
       ) : null}
@@ -470,7 +470,7 @@ function TargetsInner({
               type="button"
               disabled={busy}
               onClick={() => void runTargetChange(() => addTarget(id, platform))}
-              className="flex items-center gap-2 text-xs font-medium rounded-full px-3.5 py-2 cursor-pointer border border-dashed border-gray-300 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:border-[#2d79f3] hover:text-[#2d79f3] disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 text-xs font-medium rounded-full px-3.5 py-2 cursor-pointer border border-dashed border-border text-muted-foreground hover:border-accent hover:text-foreground disabled:opacity-50 transition-colors"
             >
               <Icon className="w-4 h-4" />
               Agregar {platformLabel(platform)}
@@ -507,7 +507,7 @@ function TargetChip({
     (target.platform === "FACEBOOK" || target.platform === "INSTAGRAM");
 
   return (
-    <span className="flex flex-wrap items-center gap-2 text-xs font-medium rounded-full px-3 py-2 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-200">
+    <span className="flex flex-wrap items-center gap-2 text-xs font-medium rounded-full px-3 py-2 border border-border text-foreground/80 dark:text-foreground">
       {platformLabel(target.platform)}
       {editable && canChooseFormat ? (
         <select
@@ -518,13 +518,13 @@ function TargetChip({
             const parsed = publicationFormatSchema.safeParse(event.target.value);
             if (parsed.success) onFormatChange(parsed.data);
           }}
-          className="text-[11px] font-semibold rounded-full px-2 py-0.5 cursor-pointer border border-gray-200 dark:border-slate-600 bg-transparent text-gray-700 dark:text-gray-200 disabled:opacity-50"
+          className="text-[11px] font-semibold rounded-full px-2 py-0.5 cursor-pointer border border-border bg-transparent text-foreground/80 dark:text-foreground disabled:opacity-50"
         >
           <option value="FEED">Feed</option>
           <option value="REEL">Reel</option>
         </select>
       ) : (
-        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300">
+        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
           {formatLabel(target.format)}
         </span>
       )}
@@ -543,7 +543,7 @@ function TargetChip({
             <button
               type="button"
               onClick={onCancel}
-              className="text-[11px] font-semibold text-gray-500 hover:underline cursor-pointer"
+              className="text-[11px] font-semibold text-muted-foreground hover:underline cursor-pointer"
             >
               Cancelar
             </button>
@@ -599,17 +599,17 @@ function ApproveModal({
           <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
         )}
         <label className="flex flex-col gap-1">
-          <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">
+          <span className="text-foreground dark:text-foreground font-semibold text-sm">
             Fecha y hora de publicación
           </span>
           <input
             type="datetime-local"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full"
+            className="rounded-[10px] border-[1.5px] border-border dark:border-border px-3 h-[46px] focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-sm w-full"
           />
         </label>
-        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+        <p className="text-[11px] text-muted-foreground">
           Al aprobar la publicación pasa a SCHEDULED; n8n despacha cuando la fecha llegue.
         </p>
         <div className="flex gap-2.5">
@@ -617,14 +617,14 @@ function ApproveModal({
             type="button"
             disabled={busy}
             onClick={() => void confirm()}
-            className="bg-emerald-600 text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+            className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             Aprobar
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors"
           >
             Cancelar
           </button>
@@ -648,8 +648,8 @@ function MetricsSection({
   return (
     <Suspense
       fallback={
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando métricas…</p>
+        <div className="bg-card border border-border rounded-[22px] p-6 shadow-xs text-center">
+          <p className="text-sm text-muted-foreground">Cargando métricas…</p>
         </div>
       }
     >
@@ -674,11 +674,11 @@ function MetricsInner({
 
   if (target === null) {
     return (
-      <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs">
-        <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+      <section className="bg-card border border-border rounded-[22px] p-6 shadow-xs">
+        <h2 className="text-base font-semibold text-foreground">
           Métricas
         </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+        <p className="text-sm text-muted-foreground mt-2">
           Las métricas se registran por canal una vez publicado (via n8n).
         </p>
       </section>
@@ -704,12 +704,12 @@ function PlatformMetrics({
   const metrics = use(getTargetMetricsCached(id, platform, version));
 
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3">
+    <section className="bg-card border border-border rounded-[22px] p-6 shadow-xs flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+        <h2 className="text-base font-semibold text-foreground">
           Métricas · {platformLabel(platform)}
         </h2>
-        <span className="text-xs text-gray-500 dark:text-gray-400">
+        <span className="text-xs text-muted-foreground">
           {metrics.length === 0 ? "Sin snapshots" : `${metrics.length} snapshot(s)`}
         </span>
       </div>
@@ -718,7 +718,7 @@ function PlatformMetrics({
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-[#2d374e]">
+              <tr className="text-left text-muted-foreground border-b border-border">
                 <th className="py-2 pr-3 font-semibold">Capturado</th>
                 <th className="py-2 pr-3 font-semibold">Impresiones</th>
                 <th className="py-2 pr-3 font-semibold">Likes</th>
@@ -727,9 +727,9 @@ function PlatformMetrics({
                 <th className="py-2 font-semibold">Clicks</th>
               </tr>
             </thead>
-            <tbody className="text-gray-700 dark:text-gray-200">
+            <tbody className="text-foreground/80 dark:text-foreground">
               {metrics.map((m) => (
-                <tr key={m.id} className="border-b border-gray-50 dark:border-[#2d374e]/60">
+                <tr key={m.id} className="border-b border-border/60">
                   <td className="py-2 pr-3">{formatDateTime(m.capturedAt)}</td>
                   <td className="py-2 pr-3">{m.impressions}</td>
                   <td className="py-2 pr-3">{m.likes}</td>
@@ -799,8 +799,8 @@ function MetricRecorder({
   };
 
   return (
-    <div className="flex flex-col gap-2 border-t border-gray-100 dark:border-[#2d374e] pt-3">
-      <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <h3 className="text-xs font-semibold text-muted-foreground">
         Registrar snapshot (dueño/admin)
       </h3>
       {errorMsg !== "" && <p className="text-xs text-red-500 font-medium">{errorMsg}</p>}
@@ -817,7 +817,7 @@ function MetricRecorder({
               nextValues[index] = e.target.value;
               setValues(nextValues);
             }}
-            className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-2.5 h-[40px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-xs w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80"
+            className="rounded-[10px] border-[1.5px] border-border dark:border-border px-2.5 h-[40px] focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-xs w-full placeholder:text-muted-foreground/70"
           />
         ))}
       </div>
@@ -826,7 +826,7 @@ function MetricRecorder({
           type="button"
           disabled={saving}
           onClick={() => void submit()}
-          className="text-xs font-medium rounded-[10px] px-5 h-[38px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
+          className="text-xs font-medium rounded-[10px] px-5 h-[38px] cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
         >
           {saving ? "Registrando…" : "Registrar snapshot"}
         </button>

@@ -197,7 +197,7 @@ export function PublicationForm({
       <Field label="Media (imagen o video)">
         <div className="flex flex-col gap-2">
           {previewUrl !== null && (
-            <div className="relative overflow-hidden rounded-xl border border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-[#2c364d]/50">
+            <div className="relative overflow-hidden rounded-xl border border-border dark:border-border bg-muted dark:bg-muted/50">
               {previewType === "VIDEO" ? (
                 <video
                   src={previewUrl}
@@ -221,10 +221,10 @@ export function PublicationForm({
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
             onChange={(e) => handleMediaFile(e.target.files?.[0] ?? null)}
-            className="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-[#f1f5f9] file:px-3 file:py-2 file:text-xs file:font-medium file:text-[#083A3D] dark:file:bg-[#2c364d] dark:file:text-white cursor-pointer"
+            className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground dark:file:bg-muted dark:file:text-foreground cursor-pointer"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            <span className="text-[11px] text-muted-foreground">
               Imagen hasta 25 MB · video hasta 100 MB. Se guarda en R2.
             </span>
             {previewUrl !== null && (
@@ -256,7 +256,7 @@ export function PublicationForm({
         <button
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50"
+          className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-primary/90 transition-colors duration-200 disabled:opacity-50"
         >
           {saving ? "Guardando…" : submitLabel}
         </button>
@@ -264,7 +264,7 @@ export function PublicationForm({
           <button
             type="button"
             onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
+            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted transition-colors duration-200"
           >
             Cancelar
           </button>
@@ -282,14 +282,14 @@ function emptyToUndefined(value: string): string | undefined {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">{label}</span>
+      <span className="text-foreground dark:text-foreground font-semibold text-sm">{label}</span>
       {children}
     </label>
   );
 }
 
 const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
+  "rounded-[10px] border-[1.5px] border-border dark:border-border px-3 h-[46px] focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-sm w-full placeholder:text-muted-foreground/70";
 
 const areaClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 py-2.5 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
+  "rounded-[10px] border-[1.5px] border-border dark:border-border px-3 py-2.5 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent bg-transparent text-foreground text-sm w-full placeholder:text-muted-foreground/70";

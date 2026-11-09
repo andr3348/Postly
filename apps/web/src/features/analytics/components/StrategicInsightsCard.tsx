@@ -69,12 +69,12 @@ export function StrategicInsightsCard({
   if (!enabled) return null;
 
   return (
-    <Card className="rounded-3xl border-[#2d79f3]/15 bg-gradient-to-br from-white via-white to-[#f3f8ff] shadow-xs dark:border-[#2d79f3]/25 dark:from-[#232a3e] dark:via-[#232a3e] dark:to-[#1f2a44]">
+    <Card className="rounded-3xl border-accent/25 bg-gradient-to-br from-card via-card to-accent/10 shadow-xs">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#083A3D] dark:text-white">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#2d79f3]/10 text-[#2d79f3] dark:bg-[#2d79f3]/20 dark:text-[#8ab8ff]">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-accent/10 text-accent dark:bg-accent/20">
                 <Sparkles className="h-4 w-4" />
               </span>
               Insights Estratégicos por IA
@@ -95,7 +95,7 @@ export function StrategicInsightsCard({
               type="button"
               onClick={() => void refresh()}
               disabled={loading || refreshing}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-1.5 text-[11px] font-semibold text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-gray-300 dark:hover:bg-[#2c364d]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 dark:border-border dark:text-muted-foreground dark:hover:bg-muted"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -113,18 +113,18 @@ export function StrategicInsightsCard({
             aria-live="polite"
             className="flex flex-col gap-3"
           >
-            <div className="h-3 w-2/3 animate-pulse rounded bg-gray-100 dark:bg-slate-700" />
-            <div className="h-3 w-full animate-pulse rounded bg-gray-100 dark:bg-slate-700" />
-            <div className="h-3 w-5/6 animate-pulse rounded bg-gray-100 dark:bg-slate-700" />
+            <div className="h-3 w-2/3 animate-pulse rounded bg-muted dark:bg-muted" />
+            <div className="h-3 w-full animate-pulse rounded bg-muted dark:bg-muted" />
+            <div className="h-3 w-5/6 animate-pulse rounded bg-muted dark:bg-muted" />
             <div className="mt-2 grid gap-3 md:grid-cols-3">
               {[0, 1, 2].map((item) => (
                 <div
                   key={item}
-                  className="h-24 animate-pulse rounded-2xl bg-gray-100 dark:bg-slate-700/70"
+                  className="h-24 animate-pulse rounded-2xl bg-muted dark:bg-muted/70"
                 />
               ))}
             </div>
-            <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               Analizando tus métricas con Gemini…
             </p>
           </div>
@@ -144,11 +144,11 @@ export function StrategicInsightsCard({
           </div>
         ) : data === null ? null : (
           <div className="flex flex-col gap-4">
-            <div className="rounded-2xl border border-gray-100 bg-white/80 p-4 dark:border-slate-700/60 dark:bg-[#2c364d]/50">
-              <p className="text-sm font-semibold text-[#083A3D] dark:text-white">
+            <div className="rounded-2xl border border-border bg-card/80 p-4 dark:border-border/60 dark:bg-muted/50">
+              <p className="text-sm font-semibold text-foreground">
                 {data.insight.headline}
               </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 {data.insight.summary}
               </p>
             </div>
@@ -157,12 +157,12 @@ export function StrategicInsightsCard({
               {data.insight.recommendations.map((recommendation, index) => (
                 <li
                   key={`${index}-${recommendation}`}
-                  className="rounded-2xl border border-gray-100 bg-gray-50/80 p-4 dark:border-slate-700/60 dark:bg-[#2c364d]/40"
+                  className="rounded-2xl border border-border bg-muted/80 p-4 dark:border-border/60 dark:bg-muted/40"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#2d79f3]/10 text-[11px] font-bold text-[#2d79f3] dark:bg-[#2d79f3]/20 dark:text-[#8ab8ff]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent/10 text-[11px] font-bold text-foreground dark:bg-accent/20">
                     {index + 1}
                   </span>
-                  <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                     {recommendation}
                   </p>
                 </li>
@@ -182,12 +182,12 @@ export function StrategicInsightsCard({
               </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 dark:border-slate-700/60">
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 dark:border-border/60">
+              <p className="text-[11px] text-muted-foreground">
                 Generado el {formatGeneratedAt(data.generatedAt)} ·{" "}
                 {data.cached ? "reutilizado del caché" : "recién generado"}
               </p>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500">
+              <p className="text-[11px] text-muted-foreground/70 dark:text-muted-foreground">
                 Se refresca con datos nuevos (máx. cada 6 h); el botón respeta
                 10 min.
               </p>

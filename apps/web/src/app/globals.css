@@ -4,39 +4,97 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 
+/*
+ * Paleta Postly — regla 60/30/10
+ * Claro: Sand 60% (superficie) + Charcoal 30% (texto/sidebar) + Electric blue 10% (acento)
+ * Oscuro: Charcoal 60% (superficie) + Sand 30% (texto/superficies) + Electric blue 10% (acento)
+ *
+ * Los tonos intermedios son mezclas de Charcoal/Sand, no colores nuevos, para
+ * mantener la identidad de tres colores. El azul se reserva para CTA, foco,
+ * estado activo, enlaces y la serie principal de gráficos.
+ */
+:root {
+  --charcoal: #1e1e1c;
+  --sand: #d8cbb3;
+  --electric-blue: #2f6bff;
+  --brand-tile: color-mix(in srgb, var(--charcoal) 22%, var(--sand));
+
+  --background: var(--sand);
+  --foreground: var(--charcoal);
+  --card: color-mix(in srgb, var(--sand) 88%, #ffffff);
+  --card-foreground: var(--charcoal);
+  --popover: color-mix(in srgb, var(--sand) 88%, #ffffff);
+  --popover-foreground: var(--charcoal);
+  --primary: var(--electric-blue);
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in srgb, var(--sand) 86%, var(--charcoal));
+  --secondary-foreground: var(--charcoal);
+  --muted: color-mix(in srgb, var(--sand) 88%, var(--charcoal));
+  --muted-foreground: color-mix(in srgb, var(--charcoal) 70%, var(--sand));
+  --accent: var(--electric-blue);
+  --accent-foreground: #ffffff;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: color-mix(in srgb, var(--charcoal) 16%, var(--sand));
+  --input: color-mix(in srgb, var(--charcoal) 22%, var(--sand));
+  --ring: var(--electric-blue);
+
+  --chart-1: var(--electric-blue);
+  --chart-2: var(--charcoal);
+  --chart-3: color-mix(in srgb, var(--charcoal) 55%, var(--sand));
+  --chart-4: color-mix(in srgb, var(--charcoal) 75%, var(--sand));
+  --chart-5: color-mix(in srgb, var(--charcoal) 30%, var(--sand));
+
+  --radius: 0.625rem;
+  --sidebar: var(--charcoal);
+  --sidebar-foreground: var(--sand);
+  --sidebar-primary: var(--electric-blue);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in srgb, var(--sand) 12%, var(--charcoal));
+  --sidebar-accent-foreground: var(--sand);
+  --sidebar-border: color-mix(in srgb, var(--sand) 16%, var(--charcoal));
+  --sidebar-ring: var(--electric-blue);
+
+  color-scheme: light;
+}
+
 .dark {
-  --background: #151922;
-  --foreground: #ededed;
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  /* Misma paleta de charts en oscuro (los hex funcionan sobre tarjetas oscuras). */
-  --chart-1: #083a3d;
-  --chart-2: #2d79f3;
-  --chart-3: #10b981;
-  --chart-4: #f59e0b;
-  --chart-5: #8b5cf6;
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--charcoal);
+  --foreground: var(--sand);
+  --card: color-mix(in srgb, var(--sand) 5%, var(--charcoal));
+  --card-foreground: var(--sand);
+  --popover: color-mix(in srgb, var(--sand) 5%, var(--charcoal));
+  --popover-foreground: var(--sand);
+  --primary: var(--electric-blue);
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in srgb, var(--sand) 8%, var(--charcoal));
+  --secondary-foreground: var(--sand);
+  --muted: color-mix(in srgb, var(--sand) 10%, var(--charcoal));
+  --muted-foreground: color-mix(in srgb, var(--sand) 70%, var(--charcoal));
+  --accent: var(--electric-blue);
+  --accent-foreground: #ffffff;
+  --destructive: #f87171;
+  --destructive-foreground: var(--charcoal);
+  --border: color-mix(in srgb, var(--sand) 16%, var(--charcoal));
+  --input: color-mix(in srgb, var(--sand) 20%, var(--charcoal));
+  --ring: var(--electric-blue);
+
+  --chart-1: var(--electric-blue);
+  --chart-2: var(--sand);
+  --chart-3: color-mix(in srgb, var(--sand) 55%, var(--charcoal));
+  --chart-4: color-mix(in srgb, var(--sand) 75%, var(--charcoal));
+  --chart-5: color-mix(in srgb, var(--sand) 30%, var(--charcoal));
+
+  --sidebar: color-mix(in srgb, var(--sand) 3%, var(--charcoal));
+  --sidebar-foreground: var(--sand);
+  --sidebar-primary: var(--electric-blue);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in srgb, var(--sand) 12%, var(--charcoal));
+  --sidebar-accent-foreground: var(--sand);
+  --sidebar-border: color-mix(in srgb, var(--sand) 16%, var(--charcoal));
+  --sidebar-ring: var(--electric-blue);
+
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -47,6 +105,7 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
   --font-heading: var(--font-sans);
+  --color-brand-tile: var(--brand-tile);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -63,6 +122,7 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -85,50 +145,18 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-  --background: #e9edf2;
-  --foreground: #171717;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  /* Paleta de charts con la identidad del app (no las grises del preset). */
-  --chart-1: #083a3d;
-  --chart-2: #2d79f3;
-  --chart-3: #10b981;
-  --chart-4: #f59e0b;
-  --chart-5: #8b5cf6;
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply font-sans;
+  }
   body {
     @apply bg-background text-foreground;
   }
-  html {
-    @apply font-sans;
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 }

@@ -50,10 +50,10 @@ export default function NewPublicationPage() {
   return (
     <div className="flex flex-col gap-5 pb-6">
       <div>
-        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+        <h1 className="text-lg sm:text-xl font-semibold text-foreground">
           Nueva publicación
         </h1>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Se guarda como borrador de la marca activa; los canales y el flujo se
           gestionan en su detalle.
         </p>
@@ -66,13 +66,13 @@ export default function NewPublicationPage() {
         />
         <div
           id="publication-form"
-          className="scroll-mt-6 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs"
+          className="scroll-mt-6 bg-card border border-border rounded-[22px] p-6 shadow-xs"
         >
           <div className="mb-4">
-            <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+            <h2 className="text-base font-semibold text-foreground">
               Datos de la publicación
             </h2>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-xs text-muted-foreground">
               Completa los datos manualmente o genera el borrador con el Agente.
             </p>
           </div>

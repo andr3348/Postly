@@ -85,7 +85,7 @@ const SidebarBrandLogo = dynamic(
     loading: () => (
       <span
         aria-hidden="true"
-        className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse"
+        className="w-10 h-10 rounded-xl bg-sidebar-accent animate-pulse"
       />
     ),
   },
@@ -126,7 +126,7 @@ export function DashboardSidebar({
       )}
 
       <aside
-        className={`fixed lg:sticky top-3.5 left-3.5 z-50 h-[calc(100vh-1.75rem)] flex flex-col justify-between bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[28px] shadow-sm transition-all duration-300 select-none ${
+        className={`fixed lg:sticky top-3.5 left-3.5 z-50 h-[calc(100vh-1.75rem)] flex flex-col justify-between bg-sidebar border border-sidebar-border rounded-[28px] shadow-sm transition-all duration-300 select-none ${
           isCollapsed ? "w-20 px-2 py-5" : "w-64 p-5"
         } ${
           mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+1rem)] lg:translate-x-0"
@@ -137,12 +137,12 @@ export function DashboardSidebar({
           {isCollapsed ? (
             <div className="flex flex-col items-center pt-1 pb-3">
               <SidebarBrandLogo collapsed />
-              <div className="h-[1.5px] w-8 bg-gray-200 dark:bg-slate-700 mt-2" />
+              <div className="h-[1.5px] w-8 bg-sidebar-border mt-2" />
             </div>
           ) : (
             <div className="flex flex-col items-center pt-2 pb-4 text-center">
               <SidebarBrandLogo collapsed={false} />
-              <div className="h-[1.5px] w-28 bg-gray-200 dark:bg-slate-700 mt-3" />
+              <div className="h-[1.5px] w-28 bg-sidebar-border mt-3" />
             </div>
           )}
 
@@ -169,8 +169,8 @@ export function DashboardSidebar({
                       : "px-3.5 py-2.5 text-[14px]"
                   } ${
                     isActive
-                      ? "bg-[#232a3e] dark:bg-[#394560] text-white shadow-sm"
-                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-[#2d374e] hover:text-[#083A3D] dark:hover:text-white"
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <div className="shrink-0 flex items-center justify-center w-5 h-5">
@@ -178,8 +178,8 @@ export function DashboardSidebar({
                       className={`w-5 h-5 transition-transform duration-200 group-hover:scale-105 ${
                         item.name === "Dashboard Resumen"
                           ? isActive
-                            ? "text-white"
-                            : "text-gray-800 dark:text-gray-200"
+                            ? "text-sidebar-primary-foreground"
+                            : "text-sidebar-foreground"
                           : ""
                       }`}
                     />
@@ -195,7 +195,7 @@ export function DashboardSidebar({
         </div>
 
         {/* Parte Inferior: Perfil, Logout, Colapso y Tema */}
-        <div className="flex flex-col gap-2 pt-4 border-t border-gray-100 dark:border-slate-800">
+        <div className="flex flex-col gap-2 pt-4 border-t border-sidebar-border">
           {isCollapsed ? (
             /* Modo Colapsado: Iconos Apilados */
             <div className="flex flex-col items-center gap-2">
@@ -205,10 +205,10 @@ export function DashboardSidebar({
                 title={
                   user ? `${user.name} · ${ROLE_LABEL[user.role]}` : "Perfil"
                 }
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer"
               >
                 {user ? (
-                  <span className="w-8 h-8 rounded-full bg-[#083A3D] dark:bg-[#394560] text-white flex items-center justify-center text-xs font-semibold">
+                  <span className="w-8 h-8 rounded-full bg-sidebar-primary text-sidebar-primary-foreground flex items-center justify-center text-xs font-semibold">
                     {user.name.charAt(0).toUpperCase()}
                   </span>
                 ) : (
@@ -222,7 +222,7 @@ export function DashboardSidebar({
                 onClick={handleLogout}
                 disabled={isPending}
                 title="Cerrar sesión"
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-sidebar-foreground/70 hover:bg-red-500/10 hover:text-red-400 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <LogoutIcon className="w-5 h-5" />
               </button>
@@ -232,7 +232,7 @@ export function DashboardSidebar({
                 type="button"
                 onClick={toggleTheme}
                 title={theme === "dark" ? "Modo Claro" : "Modo Oscuro"}
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer"
               >
                 {theme === "dark" ? (
                   <SunIcon className="w-5 h-5 text-amber-400" />
@@ -246,7 +246,7 @@ export function DashboardSidebar({
                 type="button"
                 onClick={onToggleCollapse}
                 title="Expandir barra lateral"
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer"
               >
                 <ChevronRightIcon className="w-4 h-4" />
               </button>
@@ -258,16 +258,16 @@ export function DashboardSidebar({
               <div className="flex items-center justify-between px-2 py-1">
                 <Link
                   href="/dashboard/profile"
-                  className="flex items-center gap-2.5 min-w-0 rounded-lg -mx-1.5 px-1.5 py-1 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors"
+                  className="flex items-center gap-2.5 min-w-0 rounded-lg -mx-1.5 px-1.5 py-1 hover:bg-sidebar-accent transition-colors"
                 >
-                  <span className="w-8 h-8 rounded-full bg-[#083A3D] dark:bg-[#394560] text-white flex items-center justify-center text-xs font-semibold shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-sidebar-primary text-sidebar-primary-foreground flex items-center justify-center text-xs font-semibold shrink-0">
                     {user?.name?.charAt(0).toUpperCase() ?? "U"}
                   </span>
                   <span className="flex flex-col min-w-0 leading-tight">
-                    <span className="text-[13px] font-medium text-gray-800 dark:text-gray-200 truncate">
+                    <span className="text-[13px] font-medium text-sidebar-foreground truncate">
                       {user?.name ?? "Usuario"}
                     </span>
-                    <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                    <span className="text-[11px] text-sidebar-foreground/60 truncate">
                       {user ? ROLE_LABEL[user.role] : "Marketing"}
                     </span>
                   </span>
@@ -277,19 +277,19 @@ export function DashboardSidebar({
                   onClick={handleLogout}
                   disabled={isPending}
                   title="Cerrar sesión"
-                  className="p-1.5 rounded-lg text-gray-600 hover:text-red-600 dark:text-gray-300 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer disabled:opacity-50"
+                  className="p-1.5 rounded-lg text-sidebar-foreground/60 hover:text-red-400 hover:bg-sidebar-accent transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <LogoutIcon className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Fila 2: Chevron de Colapso y Selector de Tema */}
-              <div className="flex items-center justify-between px-2 pt-1 text-gray-500 dark:text-gray-400">
+              <div className="flex items-center justify-between px-2 pt-1 text-sidebar-foreground/60">
                 <button
                   type="button"
                   onClick={onToggleCollapse}
                   title="Colapsar barra lateral"
-                  className="p-1.5 rounded-lg hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer"
                 >
                   <ChevronLeftIcon className="w-4 h-4" />
                 </button>
@@ -298,7 +298,7 @@ export function DashboardSidebar({
                   type="button"
                   onClick={toggleTheme}
                   title={theme === "dark" ? "Modo Claro" : "Modo Oscuro"}
-                  className="p-1.5 rounded-lg hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer"
                 >
                   {theme === "dark" ? (
                     <SunIcon className="w-5 h-5 text-amber-400" />

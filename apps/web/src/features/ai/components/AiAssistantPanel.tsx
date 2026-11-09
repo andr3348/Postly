@@ -199,25 +199,25 @@ export function AiAssistantPanel({
   const reelForcesVideo = mode === "AGENT" && format === "REEL";
 
   return (
-    <section className="rounded-[22px] border border-[#dce8e6] bg-[#f7fbfa] p-5 dark:border-[#2d374e] dark:bg-[#1d2433]">
+    <section className="rounded-[22px] border border-border bg-muted/50 p-5 dark:border-border dark:bg-muted/60">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+            <h2 className="text-base font-semibold text-foreground">
               Asistente IA
             </h2>
-            <span className="rounded-full bg-[#e5f4ef] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:bg-[#123a3a] dark:text-[#7dd3c7]">
+            <span className="rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground dark:bg-accent/10 dark:text-foreground">
               {mode === "AGENT" ? "Gemini + fal.ai" : "Gemini"}
             </span>
           </div>
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-xs text-muted-foreground">
             {mode === "AGENT"
               ? "Pide el brief completo: Gemini escribe el texto y fal.ai genera la imagen o el video. El borrador se guarda solo."
               : "Genera ideas con el tono de la marca activa. No se guarda nada hasta que crees el borrador."}
           </p>
         </div>
 
-        <div className="inline-flex w-fit rounded-full border border-[#dce8e6] bg-white p-1 dark:border-[#2d374e] dark:bg-[#232a3e]">
+        <div className="inline-flex w-fit rounded-full border border-border bg-card p-1 dark:border-border dark:bg-card">
           {!hideAgent && (
             <button
               type="button"
@@ -245,7 +245,7 @@ export function AiAssistantPanel({
 
       <div className="mt-4 flex flex-col gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
+          <span className="text-sm font-semibold text-foreground dark:text-foreground">
             {mode === "IDEAS" ? "¿Qué quieres comunicar?" : "Brief de la publicación"}
           </span>
           <textarea
@@ -329,7 +329,7 @@ export function AiAssistantPanel({
             </button>
           )}
           {mode === "AGENT" && (
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            <span className="text-[11px] text-muted-foreground">
               El video puede tardar unos minutos. No cierres la pestaña.
             </span>
           )}
@@ -361,28 +361,28 @@ export function AiAssistantPanel({
           {ideas.map((idea, index) => (
             <article
               key={`${idea.title}-${index}`}
-              className="flex flex-col rounded-[16px] border border-[#e3ecea] bg-white p-4 shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]"
+              className="flex flex-col rounded-[16px] border border-border bg-card p-4 shadow-xs dark:border-border dark:bg-card"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:text-[#7dd3c7]">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground">
                   Idea {index + 1}
                 </span>
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-[#2d374e] dark:text-gray-300">
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground dark:bg-muted dark:text-muted-foreground">
                   {idea.suggestedFormat}
                 </span>
               </div>
-              <h3 className="mt-2 text-sm font-semibold leading-snug text-[#151717] dark:text-white">
+              <h3 className="mt-2 text-sm font-semibold leading-snug text-foreground">
                 {idea.title}
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 {idea.angle}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                <span className="font-semibold text-[#151717] dark:text-gray-100">Hook: </span>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-foreground dark:text-foreground">Hook: </span>
                 {idea.hook}
               </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                <span className="font-semibold text-gray-700 dark:text-gray-200">
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-foreground/80 dark:text-foreground">
                   Por qué funciona:{" "}
                 </span>
                 {idea.whyItWorks}
@@ -392,7 +392,7 @@ export function AiAssistantPanel({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e3ecea] pt-3 text-[11px] text-gray-500 dark:border-[#2d374e] dark:text-gray-400">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground dark:border-border dark:text-muted-foreground">
         <span>
           {mode === "AGENT"
             ? "El borrador se guarda automáticamente; podrás editarlo antes de programar."
@@ -423,22 +423,22 @@ function toPanelError(error: unknown): AiPanelError {
 }
 
 const tabClass =
-  "rounded-full px-3.5 py-1.5 text-xs font-medium text-gray-500 transition-colors hover:text-[#0f766e] dark:text-gray-400 dark:hover:text-[#7dd3c7]";
+  "rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground";
 
 const tabActiveClass =
-  "rounded-full bg-[#083A3D] px-3.5 py-1.5 text-xs font-semibold text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]";
+  "rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground";
 
 const primaryButtonClass =
-  "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+  "h-[40px] rounded-[10px] bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50";
 
 const primaryButtonSmallClass =
-  "h-[36px] rounded-[10px] bg-[#083A3D] px-4 text-xs font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+  "h-[36px] rounded-[10px] bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50";
 
 const secondaryButtonClass =
-  "h-[36px] rounded-[10px] border border-[#dce8e6] bg-white px-4 text-xs font-medium text-[#0f766e] transition-colors hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2d374e] dark:bg-[#232a3e] dark:text-[#7dd3c7] dark:hover:bg-[#2d374e]";
+  "h-[36px] rounded-[10px] border border-border bg-card px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted";
 
 const selectClass =
-  "h-[40px] w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 text-xs text-[#151717] focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white";
+  "h-[40px] w-full rounded-[10px] border-[1.5px] border-border bg-card px-3 text-xs text-foreground focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground";
 
 const areaClass =
-  "w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 py-2.5 text-sm text-[#151717] placeholder:text-gray-400 focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white dark:placeholder:text-slate-300/80";
+  "w-full rounded-[10px] border-[1.5px] border-border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground dark:placeholder:text-muted-foreground/70";
