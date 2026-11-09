@@ -261,11 +261,13 @@ describe('Generation (e2e)', () => {
     });
 
     expect(generateMedia).toHaveBeenCalledWith({
+      brandId,
       prompt: AGENT_VARIANT.mediaPrompt,
       mediaType: 'VIDEO',
       aspectRatio: '9:16',
     });
     expect(uploadMedia).toHaveBeenCalledWith({
+      brandId,
       sourceUrl: 'https://fal.test/video.mp4',
       contentType: 'video/mp4',
       key: expect.stringMatching(

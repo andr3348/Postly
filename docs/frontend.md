@@ -31,7 +31,8 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `components/UserForm.tsx` y `UsersManager.tsx`: alta y **edición** de cuentas. El selector de **marca** solo aparece para MARKETING (ADMIN es global); el listado incluye filtros por marca y rol, estado Activo/Inactivo, menú de acciones de tres puntos (Editar, Historial, Desactivar/Reactivar), desactivación con motivo, reactivación e historial (`GET /users/:id/audit`). La vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`; no existe acción de borrado.
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
-  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. El item “Usuarios” solo aparece con rol `ADMIN`.
+  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. Los items “Configuración IA” y
+  “Usuarios” solo aparecen con rol `ADMIN`.
   - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`). El backend filtra la lista: un usuario con marca solo ve la suya y el switcher la selecciona automáticamente.
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.
 - **`src/features/ai`:**
@@ -42,6 +43,9 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `components/MediaLibrary.tsx`: grid responsive con filtros por tipo, previews, paginación y modal de detalle; solo lectura y copia de URL.
 - **`src/features/uploads`:**
   - `api.ts`: `POST /uploads` multipart para logos de marca y media manual; devuelve la URL pública de R2, el `key` y el `mediaType` detectado.
+- **`src/features/ai-settings`:**
+  - `api.ts` y `schemas.ts`: contrato tipado de `GET/PUT /brands/:id/ai-settings` y `POST .../verify`, con la semántica `undefined` = conservar y `null` = limpiar.
+  - `components/AiSettingsManager.tsx` y `AiSettingsForm.tsx`: configuración por marca de Gemini, fal.ai y R2, con secretos enmascarados, prueba de conexión por proveedor y guardado único.
 - **Beneficio (Tesis):** Este enfoque refleja exactamente cómo NestJS divide sus responsabilidades en `apps/api/src/modules/`, permitiendo que frontend y backend evolucionen con el mismo lenguaje de dominio, previniendo el "código espagueti".
 
 ### C. Capa Compartida (`src/shared/`)
@@ -89,6 +93,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | `GET /brands/:id/accounts` para ambos roles; conectar/renovar/desvincular (OAuth de Meta y LinkedIn, CRUD anidado, `POST /verify` manual) solo ADMIN. MARKETING ve el estado y los badges `EXPIRED` en modo lectura |
+| Configuración de IA (solo ADMIN)   | `/dashboard/ai-settings`        | Completado    | `GET /brands/:id/ai-settings` + `PUT` (claves/modelos de Gemini, fal.ai y R2 por marca) + `POST .../verify` por proveedor. Secretos cifrados y nunca devueltos; MARKETING no ve la vista |
 | Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /analytics/insights` (Gemini cacheado por hash) |
 
 Sin vista: `/dispatch` (superficie máquina de n8n, sin UI).
@@ -285,6 +290,24 @@ pantallas pequeñas:
   manualmente no aparecen porque la fuente de verdad es la media de una
   publicación creada en modo Agente. El estado vacío lo explica y enlaza a
   `/dashboard/publications/new`.
+
+### 4.6 Configuración de IA por marca (`/dashboard/ai-settings`)
+
+- Vista exclusiva de **ADMIN** (el ítem del sidebar se oculta para MARKETING;
+  la API también responde 403 a mutaciones de otras cuentas). Usa la marca
+  activa del `BrandSwitcher`.
+- Tres tarjetas: **Gemini** (API key, modelo principal y respaldo), **fal.ai**
+  (API key, modelos de imagen/video, intervalo de polling y timeout) y
+  **Cloudflare R2** (account ID, access key, secret, bucket, URL pública,
+  endpoint y límite de subida).
+- Los secretos se muestran como `•••••••• (guardada)`: dejar el campo vacío
+  conserva el valor cifrado; **Limpiar** lo borra para volver a la variable de
+  entorno. Nunca se recibe un secreto desde el backend.
+- **Probar conexión** por tarjeta envía los valores escritos (sin guardar) y
+  valida Gemini, fal.ai o R2. El mensaje del backend se muestra en la tarjeta.
+- **Guardar configuración** hace `PUT` y refresca flags, fechas y valores no
+  secretos. La prioridad efectiva es `DB → .env → default` (ver
+  `docs/backend.md` §11).
 
 ## 5. Analytics e Insights por IA (requisito de tesis)
 

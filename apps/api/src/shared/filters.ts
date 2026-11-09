@@ -15,6 +15,7 @@ import {
 import type { Response } from 'express';
 import {
   AiGenerationError,
+  AiSettingsVerificationError,
   AnalyticsInsightUnavailableError,
   BrandNotFoundError,
   ConnectedAccountNotFoundError,
@@ -71,6 +72,7 @@ import {
   MetaOAuthError,
   LinkedInOAuthError,
   AiGenerationError,
+  AiSettingsVerificationError,
   AnalyticsInsightUnavailableError,
   StaleDispatchAttemptError,
   TargetAlreadyReportedError,
@@ -92,6 +94,16 @@ export class DomainExceptionFilter implements ExceptionFilter {
         ...(exception.model !== null ? { model: exception.model } : {}),
         message: exception.message,
         retryable: exception.retryable,
+      });
+      return;
+    }
+    if (exception instanceof AiSettingsVerificationError) {
+      const response = host.switchToHttp().getResponse<Response>();
+      response.status(exception.httpStatus).json({
+        statusCode: exception.httpStatus,
+        code: exception.code,
+        provider: exception.provider,
+        message: exception.message,
       });
       return;
     }

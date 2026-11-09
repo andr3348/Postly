@@ -66,7 +66,7 @@ export class GenerateAgentUseCase {
 
   async execute(input: GenerateAgentInput): Promise<Publication> {
     // Preflight sin red: no gastar texto ni media si R2 está mal configurado.
-    this.mediaStorage.assertConfigured();
+    await this.mediaStorage.assertConfigured(input.brandId);
 
     const mediaType =
       input.mediaType ?? (input.format === 'REEL' ? 'VIDEO' : 'IMAGE');
@@ -92,6 +92,7 @@ export class GenerateAgentUseCase {
     }
 
     const media = await this.mediaGenerator.generate({
+      brandId: input.brandId,
       prompt:
         variant.mediaPrompt.trim() === '' ? variant.copy : variant.mediaPrompt,
       mediaType,
@@ -103,6 +104,7 @@ export class GenerateAgentUseCase {
       mediaType,
     )}`;
     const mediaUrl = await this.mediaStorage.uploadFromUrl({
+      brandId: input.brandId,
       sourceUrl: media.url,
       contentType: media.contentType,
       key,

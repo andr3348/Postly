@@ -2,6 +2,8 @@ import type { GenerationMediaType } from '../generated-content.entity.js';
 
 /** Entrada puramente de dominio para el generador de media. */
 export interface MediaGenerationInput {
+  /** Marca activa; determina qué credenciales/modelos usar. */
+  readonly brandId?: string | null;
   readonly prompt: string;
   readonly mediaType: GenerationMediaType;
   /** Relación de aspecto esperada por la red (`9:16` Reel, `1:1` Feed). */
