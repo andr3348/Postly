@@ -359,3 +359,34 @@ export class AiGenerationRejectedError extends AiGenerationError {
     this.name = 'AiGenerationRejectedError';
   }
 }
+
+/** Proveedores cuya configuración se puede probar desde el dashboard. */
+export type AiSettingsVerificationProvider = 'GEMINI' | 'FAL' | 'R2';
+
+export type AiSettingsVerificationCode =
+  | 'AI_SETTINGS_NOT_CONFIGURED'
+  | 'GEMINI_AUTH_FAILED'
+  | 'GEMINI_MODEL_NOT_FOUND'
+  | 'GEMINI_UNREACHABLE'
+  | 'FAL_AUTH_FAILED'
+  | 'FAL_UNREACHABLE'
+  | 'R2_AUTH_FAILED'
+  | 'R2_BUCKET_NOT_FOUND'
+  | 'R2_UNREACHABLE';
+
+/**
+ * Falla al probar credenciales de un proveedor de IA. Igual que los errores
+ * OAuth, lleva `code` y `httpStatus` propios para que el filtro global los
+ * serialice sin exponer la credencial.
+ */
+export class AiSettingsVerificationError extends Error {
+  constructor(
+    readonly provider: AiSettingsVerificationProvider,
+    readonly code: AiSettingsVerificationCode,
+    message: string,
+    readonly httpStatus: number = 400,
+  ) {
+    super(message);
+    this.name = 'AiSettingsVerificationError';
+  }
+}

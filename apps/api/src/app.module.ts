@@ -7,6 +7,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaModule } from './shared/prisma/prisma.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { AiSettingsModule } from './modules/ai-settings/ai-settings.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { BrandModule } from './modules/brand/brand.module.js';
 import { PublicationsModule } from './modules/publications/publications.module.js';
@@ -19,6 +20,7 @@ import { UploadsModule } from './modules/uploads/uploads.module.js';
   imports: [
     PrismaModule,
     AuthModule,
+    AiSettingsModule,
     AnalyticsModule,
     BrandModule,
     PublicationsModule,
