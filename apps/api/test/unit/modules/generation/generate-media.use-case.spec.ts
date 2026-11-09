@@ -1,0 +1,127 @@
+import { GenerateMediaUseCase } from '../../../../src/modules/generation/application/generate-media.use-case.js';
+import type { MediaGenerator } from '../../../../src/modules/generation/domain/ports/media-generator.port.js';
+import type { MediaStorage } from '../../../../src/modules/generation/domain/ports/media-storage.port.js';
+import { AiGenerationUnavailableError } from '../../../../src/shared/errors.js';
+
+function buildUseCase() {
+  const generate = vi.fn().mockResolvedValue({
+    url: 'https://fal.test/media.mp4',
+    model: 'fal-ai/kling-video/v3/turbo/standard/text-to-video',
+    contentType: 'video/mp4',
+  });
+  const uploadFromUrl = vi
+    .fn()
+    .mockResolvedValue('https://cdn.test/publications/media.mp4');
+  const assertConfigured = vi.fn();
+  const useCase = new GenerateMediaUseCase(
+    { generate } as MediaGenerator,
+    { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+  );
+
+  return { useCase, generate, uploadFromUrl, assertConfigured };
+}
+
+describe('GenerateMediaUseCase', () => {
+  it('genera video 9:16, lo sube a R2 y devuelve la URL pública', async () => {
+    const { useCase, generate, uploadFromUrl, assertConfigured } =
+      buildUseCase();
+
+    const result = await useCase.execute({
+      brandId: 'brand-1',
+      prompt: 'Video del lanzamiento',
+      mediaType: 'VIDEO',
+      format: 'REEL',
+    });
+
+    expect(assertConfigured).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledWith({
+      prompt: 'Video del lanzamiento',
+      mediaType: 'VIDEO',
+      aspectRatio: '9:16',
+    });
+    expect(uploadFromUrl).toHaveBeenCalledWith({
+      sourceUrl: 'https://fal.test/media.mp4',
+      contentType: 'video/mp4',
+      key: expect.stringMatching(
+        /^brands\/brand-1\/publications\/[0-9a-f-]{36}\.mp4$/,
+      ),
+    });
+    expect(result).toMatchObject({
+      url: 'https://cdn.test/publications/media.mp4',
+      model: 'fal-ai/kling-video/v3/turbo/standard/text-to-video',
+      contentType: 'video/mp4',
+      mediaType: 'VIDEO',
+    });
+  });
+
+  it('usa 1:1 para feed y la extensión según el content type', async () => {
+    const generate = vi.fn().mockResolvedValue({
+      url: 'https://fal.test/media.jpg',
+      model: 'fal-ai/flux/schnell',
+      contentType: 'image/jpeg',
+    });
+    const uploadFromUrl = vi
+      .fn()
+      .mockResolvedValue('https://cdn.test/publications/media.jpg');
+    const useCase = new GenerateMediaUseCase(
+      { generate } as MediaGenerator,
+      {
+        assertConfigured: vi.fn(),
+        uploadFromUrl,
+      } as unknown as MediaStorage,
+    );
+
+    await useCase.execute({
+      brandId: 'brand-1',
+      prompt: 'Foto de producto',
+      mediaType: 'IMAGE',
+    });
+
+    expect(generate).toHaveBeenCalledWith({
+      prompt: 'Foto de producto',
+      mediaType: 'IMAGE',
+      aspectRatio: '1:1',
+    });
+    expect(uploadFromUrl).toHaveBeenCalledWith({
+      sourceUrl: 'https://fal.test/media.jpg',
+      contentType: 'image/jpeg',
+      key: expect.stringMatching(
+        /^brands\/brand-1\/publications\/[0-9a-f-]{36}\.jpg$/,
+      ),
+    });
+  });
+
+  it('falla antes de llamar a fal si R2 no está configurado', async () => {
+    const generate = vi.fn();
+    const uploadFromUrl = vi.fn();
+    const useCase = new GenerateMediaUseCase(
+      { generate } as unknown as MediaGenerator,
+      {
+        assertConfigured: vi.fn(() => {
+          throw new AiGenerationUnavailableError({
+            code: 'R2_NOT_CONFIGURED',
+            provider: 'R2',
+            message: 'R2 no configurado',
+            retryable: false,
+          });
+        }),
+        uploadFromUrl,
+      } as unknown as MediaStorage,
+    );
+
+    await expect(
+      useCase.execute({
+        brandId: 'brand-1',
+        prompt: 'Foto',
+        mediaType: 'IMAGE',
+      }),
+    ).rejects.toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+      retryable: false,
+    });
+
+    expect(generate).not.toHaveBeenCalled();
+    expect(uploadFromUrl).not.toHaveBeenCalled();
+  });
+});

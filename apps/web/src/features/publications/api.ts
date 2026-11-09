@@ -96,9 +96,10 @@ export interface CreatePublicationPayload {
   readonly originalPrompt?: string;
   readonly title?: string | null;
   readonly copy: string;
-  readonly mediaUrl: string;
+  readonly   mediaUrl: string;
   readonly mediaType?: PublicationMedia;
   readonly modelText?: string;
+  readonly modelMedia?: string;
 }
 
 export interface UpdateDraftPayload {
@@ -107,6 +108,7 @@ export interface UpdateDraftPayload {
   readonly copy?: string;
   readonly mediaUrl?: string;
   readonly mediaType?: PublicationMedia;
+  readonly modelMedia?: string;
 }
 
 export interface RecordMetricPayload {

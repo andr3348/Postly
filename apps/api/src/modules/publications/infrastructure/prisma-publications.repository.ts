@@ -95,6 +95,7 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
         copy: data.copy,
         mediaUrl: data.mediaUrl,
         mediaType: data.mediaType,
+        modelMedia: data.modelMedia,
         status: data.status,
         scheduledAt: data.scheduledAt,
         approvedById: data.approvedById,

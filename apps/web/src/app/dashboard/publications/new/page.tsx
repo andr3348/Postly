@@ -1,28 +1,73 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AiAssistantPanel } from "@/features/ai/components/AiAssistantPanel";
+import {
+  variantToCopy,
+  type AiGenerationFormat,
+  type AiGenerationMediaType,
+  type GenerateMediaResponse,
+} from "@/features/ai/api";
+import {
+  CopyGeneratorPanel,
+  type CopySelection,
+} from "@/features/ai/components/CopyGeneratorPanel";
+import { MediaGeneratorPanel } from "@/features/ai/components/MediaGeneratorPanel";
 import { useBrand } from "@/features/brands/BrandContext";
-import { createPublication, invalidatePublications } from "@/features/publications/api";
-import { PublicationForm } from "@/features/publications/components/PublicationForm";
+import {
+  createPublication,
+  invalidatePublications,
+} from "@/features/publications/api";
+import {
+  PublicationForm,
+  type PublicationFormHandle,
+} from "@/features/publications/components/PublicationForm";
 import type {
   CreatePublicationFormInput,
   UpdateDraftFormInput,
 } from "@/features/publications/schemas";
 
+interface TextDraft {
+  readonly title: string;
+  readonly copy: string;
+  readonly prompt: string;
+  readonly model: string;
+  readonly mediaPrompt: string;
+  readonly format: AiGenerationFormat | "";
+  readonly mediaType: AiGenerationMediaType | "";
+}
+
 /**
- * Crea un borrador y navega a su detalle (targets y flujo viven ahí).
- * El `brandId` se toma del contexto en el momento de enviar: no se renderiza
- * de él, así no hay riesgo de hidratación con el localStorage.
+ * Flujo de presentación en dos pasos: primero el texto y luego la media.
+ * Recién al final se crea el DRAFT con ambos. El modo agente encadenado queda
+ * solo como API para producción.
  */
 export default function NewPublicationPage() {
   const router = useRouter();
   const { selectedId } = useBrand();
+  const [text, setText] = useState<TextDraft | null>(null);
+  const [textRevision, setTextRevision] = useState(0);
+  const formRef = useRef<PublicationFormHandle>(null);
 
-  // El agente ya creó el DRAFT en el backend: se navega a editarlo.
-  const handleAgentDraft = (publicationId: string): void => {
-    invalidatePublications();
-    router.push(`/dashboard/publications/${publicationId}/edit`);
+  const handleSelectCopy = (selection: CopySelection): void => {
+    setText({
+      title: selection.variant.title,
+      copy: variantToCopy(selection.variant),
+      prompt: selection.prompt,
+      model: selection.model,
+      mediaPrompt: selection.variant.mediaPrompt,
+      format: selection.format,
+      mediaType: selection.mediaType,
+    });
+    setTextRevision((value) => value + 1);
+  };
+
+  const handleMediaGenerated = (media: GenerateMediaResponse): void => {
+    formRef.current?.setMedia({
+      mediaUrl: media.url,
+      mediaType: media.mediaType,
+      modelMedia: media.model,
+    });
   };
 
   const handleCreate = async (
@@ -42,6 +87,8 @@ export default function NewPublicationPage() {
       copy: data.copy,
       mediaUrl: data.mediaUrl,
       mediaType: data.mediaType,
+      modelText: text?.model,
+      modelMedia: data.modelMedia,
     });
     invalidatePublications();
     router.replace(`/dashboard/publications/${created.id}`);
@@ -54,35 +101,61 @@ export default function NewPublicationPage() {
           Nueva publicación
         </h1>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-          Se guarda como borrador de la marca activa; los canales y el flujo se
-          gestionan en su detalle.
+          Genera el texto, luego la media y guarda el borrador. Los canales y el
+          flujo se gestionan en su detalle.
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <AiAssistantPanel
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <CopyGeneratorPanel
           key={selectedId ?? "no-brand"}
           brandId={selectedId}
-          onAgentDraft={handleAgentDraft}
+          onSelect={handleSelectCopy}
         />
-        <div
-          id="publication-form"
-          className="scroll-mt-6 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs"
-        >
-          <div className="mb-4">
+        <MediaGeneratorPanel
+          key={`media-${textRevision}-${selectedId ?? "no-brand"}`}
+          brandId={selectedId}
+          defaultPrompt={text?.mediaPrompt ?? ""}
+          defaultFormat={
+            text?.format === "" ? undefined : text?.format
+          }
+          defaultMediaType={
+            text?.mediaType === "" ? undefined : text?.mediaType
+          }
+          onGenerated={handleMediaGenerated}
+        />
+      </div>
+
+      <div
+        id="publication-form"
+        className="scroll-mt-6 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs"
+      >
+        <div className="mb-4">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#083A3D] text-xs font-semibold text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]">
+              3
+            </span>
             <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
-              Datos de la publicación
+              Revisar y guardar
             </h2>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Completa los datos manualmente o genera el borrador con el Agente.
-            </p>
           </div>
-          <PublicationForm
-            mode="create"
-            brandId={selectedId ?? undefined}
-            submitLabel="Crear borrador"
-            onSubmit={handleCreate}
-          />
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            Ajusta el texto y la media; el borrador se crea con lo que ves aquí.
+          </p>
         </div>
+        <PublicationForm
+          key={`form-${textRevision}-${selectedId ?? "no-brand"}`}
+          mode="create"
+          brandId={selectedId ?? undefined}
+          initial={{
+            originalPrompt: text?.prompt ?? "",
+            title: text?.title ?? "",
+            copy: text?.copy ?? "",
+          }}
+          controllerRef={formRef}
+          submitLabel="Crear borrador"
+          onSubmit={handleCreate}
+        />
       </div>
     </div>
   );

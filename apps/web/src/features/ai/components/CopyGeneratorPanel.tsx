@@ -1,0 +1,279 @@
+"use client";
+
+import { useState } from "react";
+import {
+  generateCopy,
+  type AiGenerationFormat,
+  type AiGenerationMediaType,
+  type AiGenerationPlatform,
+  type GeneratedVariant,
+} from "@/features/ai/api";
+import { ApiError } from "@/lib/api";
+
+export interface CopySelection {
+  readonly variant: GeneratedVariant;
+  readonly prompt: string;
+  readonly model: string;
+  readonly platform: AiGenerationPlatform | "";
+  readonly format: AiGenerationFormat | "";
+  readonly mediaType: AiGenerationMediaType | "";
+}
+
+interface CopyGeneratorPanelProps {
+  readonly brandId: string | null;
+  readonly onSelect: (selection: CopySelection) => void;
+}
+
+/**
+ * Paso 1 del flujo: solo texto. No persiste nada; al elegir una variante el
+ * formulario de la publicación se prellena con título, copy y prompt de media.
+ */
+export function CopyGeneratorPanel({
+  brandId,
+  onSelect,
+}: CopyGeneratorPanelProps) {
+  const [brief, setBrief] = useState("");
+  const [platform, setPlatform] = useState<AiGenerationPlatform | "">("");
+  const [format, setFormat] = useState<AiGenerationFormat | "">("");
+  const [mediaType, setMediaType] = useState<AiGenerationMediaType | "">("");
+  const [variants, setVariants] = useState<GeneratedVariant[]>([]);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [model, setModel] = useState("");
+  const [usedPrompt, setUsedPrompt] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const run = async (): Promise<void> => {
+    if (brandId === null) {
+      setError("Selecciona una marca en el switcher para usar el asistente.");
+      return;
+    }
+    const prompt = brief.trim();
+    if (prompt === "") {
+      setError("Escribe un brief o una idea para empezar.");
+      return;
+    }
+    if (
+      format === "REEL" &&
+      platform !== "FACEBOOK" &&
+      platform !== "INSTAGRAM"
+    ) {
+      setError("Los reels solo aplican a Facebook e Instagram.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setSelectedIndex(null);
+
+    try {
+      const response = await generateCopy({
+        brandId,
+        prompt,
+        ...(platform === "" ? {} : { platform }),
+        ...(format === "" ? {} : { format }),
+        ...(mediaType === "" ? {} : { mediaType }),
+      });
+      setVariants(response.variants);
+      setModel(response.model);
+      setUsedPrompt(prompt);
+    } catch (err: unknown) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const select = (variant: GeneratedVariant, index: number): void => {
+    setSelectedIndex(index);
+    onSelect({
+      variant,
+      prompt: usedPrompt,
+      model,
+      platform,
+      format,
+      mediaType,
+    });
+  };
+
+  return (
+    <section className="rounded-[22px] border border-[#dce8e6] bg-[#f7fbfa] p-5 dark:border-[#2d374e] dark:bg-[#1d2433]">
+      <div className="flex items-center gap-2">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#083A3D] text-xs font-semibold text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]">
+          1
+        </span>
+        <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+          Generar texto
+        </h2>
+      </div>
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        Gemini escribe el copy. No se guarda nada hasta crear el borrador.
+      </p>
+
+      {brandId === null && (
+        <p className="mt-4 rounded-[12px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          Selecciona una marca en el switcher para usar el asistente.
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-col gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
+            ¿Qué quieres comunicar?
+          </span>
+          <textarea
+            value={brief}
+            onChange={(event) => setBrief(event.target.value)}
+            placeholder="Ej. Curso de marketing digital para pymes de Arequipa…"
+            rows={3}
+            maxLength={5000}
+            disabled={brandId === null}
+            className={areaClass}
+          />
+        </label>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <select
+            value={platform}
+            onChange={(event) =>
+              setPlatform(event.target.value as AiGenerationPlatform | "")
+            }
+            disabled={brandId === null}
+            className={selectClass}
+            aria-label="Plataforma"
+          >
+            <option value="">Plataforma: general</option>
+            <option value="FACEBOOK">Facebook</option>
+            <option value="INSTAGRAM">Instagram</option>
+            <option value="LINKEDIN">LinkedIn</option>
+            <option value="TIKTOK">TikTok</option>
+          </select>
+          <select
+            value={format}
+            onChange={(event) =>
+              setFormat(event.target.value as AiGenerationFormat | "")
+            }
+            disabled={brandId === null}
+            className={selectClass}
+            aria-label="Formato"
+          >
+            <option value="">Formato: general</option>
+            <option value="FEED">Feed</option>
+            <option value="REEL">Reel</option>
+          </select>
+          <select
+            value={format === "REEL" ? "VIDEO" : mediaType}
+            onChange={(event) =>
+              setMediaType(event.target.value as AiGenerationMediaType | "")
+            }
+            disabled={brandId === null || format === "REEL"}
+            className={selectClass}
+            aria-label="Tipo de media"
+          >
+            <option value="">Media: general</option>
+            <option value="IMAGE">Imagen</option>
+            <option value="VIDEO">Video</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void run()}
+            disabled={loading || brandId === null}
+            className={primaryButtonClass}
+          >
+            {loading ? "Generando texto…" : "Generar texto"}
+          </button>
+        </div>
+      </div>
+
+      {error !== "" && (
+        <div
+          role="alert"
+          className="mt-4 rounded-[12px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
+        >
+          <p className="font-semibold">No se pudo generar el texto</p>
+          <p className="mt-1 leading-relaxed">{error}</p>
+        </div>
+      )}
+
+      {variants.length > 0 && (
+        <div className="mt-5 flex flex-col gap-3">
+          {variants.map((variant, index) => {
+            const selected = selectedIndex === index;
+            return (
+              <article
+                key={`${variant.title}-${index}`}
+                className={`flex flex-col rounded-[16px] border bg-white p-4 shadow-xs dark:bg-[#232a3e] ${
+                  selected
+                    ? "border-[#083A3D] dark:border-[#7dd3c7]"
+                    : "border-[#e3ecea] dark:border-[#2d374e]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-sm font-semibold leading-snug text-[#151717] dark:text-white">
+                    {variant.title}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => select(variant, index)}
+                    className={
+                      selected ? selectedButtonClass : secondaryButtonClass
+                    }
+                  >
+                    {selected ? "Seleccionada" : "Usar este texto"}
+                  </button>
+                </div>
+                <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                  {variant.copy}
+                </p>
+                {variant.hashtags.length > 0 && (
+                  <p className="mt-1 text-xs text-[#0f766e] dark:text-[#7dd3c7]">
+                    {variant.hashtags.join(" ")}
+                  </p>
+                )}
+                {variant.mediaPrompt.trim() !== "" && (
+                  <p className="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                    <span className="font-semibold text-gray-700 dark:text-gray-200">
+                      Prompt de media:{" "}
+                    </span>
+                    {variant.mediaPrompt}
+                  </p>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {model !== "" && (
+        <p className="mt-4 border-t border-[#e3ecea] pt-3 text-[11px] text-gray-500 dark:border-[#2d374e] dark:text-gray-400">
+          Modelo: {model}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return error instanceof Error
+    ? error.message
+    : "No se pudo generar el texto.";
+}
+
+const primaryButtonClass =
+  "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+
+const secondaryButtonClass =
+  "h-[32px] shrink-0 rounded-[8px] border border-[#dce8e6] bg-white px-3 text-[11px] font-medium text-[#0f766e] transition-colors hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2d374e] dark:bg-[#232a3e] dark:text-[#7dd3c7] dark:hover:bg-[#2d374e]";
+
+const selectedButtonClass =
+  "h-[32px] shrink-0 rounded-[8px] bg-[#083A3D] px-3 text-[11px] font-semibold text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]";
+
+const selectClass =
+  "h-[40px] w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 text-xs text-[#151717] focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white";
+
+const areaClass =
+  "w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 py-2.5 text-sm text-[#151717] placeholder:text-gray-400 focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white dark:placeholder:text-slate-300/80";

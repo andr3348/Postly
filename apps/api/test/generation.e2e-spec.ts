@@ -213,6 +213,154 @@ describe('Generation (e2e)', () => {
     expect(response.body.model).toBeUndefined();
   });
 
+  it('genera solo texto en /copy y no persiste publicaciones', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    generate.mockResolvedValueOnce({
+      model: 'fake-model',
+      tokensUsed: 10,
+      text: agentVariantsText,
+    });
+
+    const response = await agent
+      .post('/api/v1/generations/copy')
+      .send({
+        brandId,
+        prompt: 'Anuncio de feed',
+        platform: 'FACEBOOK',
+        format: 'FEED',
+      })
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      model: 'fake-model',
+      tokensUsed: 10,
+    });
+    expect(response.body.variants).toHaveLength(1);
+    expect(response.body.variants[0]).toMatchObject(AGENT_VARIANT);
+    expect(generateMedia).not.toHaveBeenCalled();
+
+    const count = await prisma.client.publication.count({
+      where: { brandId },
+    });
+    expect(count).toBe(0);
+  });
+
+  it('genera solo media en /media, la sube a R2 y no persiste publicaciones', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    generateMedia.mockResolvedValueOnce({
+      url: 'https://fal.test/media.jpg',
+      model: 'stub-image',
+      contentType: 'image/jpeg',
+    });
+    uploadMedia.mockResolvedValueOnce(
+      'https://r2.test/publications/media.jpg',
+    );
+
+    const response = await agent
+      .post('/api/v1/generations/media')
+      .send({
+        brandId,
+        prompt: 'Foto del producto',
+        mediaType: 'IMAGE',
+        format: 'FEED',
+      })
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      url: 'https://r2.test/publications/media.jpg',
+      model: 'stub-image',
+      contentType: 'image/jpeg',
+      mediaType: 'IMAGE',
+    });
+    expect(generateMedia).toHaveBeenCalledWith({
+      prompt: 'Foto del producto',
+      mediaType: 'IMAGE',
+      aspectRatio: '1:1',
+    });
+    expect(uploadMedia).toHaveBeenCalledWith({
+      sourceUrl: 'https://fal.test/media.jpg',
+      contentType: 'image/jpeg',
+      key: expect.stringMatching(
+        new RegExp(`^brands/${brandId}/publications/[0-9a-f-]{36}\\.jpg$`),
+      ),
+    });
+
+    const count = await prisma.client.publication.count({
+      where: { brandId },
+    });
+    expect(count).toBe(0);
+  });
+
+  it('no llama a fal en /media si R2 no está configurado', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    assertStorageConfigured.mockImplementationOnce(() => {
+      throw new AiGenerationUnavailableError({
+        code: 'R2_NOT_CONFIGURED',
+        provider: 'R2',
+        message:
+          'El almacenamiento de media no está configurado. Avisa al administrador.',
+        retryable: false,
+      });
+    });
+
+    const response = await agent
+      .post('/api/v1/generations/media')
+      .send({
+        brandId,
+        prompt: 'Foto',
+        mediaType: 'IMAGE',
+      })
+      .expect(503);
+
+    expect(response.body).toMatchObject({
+      statusCode: 503,
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+      retryable: false,
+    });
+    expect(generateMedia).not.toHaveBeenCalled();
+    expect(uploadMedia).not.toHaveBeenCalled();
+  });
+
   it('crea el borrador en modo agente y audita modelo de media y tokens', async () => {
     const agent = request.agent(app.getHttpServer());
 

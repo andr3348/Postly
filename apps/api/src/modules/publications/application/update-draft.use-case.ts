@@ -22,6 +22,7 @@ export interface UpdateDraftInput {
   readonly copy?: string;
   readonly mediaUrl?: string;
   readonly mediaType?: PublicationMediaType;
+  readonly modelMedia?: string;
 }
 
 /** Edita contenido solo mientras sea DRAFT (dueño o admin). */
@@ -53,6 +54,7 @@ export class UpdateDraftUseCase {
       copy: input.copy,
       mediaUrl: input.mediaUrl,
       mediaType: input.mediaType,
+      modelMedia: input.modelMedia,
     });
   }
 }
