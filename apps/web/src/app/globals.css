@@ -152,31 +152,19 @@
    * Claro: un Sand más oscuro para dar profundidad sin competir con el texto.
    */
   .dashboard-glow {
-    background:
-      radial-gradient(
-        ellipse 90% 60% at 70% -5%,
-        color-mix(in srgb, var(--charcoal) 9%, transparent),
-        transparent 60%
-      ),
-      radial-gradient(
-        ellipse 60% 55% at 92% 92%,
-        color-mix(in srgb, var(--charcoal) 12%, transparent),
-        transparent 65%
-      );
+    background: radial-gradient(
+      ellipse 90% 60% at 70% -5%,
+      color-mix(in srgb, var(--charcoal) 9%, transparent),
+      transparent 60%
+    );
   }
 
   .dark .dashboard-glow {
-    background:
-      radial-gradient(
-        ellipse 90% 60% at 70% -5%,
-        color-mix(in srgb, var(--accent) 24%, transparent),
-        transparent 60%
-      ),
-      radial-gradient(
-        ellipse 60% 55% at 92% 92%,
-        color-mix(in srgb, var(--accent) 14%, transparent),
-        transparent 65%
-      );
+    background: radial-gradient(
+      ellipse 90% 60% at 70% -5%,
+      color-mix(in srgb, var(--accent) 24%, transparent),
+      transparent 60%
+    );
   }
 }
 
