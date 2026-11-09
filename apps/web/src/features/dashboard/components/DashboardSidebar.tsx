@@ -14,6 +14,7 @@ import {
   LibraryIcon,
   PlanningIcon,
   ReportsIcon,
+  SparklesIcon,
   BrandSettingsIcon,
   ProfileIcon,
   LogoutIcon,
@@ -54,6 +55,7 @@ const navItems: NavItem[] = [
     icon: PlanningIcon,
   },
   { name: "Biblioteca", href: "/dashboard/library", icon: LibraryIcon },
+  { name: "Plantillas IA", href: "/dashboard/prompts", icon: SparklesIcon },
   { name: "Cuentas", href: "/dashboard/accounts", icon: UsersIcon },
   {
     name: "Usuarios",

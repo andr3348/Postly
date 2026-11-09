@@ -18,6 +18,7 @@ export interface CreatePublicationInput {
   readonly modelText?: string;
   readonly modelMedia?: string;
   readonly tokensUsed?: number | null;
+  readonly promptTemplateId?: string;
 }
 
 /** Crea la publicación en DRAFT (ya generada por IA y editable). */
@@ -44,6 +45,7 @@ export class CreatePublicationUseCase {
       modelText: input.modelText,
       modelMedia: input.modelMedia,
       tokensUsed: input.tokensUsed,
+      promptTemplateId: input.promptTemplateId,
     });
   }
 }

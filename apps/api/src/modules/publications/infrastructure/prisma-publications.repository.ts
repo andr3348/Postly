@@ -81,6 +81,7 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
         modelText: data.modelText,
         modelMedia: data.modelMedia,
         tokensUsed: data.tokensUsed,
+        promptTemplateId: data.promptTemplateId,
       },
     });
     return toDomainPublication(row);

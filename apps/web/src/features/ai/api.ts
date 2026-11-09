@@ -41,10 +41,11 @@ export interface GenerateTextResponse {
 
 export interface GenerateCopyPayload {
   readonly brandId: string;
-  readonly prompt: string;
+  readonly prompt?: string;
   readonly platform?: AiGenerationPlatform;
   readonly format?: AiGenerationFormat;
   readonly mediaType?: AiGenerationMediaType;
+  readonly templateId?: string;
 }
 
 export interface GenerateCopyResponse {

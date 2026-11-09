@@ -203,11 +203,41 @@ model Brand {
   metaOAuthSessions MetaOAuthSession[]
   linkedInOAuthSessions LinkedInOAuthSession[]
   publications      Publication[]
+  promptTemplates   PromptTemplate[]
   analyticsInsight  AnalyticsInsight?
   users             User[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Plantillas de prompt editables por marca. Cada plantilla cubre un tipo de
+// contenido y trae instrucciones para el texto y para la media.
+model PromptTemplate {
+  id          String  @id @default(cuid())
+  brandId     String
+  brand       Brand   @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  name        String
+  category    String
+  description String? @db.Text
+  textPrompt  String  @db.Text
+  mediaPrompt String  @db.Text
+
+  // Defaults que el flujo de publicación puede precargar.
+  defaultPlatform  Platform?
+  defaultFormat    PublicationFormat?
+  defaultMediaType MediaType?
+
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  publications Publication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([brandId, isActive, sortOrder])
 }
 
 model ConnectedAccount {
@@ -315,6 +345,10 @@ model Publication {
   modelMedia     String?
   tokensUsed     Int?
 
+  // Plantilla usada para generar el contenido (auditoría; no bloquea borrados).
+  promptTemplateId String?
+  promptTemplate   PromptTemplate? @relation(fields: [promptTemplateId], references: [id], onDelete: SetNull)
+
   // Contenido final consolidado: DRAFT = ya generado por IA y editable.
   // El prompt pre-generación vive en el frontend, no en BD.
   title     String?   @db.Text
@@ -341,6 +375,7 @@ model Publication {
   @@index([brandId, createdAt])
   @@index([userId, status])
   @@index([scheduledAt])
+  @@index([promptTemplateId])
 }
 
 model PublicationTarget {

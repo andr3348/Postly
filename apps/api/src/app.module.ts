@@ -13,6 +13,7 @@ import { PublicationsModule } from './modules/publications/publications.module.j
 import { ConnectedAccountsModule } from './modules/connected-accounts/connected-accounts.module.js';
 import { DispatchModule } from './modules/dispatch/dispatch.module.js';
 import { GenerationModule } from './modules/generation/generation.module.js';
+import { PromptTemplatesModule } from './modules/prompt-templates/prompt-templates.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
 
 @Module({
@@ -25,6 +26,7 @@ import { UploadsModule } from './modules/uploads/uploads.module.js';
     ConnectedAccountsModule,
     DispatchModule,
     GenerationModule,
+    PromptTemplatesModule,
     UploadsModule,
     // Configuración propia de Nest (`ConfigService`): carga `apps/api/.env`
     // sin `dotenv` directo. Global para no importar en cada módulo.

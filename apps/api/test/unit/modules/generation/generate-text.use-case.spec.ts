@@ -1,6 +1,10 @@
 import { BrandNotFoundError } from '../../../../src/shared/errors.js';
 import { GenerateTextUseCase } from '../../../../src/modules/generation/application/generate-text.use-case.js';
-import { stubBrandsRepository, stubLlmTextGenerator } from './test-stubs.js';
+import {
+  stubBrandsRepository,
+  stubLlmTextGenerator,
+  stubPromptTemplatesRepository,
+} from './test-stubs.js';
 
 const IDEAS_JSON = JSON.stringify({
   ideas: [
@@ -19,6 +23,7 @@ describe('GenerateTextUseCase', () => {
     const useCase = new GenerateTextUseCase(
       stubBrandsRepository(),
       stubLlmTextGenerator(IDEAS_JSON),
+      stubPromptTemplatesRepository(),
     );
 
     const result = await useCase.execute({
@@ -39,6 +44,7 @@ describe('GenerateTextUseCase', () => {
     const useCase = new GenerateTextUseCase(
       stubBrandsRepository({ findById: async () => null }),
       stubLlmTextGenerator(IDEAS_JSON),
+      stubPromptTemplatesRepository(),
     );
 
     await expect(

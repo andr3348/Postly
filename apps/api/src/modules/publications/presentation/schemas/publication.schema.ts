@@ -42,6 +42,7 @@ export const createPublicationSchema = z.object({
     .max(200)
     .regex(/^[a-z0-9._:/-]+$/i, 'Modelo inválido')
     .optional(),
+  promptTemplateId: z.string().min(1).max(100).optional(),
 });
 
 export type CreatePublicationDto = z.infer<typeof createPublicationSchema>;

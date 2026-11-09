@@ -1,5 +1,7 @@
 import type { Brand } from '../../../../src/modules/brand/domain/brand.entity.js';
 import type { BrandsRepository } from '../../../../src/modules/brand/domain/ports/brands.repository.js';
+import type { PromptTemplate } from '../../../../src/modules/prompt-templates/domain/prompt-template.entity.js';
+import type { PromptTemplatesRepository } from '../../../../src/modules/prompt-templates/domain/ports/prompt-templates.repository.js';
 import type {
   LlmTextGenerator,
   LlmTextGeneratorInput,
@@ -45,5 +47,38 @@ export function stubLlmTextGenerator(
       tokensUsed: 123,
       ...overrides,
     }),
+  };
+}
+
+export const BASE_PROMPT_TEMPLATE: PromptTemplate = {
+  id: 'template-1',
+  brandId: BASE_BRAND.id,
+  name: 'Lanzamiento',
+  category: 'Lanzamiento',
+  description: null,
+  textPrompt: 'Destaca el beneficio principal.',
+  mediaPrompt: 'Producto en uso con luz natural.',
+  defaultPlatform: null,
+  defaultFormat: 'FEED',
+  defaultMediaType: 'IMAGE',
+  isActive: true,
+  sortOrder: 0,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+};
+
+export function stubPromptTemplatesRepository(
+  overrides: Partial<PromptTemplatesRepository> = {},
+): PromptTemplatesRepository {
+  return {
+    findById: async () => BASE_PROMPT_TEMPLATE,
+    findByIdForBrand: async () => BASE_PROMPT_TEMPLATE,
+    findManyByBrand: async () => [BASE_PROMPT_TEMPLATE],
+    countByBrand: async () => 1,
+    brandExists: async () => true,
+    create: async (data) => ({ ...BASE_PROMPT_TEMPLATE, ...data }),
+    update: async (id, data) => ({ ...BASE_PROMPT_TEMPLATE, id, ...data }),
+    delete: async () => {},
+    ...overrides,
   };
 }

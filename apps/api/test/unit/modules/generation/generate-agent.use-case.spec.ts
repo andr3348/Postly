@@ -12,6 +12,7 @@ import {
 import {
   stubBrandsRepository as stubGenerationBrands,
   stubLlmTextGenerator,
+  stubPromptTemplatesRepository,
 } from './test-stubs.js';
 
 const VARIANT = {
@@ -31,6 +32,7 @@ function buildUseCase(variant = VARIANT) {
   const generateText = new GenerateTextUseCase(
     stubGenerationBrands(),
     stubLlmTextGenerator(variantsText(variant)),
+    stubPromptTemplatesRepository(),
   );
   const generate = vi.fn().mockResolvedValue({
     url: 'https://fal.test/media.mp4',

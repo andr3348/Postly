@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BrandModule } from '../brand/brand.module.js';
+import { PromptTemplatesModule } from '../prompt-templates/prompt-templates.module.js';
 import { PublicationsModule } from '../publications/publications.module.js';
 import { GenerateAgentUseCase } from './application/generate-agent.use-case.js';
 import { GenerateMediaUseCase } from './application/generate-media.use-case.js';
@@ -22,7 +23,7 @@ import { GenerationController } from './presentation/generation.controller.js';
  * test (fetch/cliente S3/sleep) no entren en los metadatos de DI.
  */
 @Module({
-  imports: [BrandModule, PublicationsModule],
+  imports: [BrandModule, PublicationsModule, PromptTemplatesModule],
   controllers: [GenerationController],
   providers: [
     GenerateTextUseCase,

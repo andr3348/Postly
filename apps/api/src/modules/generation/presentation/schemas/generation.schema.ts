@@ -47,12 +47,25 @@ const reelPlatformRule = (
 export const generateCopySchema = z
   .object({
     brandId: z.string().min(1).max(100),
-    prompt: z.string().trim().min(1).max(10000),
+    prompt: z.string().trim().max(10000).optional(),
     platform: generationPlatformSchema.optional(),
     format: generationFormatSchema.optional(),
     mediaType: generationMediaTypeSchema.optional(),
+    templateId: z.string().min(1).max(100).optional(),
   })
-  .superRefine(reelPlatformRule);
+  .superRefine((data, context) => {
+    if (
+      (data.prompt === undefined || data.prompt.trim() === '') &&
+      data.templateId === undefined
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['prompt'],
+        message: 'Escribe un brief o elige una plantilla',
+      });
+    }
+    reelPlatformRule(data, context);
+  });
 
 export type GenerateCopyDto = z.infer<typeof generateCopySchema>;
 
@@ -73,6 +86,7 @@ export const generateAgentSchema = z
     platform: generationPlatformSchema,
     format: generationFormatSchema,
     mediaType: generationMediaTypeSchema.optional(),
+    templateId: z.string().min(1).max(100).optional(),
   })
   .superRefine((data, context) => {
     if (

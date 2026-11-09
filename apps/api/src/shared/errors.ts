@@ -164,6 +164,13 @@ export class BrandNotFoundError extends Error {
   }
 }
 
+export class PromptTemplateNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Prompt template with id ${id} not found`);
+    this.name = 'PromptTemplateNotFoundError';
+  }
+}
+
 export class UserNotFoundError extends Error {
   constructor(id: string) {
     super(`User with id ${id} not found`);

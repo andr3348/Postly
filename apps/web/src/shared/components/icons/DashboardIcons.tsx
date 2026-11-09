@@ -220,3 +220,13 @@ export function TiktokIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function SparklesIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" />
+      <path d="M19 14l.9 2.3L22 17.2l-2.1.9L19 20l-.9-1.9L16 17.2l2.1-.9L19 14z" />
+      <path d="M5 14l.7 1.8L7.5 16.5l-1.8.7L5 19l-.7-1.8L2.5 16.5l1.8-.7L5 14z" />
+    </svg>
+  );
+}
