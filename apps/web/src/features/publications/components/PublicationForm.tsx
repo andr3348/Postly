@@ -1,7 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import {
   createPublicationFormSchema,
   publicationMediaSchema,
@@ -16,12 +23,33 @@ import {
   uploadMedia,
 } from "@/features/uploads/api";
 
+export interface PublicationFormHandle {
+  /** Inserta la media generada por IA sin remontar el formulario. */
+  setMedia(media: {
+    readonly mediaUrl: string;
+    readonly mediaType: PublicationMedia;
+    readonly modelMedia?: string;
+  }): void;
+}
+
 interface PublicationFormProps {
   /** `create` parsea con `createPublicationFormSchema`; `edit` con `updateDraftFormSchema`. */
   readonly mode: "create" | "edit";
+  /** Permite al paso de media actualizar el formulario de forma imperativa. */
+  readonly controllerRef?: Ref<PublicationFormHandle>;
   /** Solo se usa al crear: va en el parse y falla si está vacío. */
   readonly brandId?: string;
-  readonly initial?: Partial<Pick<CreatePublicationFormInput, "originalPrompt" | "title" | "copy" | "mediaUrl" | "mediaType">>;
+  readonly initial?: Partial<
+    Pick<
+      CreatePublicationFormInput,
+      | "originalPrompt"
+      | "title"
+      | "copy"
+      | "mediaUrl"
+      | "mediaType"
+      | "modelMedia"
+    >
+  >;
   readonly submitLabel: string;
   /** El caller hace la mutación (y la invalidación del caché). */
   readonly onSubmit: (data: CreatePublicationFormInput | UpdateDraftFormInput) => Promise<unknown>;
@@ -36,6 +64,7 @@ export function PublicationForm({
   onSubmit,
   onCancel,
   brandId,
+  controllerRef,
 }: PublicationFormProps) {
   const [originalPrompt, setOriginalPrompt] = useState(initial?.originalPrompt ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -44,9 +73,27 @@ export function PublicationForm({
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   // El backend fuerza mediaUrl y defaultea mediaType a IMAGE; la UI lo refleja.
   const [mediaType, setMediaType] = useState<PublicationMedia>(initial?.mediaType ?? "IMAGE");
+  // Modelo de fal que generó la media (para la biblioteca); se limpia al subir manual.
+  const [modelMedia, setModelMedia] = useState(initial?.modelMedia ?? "");
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Permite que el paso 2 (generar media) actualice la media sin remontar el
+  // formulario y sin perder los cambios de texto que el usuario ya haya hecho.
+  useImperativeHandle(
+    controllerRef,
+    () => ({
+      setMedia(media) {
+        setMediaUrl(media.mediaUrl);
+        setMediaType(media.mediaType);
+        setModelMedia(media.modelMedia ?? "");
+        setMediaFile(null);
+        if (fileInputRef.current !== null) fileInputRef.current.value = "";
+      },
+    }),
+    [],
+  );
 
   const objectUrl = useMemo(
     () => (mediaFile === null ? null : URL.createObjectURL(mediaFile)),
@@ -91,11 +138,14 @@ export function PublicationForm({
     setErrorMsg("");
     setMediaFile(file);
     setMediaType(isVideo ? "VIDEO" : "IMAGE");
+    // La subida manual no tiene modelo de IA: deja de aparecer en la biblioteca.
+    setModelMedia("");
   };
 
   const removeMedia = () => {
     setMediaFile(null);
     setMediaUrl("");
+    setModelMedia("");
     if (fileInputRef.current !== null) {
       fileInputRef.current.value = "";
     }
@@ -139,6 +189,7 @@ export function PublicationForm({
         copy: copy,
         mediaUrl: nextMediaUrl === "" ? undefined : nextMediaUrl,
         mediaType: nextMediaType,
+        modelMedia: emptyToUndefined(modelMedia),
       };
       const parsed =
         mode === "create"

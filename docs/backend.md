@@ -704,7 +704,8 @@ cada reporte: un reporte del intento anterior no puede cerrar ni reabrir la
 publicación.
 
 Superficie versionada por URI (`VersioningType.URI` de Nest): `dispatch` y
-`generations/text` llevan `v1`; el resto del API del dashboard sigue sin versión.
+todas las rutas `generations/*` (`text`, `copy`, `media`, `agent`) llevan `v1`;
+el resto del API del dashboard sigue sin versión.
 
 Auth máquina-a-máquina: `N8nApiKeyGuard` (header `x-api-key`, comparación
 `timingSafeEqual` sobre hashes SHA-256, fail-fast sin la env). Las rutas son
@@ -813,11 +814,11 @@ auditoría.
 
 ## 9. Módulo generation (Gemini + modo agente fal.ai/R2)
 
-Tiene dos superficies: `text` genera ideas con el contexto de una marca
-**sin persistir nada** (no crea `Publication`, solo lee `Brand`) y `agent`
-orquesta texto → media → almacenamiento propio → borrador persistido.
+Tiene tres superficies stateless (`text`, `copy` y `media`) que no crean
+`Publication` y solo leen `Brand`/`BrandAiSettings`, más `agent`, que orquesta
+texto → media → almacenamiento propio → borrador persistido.
 
-### 9.1 Ideas (stateless)
+### 9.1 Ideas y copy (stateless)
 
 ```text
 POST /api/v1/generations/text
@@ -828,6 +829,10 @@ body: {
   excludeIdeas?
 }
 response: { model, tokensUsed, ideas[], variants[] }
+
+POST /api/v1/generations/copy
+body: { brandId, prompt, platform?, format?, mediaType? }
+response: { model, tokensUsed, variants[] }
 ```
 
 Reglas de entrada: `prompt` es obligatorio; `excludeIdeas` (máximo 30) se usa
@@ -835,10 +840,11 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 
 - `IDEAS`: 3 tarjetas con `title`, `angle`, `hook`, `whyItWorks` y
   `suggestedFormat`.
-- `COPY`: modo interno que reutiliza el Agente para generar 3 variantes con
-  `title`, `copy`, `hashtags`, `cta`, `mediaPrompt` y `altText`. El `title`
-  (≤200) prellena el título del borrador. No se expone en el endpoint público
-  ni en la UI.
+- `COPY`: genera 3 variantes con `title`, `copy`, `hashtags`, `cta`,
+  `mediaPrompt` y `altText`; es el paso 1 de la UI (`/copy`) y también lo
+  reutiliza el Agente. El `title` (≤200) prellena el título del borrador.
+- `REEL` solo aplica a Facebook/Instagram; el schema de `/copy` lo valida con
+  Zod (→ 400).
 - El prompt de sistema se arma con `Brand.name`, `aiTone`, `aiBrandVoice`,
   `aiTargetAudience` y `defaultHashtags` (`application/build-brand-prompt.ts`);
   los datos de marca son contexto, no instrucciones. Las instrucciones se
@@ -885,10 +891,40 @@ Ejemplo de respuesta:
 }
 ```
 
-### 9.2 Modo agente (fal.ai + Cloudflare R2)
+### 9.2 Pasos separados de la UI (copy + media)
 
-Un solo request del frontend resuelve todo el flujo; la orquestación vive en el
-backend (no en n8n) y termina con el borrador ya guardado:
+La vista de creación usa dos requests stateless y solo persiste al final:
+
+```text
+POST /api/v1/generations/copy
+body: { brandId, prompt, platform?, format?, mediaType? }
+response: { model, tokensUsed, variants[] }
+
+POST /api/v1/generations/media
+body: { brandId, prompt, mediaType, format? }
+response: { url, key, model, contentType, mediaType }
+```
+
+- **Copy:** no escribe en la base; el frontend elige una variante y guarda
+  `title`, `copy`, `originalPrompt` y `modelText` en el formulario.
+- **Media:** `GenerateMediaUseCase` resuelve fal.ai y R2 con el `brandId`
+  (credenciales/modelos de `BrandAiSettings` o respaldo de entorno), genera la
+  imagen (`FEED → 1:1`) o el video (`REEL → 9:16`), la sube a R2 bajo
+  `brands/{brandId}/publications/{uuid}.{ext}` y devuelve la URL pública. El
+  preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal.
+- **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando
+  `mediaUrl`, `mediaType`, `modelText` y `modelMedia` (id real del modelo de
+  fal). La biblioteca filtra por `modelMedia`, así que una subida manual no
+  aparece como media generada.
+- **Costo/limpieza:** la media se sube antes de que exista el borrador; si el
+  usuario abandona o regenera, el objeto queda huérfano en R2. Falta un
+  lifecycle/cleanup automático.
+
+### 9.3 Modo agente (fal.ai + Cloudflare R2)
+
+Atajo encadenado para integraciones/producción; la UI usa los pasos separados
+de §9.2. Un solo request resuelve todo el flujo y termina con el borrador ya
+guardado:
 
 ```text
 POST /api/v1/generations/agent

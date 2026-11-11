@@ -35,6 +35,13 @@ export const createPublicationSchema = z.object({
     .max(100)
     .regex(/^[a-z0-9._-]+$/i, 'Modelo inválido')
     .optional(),
+  modelMedia: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/^[a-z0-9._:/-]+$/i, 'Modelo inválido')
+    .optional(),
 });
 
 export type CreatePublicationDto = z.infer<typeof createPublicationSchema>;
@@ -45,6 +52,13 @@ export const updateDraftSchema = z.object({
   copy: z.string().trim().min(1).max(10000).optional(),
   mediaUrl: z.url().max(2000).optional(),
   mediaType: z.enum(['IMAGE', 'VIDEO']).optional(),
+  modelMedia: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/^[a-z0-9._:/-]+$/i, 'Modelo inválido')
+    .optional(),
 });
 
 export type UpdateDraftDto = z.infer<typeof updateDraftSchema>;
