@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   generateCopy,
   type AiGenerationFormat,
@@ -48,6 +48,26 @@ export function CopyGeneratorPanel({
   const [usedPrompt, setUsedPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Invalida respuestas viejas si cambian los parámetros, se lanza otra
+  // generación o el panel se desmonta.
+  const requestIdRef = useRef(0);
+
+  useEffect(
+    () => () => {
+      requestIdRef.current += 1;
+    },
+    [],
+  );
+
+  const resetGenerated = (): void => {
+    requestIdRef.current += 1;
+    setVariants([]);
+    setSelectedIndex(null);
+    setModel("");
+    setUsedPrompt("");
+    setLoading(false);
+    setError("");
+  };
 
   const run = async (): Promise<void> => {
     if (brandId === null) {
@@ -68,8 +88,11 @@ export function CopyGeneratorPanel({
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setLoading(true);
     setError("");
+    setVariants([]);
     setSelectedIndex(null);
 
     try {
@@ -81,13 +104,18 @@ export function CopyGeneratorPanel({
         ...(mediaType === "" ? {} : { mediaType }),
         ...(templateId === "" ? {} : { templateId }),
       });
+      if (requestIdRef.current !== requestId) return;
       setVariants(response.variants);
       setModel(response.model);
       setUsedPrompt(prompt);
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      if (requestIdRef.current === requestId) {
+        setError(errorMessage(err));
+      }
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
   };
 
@@ -107,6 +135,7 @@ export function CopyGeneratorPanel({
   };
 
   const handleTemplateChange = (nextId: string): void => {
+    resetGenerated();
     setTemplateId(nextId);
     const template = templates.find((entry) => entry.id === nextId);
     if (template === undefined) return;
@@ -115,6 +144,21 @@ export function CopyGeneratorPanel({
     if (template.defaultMediaType !== null) {
       setMediaType(template.defaultMediaType);
     }
+  };
+
+  const handlePlatformChange = (next: AiGenerationPlatform | ""): void => {
+    resetGenerated();
+    setPlatform(next);
+  };
+
+  const handleFormatChange = (next: AiGenerationFormat | ""): void => {
+    resetGenerated();
+    setFormat(next);
+  };
+
+  const handleMediaTypeChange = (next: AiGenerationMediaType | ""): void => {
+    resetGenerated();
+    setMediaType(next);
   };
 
   const selectedTemplate = templates.find((entry) => entry.id === templateId) ?? null;
@@ -202,7 +246,9 @@ export function CopyGeneratorPanel({
           <select
             value={platform}
             onChange={(event) =>
-              setPlatform(event.target.value as AiGenerationPlatform | "")
+              handlePlatformChange(
+                event.target.value as AiGenerationPlatform | "",
+              )
             }
             disabled={brandId === null}
             className={selectClass}
@@ -217,7 +263,7 @@ export function CopyGeneratorPanel({
           <select
             value={format}
             onChange={(event) =>
-              setFormat(event.target.value as AiGenerationFormat | "")
+              handleFormatChange(event.target.value as AiGenerationFormat | "")
             }
             disabled={brandId === null}
             className={selectClass}
@@ -230,7 +276,9 @@ export function CopyGeneratorPanel({
           <select
             value={format === "REEL" ? "VIDEO" : mediaType}
             onChange={(event) =>
-              setMediaType(event.target.value as AiGenerationMediaType | "")
+              handleMediaTypeChange(
+                event.target.value as AiGenerationMediaType | "",
+              )
             }
             disabled={brandId === null || format === "REEL"}
             className={selectClass}

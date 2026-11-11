@@ -59,7 +59,7 @@ export function PromptForm({
     const parsed = promptTemplateFormSchema.safeParse({
       name,
       category,
-      description: emptyToUndefined(description),
+      description: emptyToNull(description),
       textPrompt,
       mediaPrompt,
       defaultPlatform: optionalEnum(defaultPlatform, publicationPlatformSchema),
@@ -246,18 +246,18 @@ export function PromptForm({
   );
 }
 
-function emptyToUndefined(value: string): string | undefined {
+function emptyToNull(value: string): string | null {
   const trimmed = value.trim();
-  return trimmed === "" ? undefined : trimmed;
+  return trimmed === "" ? null : trimmed;
 }
 
 function optionalEnum<T extends string>(
   value: string,
   schema: { safeParse: (input: unknown) => { success: boolean } },
-): T | undefined {
-  if (value === "") return undefined;
+): T | null {
+  if (value === "") return null;
   const parsed = schema.safeParse(value);
-  return parsed.success ? (value as T) : undefined;
+  return parsed.success ? (value as T) : null;
 }
 
 function Field({

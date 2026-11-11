@@ -20,6 +20,7 @@ export const promptTemplateFormSchema = z.object({
     .string()
     .trim()
     .max(1000, "La descripción es demasiado larga")
+    .nullable()
     .optional(),
   textPrompt: z
     .string()
