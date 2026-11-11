@@ -58,6 +58,7 @@ export const updateDraftSchema = z.object({
     .min(1)
     .max(200)
     .regex(/^[a-z0-9._:/-]+$/i, 'Modelo inválido')
+    .nullable()
     .optional(),
 });
 

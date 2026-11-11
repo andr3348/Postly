@@ -28,6 +28,7 @@ import type {
 } from "@/features/publications/schemas";
 
 interface TextDraft {
+  readonly brandId: string;
   readonly title: string;
   readonly copy: string;
   readonly prompt: string;
@@ -49,8 +50,15 @@ export default function NewPublicationPage() {
   const [textRevision, setTextRevision] = useState(0);
   const formRef = useRef<PublicationFormHandle>(null);
 
+  // El borrador pertenece a una marca: solo se reutiliza si coincide con la
+  // marca activa, para no prellenar el formulario con contenido de otra marca.
+  const activeText =
+    text !== null && text.brandId === selectedId ? text : null;
+
   const handleSelectCopy = (selection: CopySelection): void => {
+    if (selectedId === null) return;
     setText({
+      brandId: selectedId,
       title: selection.variant.title,
       copy: variantToCopy(selection.variant),
       prompt: selection.prompt,
@@ -87,8 +95,8 @@ export default function NewPublicationPage() {
       copy: data.copy,
       mediaUrl: data.mediaUrl,
       mediaType: data.mediaType,
-      modelText: text?.model,
-      modelMedia: data.modelMedia,
+      modelText: activeText?.model,
+      modelMedia: data.modelMedia ?? undefined,
     });
     invalidatePublications();
     router.replace(`/dashboard/publications/${created.id}`);
@@ -115,12 +123,12 @@ export default function NewPublicationPage() {
         <MediaGeneratorPanel
           key={`media-${textRevision}-${selectedId ?? "no-brand"}`}
           brandId={selectedId}
-          defaultPrompt={text?.mediaPrompt ?? ""}
+          defaultPrompt={activeText?.mediaPrompt ?? ""}
           defaultFormat={
-            text?.format === "" ? undefined : text?.format
+            activeText?.format === "" ? undefined : activeText?.format
           }
           defaultMediaType={
-            text?.mediaType === "" ? undefined : text?.mediaType
+            activeText?.mediaType === "" ? undefined : activeText?.mediaType
           }
           onGenerated={handleMediaGenerated}
         />
@@ -148,9 +156,9 @@ export default function NewPublicationPage() {
           mode="create"
           brandId={selectedId ?? undefined}
           initial={{
-            originalPrompt: text?.prompt ?? "",
-            title: text?.title ?? "",
-            copy: text?.copy ?? "",
+            originalPrompt: activeText?.prompt ?? "",
+            title: activeText?.title ?? "",
+            copy: activeText?.copy ?? "",
           }}
           controllerRef={formRef}
           submitLabel="Crear borrador"

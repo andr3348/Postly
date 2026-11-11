@@ -915,7 +915,9 @@ response: { url, key, model, contentType, mediaType }
 - **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando
   `mediaUrl`, `mediaType`, `modelText` y `modelMedia` (id real del modelo de
   fal). La biblioteca filtra por `modelMedia`, así que una subida manual no
-  aparece como media generada.
+  aparece como media generada. `PATCH /publications/:id` acepta
+  `modelMedia: null` para limpiar la atribución al reemplazar una media de IA
+  por un archivo manual.
 - **Costo/limpieza:** la media se sube antes de que exista el borrador; si el
   usuario abandona o regenera, el objeto queda huérfano en R2. Falta un
   lifecycle/cleanup automático.
