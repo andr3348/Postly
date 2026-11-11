@@ -2,7 +2,7 @@
 
 > Estado: Autenticación tradicional completada (login, multisesión y logout con revocación); el alta de cuentas es exclusiva de ADMIN desde `/dashboard/users`. Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
 > Integración con backend NestJS activa mediante cookies HttpOnly, sesión sincronizada cliente y proxy `/api`.
-> Generación de texto (Gemini) y media (fal.ai/R2) en pasos separados, más modo Agente como atajo API-only.
+> Generación de texto (Gemini) y media (fal.ai/R2) en pasos separados, plantillas de prompt por marca y modo Agente como atajo API-only.
 > Biblioteca de medios (`/dashboard/library`) completada sobre R2/fal.ai (solo lectura).
 
 ## 1. Arquitectura Híbrida: App Router + Feature-Driven
@@ -40,6 +40,9 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `components/CopyGeneratorPanel.tsx`: paso 1 de creación; genera variantes y prellena el formulario sin persistir.
   - `components/MediaGeneratorPanel.tsx`: paso 2; genera imagen/video, lo sube a R2 y actualiza la media del formulario.
   - `components/AiAssistantPanel.tsx`: panel de ideas para el editor; las ideas son acumulativas con "Más ideas". La pestaña Agente solo queda como compatibilidad API, no se usa en la UI nueva.
+- **`src/features/prompts`:**
+  - `api.ts`: contrato tipado de `GET/POST/PATCH/DELETE /v1/prompt-templates` y `POST .../seed-defaults`, con caché invalidable por marca.
+  - `components/PromptsManager.tsx` y `PromptForm.tsx`: CRUD de plantillas por marca, activación/desactivación, carga de las 5 plantillas sugeridas y defaults de plataforma/formato/media.
 - **`src/features/library`:**
   - `api.ts`: contrato tipado de `GET /publications/media` (solo publicaciones con media fal, paginadas de 24 en 24).
   - `components/MediaLibrary.tsx`: grid responsive con filtros por tipo, previews, paginación y modal de detalle; solo lectura y copia de URL.
@@ -95,6 +98,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | `GET /brands/:id/accounts` para ambos roles; conectar/renovar/desvincular (OAuth de Meta y LinkedIn, CRUD anidado, `POST /verify` manual) solo ADMIN. MARKETING ve el estado y los badges `EXPIRED` en modo lectura |
+| Plantillas IA                     | `/dashboard/prompts`            | Completado    | `GET /v1/prompt-templates?brandId=` + `POST`/`PATCH`/`DELETE` de plantillas por marca + `POST /v1/prompt-templates/seed-defaults`; defaults opcionales de plataforma/formato/media |
 | Configuración de IA (solo ADMIN)   | `/dashboard/ai-settings`        | Completado    | `GET /brands/:id/ai-settings` + `PUT` (claves/modelos de Gemini, fal.ai y R2 por marca) + `POST .../verify` por proveedor. Secretos cifrados y nunca devueltos; MARKETING no ve la vista |
 | Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /analytics/insights` (Gemini cacheado por hash) |
 
@@ -126,10 +130,12 @@ contenido) para que el logo reaccione al switcher y a las ediciones.
 
 La creación (`/dashboard/publications/new`) usa tres pasos en la misma vista:
 
-- **Paso 1 — `CopyGeneratorPanel`:** brief, plataforma, formato y tipo de media
-  opcionales. Llama a `POST /api/v1/generations/copy` (stateless) y muestra 3
-  variantes con título, copy, hashtags y `mediaPrompt`. Al elegir una, prellena
-  `title`, `copy`, `originalPrompt` y `modelText` del formulario sin crear nada.
+- **Paso 1 — `CopyGeneratorPanel`:** brief, plantilla opcional, plataforma,
+  formato y tipo de media. Llama a `POST /api/v1/generations/copy` (stateless)
+  y muestra 3 variantes con título, copy, hashtags y `mediaPrompt`. Al elegir
+  una plantilla se precargan sus defaults y sus guías de texto/media; al elegir
+  una variante se prellena `title`, `copy`, `originalPrompt`, `modelText` y
+  `promptTemplateId` del formulario sin crear nada.
 - **Paso 2 — `MediaGeneratorPanel`:** recibe el `mediaPrompt` sugerido
   (editable), llama a `POST /api/v1/generations/media`, sube la imagen/video a
   R2 y actualiza la media del formulario con
@@ -305,6 +311,21 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
 - **Guardar configuración** hace `PUT` y refresca flags, fechas y valores no
   secretos. La prioridad efectiva es `DB → .env → default` (ver
   `docs/backend.md` §11).
+
+### 4.7 Plantillas IA (`/dashboard/prompts`)
+
+- Vista por marca para crear, editar, activar/desactivar y eliminar plantillas
+  de prompt. Cada plantilla define `textPrompt`, `mediaPrompt` y defaults
+  opcionales (`defaultPlatform`, `defaultFormat`, `defaultMediaType`).
+- Si la marca no tiene plantillas, la vista ofrece **Cargar plantillas
+  sugeridas** (`POST /v1/prompt-templates/seed-defaults`). Las marcas nuevas
+  reciben 5 plantillas base al crearse.
+- En la creación de publicaciones, el selector de plantilla del paso 1 envía
+  `templateId` a `/generations/copy` y usa el `mediaPrompt` de la plantilla como
+  respaldo del paso 2. El `promptTemplateId` se guarda en el DRAFT para
+  auditoría.
+- Los cambios invalidan la caché de plantillas de la marca, así que el selector
+  de creación ve la lista actualizada sin recargar la página.
 
 ## 5. Analytics e Insights por IA (requisito de tesis)
 
