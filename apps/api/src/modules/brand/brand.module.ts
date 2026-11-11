@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../shared/prisma/prisma.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { PromptTemplatesModule } from '../prompt-templates/prompt-templates.module.js';
 import { CreateBrandUseCase } from './application/create-brand.use-case.js';
 import { GetBrandsUseCase } from './application/get-brands.use-case.js';
 import { GetBrandUseCase } from './application/get-brand.use-case.js';
@@ -11,7 +12,7 @@ import { PrismaBrandsRepository } from './infrastructure/prisma-brands.repositor
 import { BrandController } from './presentation/brand.controller.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  imports: [PrismaModule, AuthModule, PromptTemplatesModule],
   controllers: [BrandController],
   providers: [
     CreateBrandUseCase,

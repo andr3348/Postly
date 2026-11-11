@@ -28,6 +28,7 @@ import {
   InvalidRefreshTokenError,
   InvalidTargetFormatError,
   MediaUploadTooLargeError,
+  PromptTemplateNotFoundError,
   PublicationNotFoundError,
   PublicationRetryNotAllowedError,
   UserNotFoundError,
@@ -57,6 +58,7 @@ import {
   BrandNotFoundError,
   ConnectedAccountNotFoundError,
   UserNotFoundError,
+  PromptTemplateNotFoundError,
   PublicationNotFoundError,
   PublicationTargetNotFoundError,
   PublicationTargetAlreadyAttachedError,
@@ -154,7 +156,8 @@ export class DomainExceptionFilter implements ExceptionFilter {
       exception instanceof ConnectedAccountNotFoundError ||
       exception instanceof UserNotFoundError ||
       exception instanceof PublicationNotFoundError ||
-      exception instanceof PublicationTargetNotFoundError
+      exception instanceof PublicationTargetNotFoundError ||
+      exception instanceof PromptTemplateNotFoundError
     ) {
       throw new NotFoundException(exception.message);
     }

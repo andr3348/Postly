@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   generateCopy,
   type AiGenerationFormat,
@@ -8,6 +8,7 @@ import {
   type AiGenerationPlatform,
   type GeneratedVariant,
 } from "@/features/ai/api";
+import type { PromptTemplate } from "@/features/prompts/api";
 import { ApiError } from "@/lib/api";
 
 export interface CopySelection {
@@ -17,10 +18,13 @@ export interface CopySelection {
   readonly platform: AiGenerationPlatform | "";
   readonly format: AiGenerationFormat | "";
   readonly mediaType: AiGenerationMediaType | "";
+  readonly templateId: string;
+  readonly templateMediaPrompt: string;
 }
 
 interface CopyGeneratorPanelProps {
   readonly brandId: string | null;
+  readonly templates: readonly PromptTemplate[];
   readonly onSelect: (selection: CopySelection) => void;
 }
 
@@ -30,9 +34,11 @@ interface CopyGeneratorPanelProps {
  */
 export function CopyGeneratorPanel({
   brandId,
+  templates,
   onSelect,
 }: CopyGeneratorPanelProps) {
   const [brief, setBrief] = useState("");
+  const [templateId, setTemplateId] = useState("");
   const [platform, setPlatform] = useState<AiGenerationPlatform | "">("");
   const [format, setFormat] = useState<AiGenerationFormat | "">("");
   const [mediaType, setMediaType] = useState<AiGenerationMediaType | "">("");
@@ -42,6 +48,26 @@ export function CopyGeneratorPanel({
   const [usedPrompt, setUsedPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Invalida respuestas viejas si cambian los parámetros, se lanza otra
+  // generación o el panel se desmonta.
+  const requestIdRef = useRef(0);
+
+  useEffect(
+    () => () => {
+      requestIdRef.current += 1;
+    },
+    [],
+  );
+
+  const resetGenerated = (): void => {
+    requestIdRef.current += 1;
+    setVariants([]);
+    setSelectedIndex(null);
+    setModel("");
+    setUsedPrompt("");
+    setLoading(false);
+    setError("");
+  };
 
   const run = async (): Promise<void> => {
     if (brandId === null) {
@@ -49,8 +75,8 @@ export function CopyGeneratorPanel({
       return;
     }
     const prompt = brief.trim();
-    if (prompt === "") {
-      setError("Escribe un brief o una idea para empezar.");
+    if (prompt === "" && templateId === "") {
+      setError("Escribe un brief o elige una plantilla para empezar.");
       return;
     }
     if (
@@ -62,29 +88,39 @@ export function CopyGeneratorPanel({
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setLoading(true);
     setError("");
+    setVariants([]);
     setSelectedIndex(null);
 
     try {
       const response = await generateCopy({
         brandId,
-        prompt,
+        ...(prompt === "" ? {} : { prompt }),
         ...(platform === "" ? {} : { platform }),
         ...(format === "" ? {} : { format }),
         ...(mediaType === "" ? {} : { mediaType }),
+        ...(templateId === "" ? {} : { templateId }),
       });
+      if (requestIdRef.current !== requestId) return;
       setVariants(response.variants);
       setModel(response.model);
       setUsedPrompt(prompt);
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      if (requestIdRef.current === requestId) {
+        setError(errorMessage(err));
+      }
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
   };
 
   const select = (variant: GeneratedVariant, index: number): void => {
+    const template = templates.find((entry) => entry.id === templateId);
     setSelectedIndex(index);
     onSelect({
       variant,
@@ -93,8 +129,39 @@ export function CopyGeneratorPanel({
       platform,
       format,
       mediaType,
+      templateId,
+      templateMediaPrompt: template?.mediaPrompt ?? "",
     });
   };
+
+  const handleTemplateChange = (nextId: string): void => {
+    resetGenerated();
+    setTemplateId(nextId);
+    const template = templates.find((entry) => entry.id === nextId);
+    if (template === undefined) return;
+    if (template.defaultPlatform !== null) setPlatform(template.defaultPlatform);
+    if (template.defaultFormat !== null) setFormat(template.defaultFormat);
+    if (template.defaultMediaType !== null) {
+      setMediaType(template.defaultMediaType);
+    }
+  };
+
+  const handlePlatformChange = (next: AiGenerationPlatform | ""): void => {
+    resetGenerated();
+    setPlatform(next);
+  };
+
+  const handleFormatChange = (next: AiGenerationFormat | ""): void => {
+    resetGenerated();
+    setFormat(next);
+  };
+
+  const handleMediaTypeChange = (next: AiGenerationMediaType | ""): void => {
+    resetGenerated();
+    setMediaType(next);
+  };
+
+  const selectedTemplate = templates.find((entry) => entry.id === templateId) ?? null;
 
   return (
     <section className="rounded-[22px] border border-[#dce8e6] bg-[#f7fbfa] p-5 dark:border-[#2d374e] dark:bg-[#1d2433]">
@@ -119,12 +186,55 @@ export function CopyGeneratorPanel({
       <div className="mt-4 flex flex-col gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
-            ¿Qué quieres comunicar?
+            Plantilla de contenido (opcional)
+          </span>
+          <select
+            value={templateId}
+            onChange={(event) => handleTemplateChange(event.target.value)}
+            disabled={brandId === null}
+            className={selectClass}
+          >
+            <option value="">Sin plantilla: brief libre</option>
+            {templates
+              .filter((template) => template.isActive)
+              .map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.category} · {template.name}
+                </option>
+              ))}
+          </select>
+        </label>
+
+        {selectedTemplate !== null && (
+          <div className="rounded-[12px] border border-[#dce8e6] bg-white px-3 py-2.5 text-xs dark:border-[#2d374e] dark:bg-[#232a3e]">
+            <p className="font-semibold text-[#0f766e] dark:text-[#7dd3c7]">
+              {selectedTemplate.name}
+            </p>
+            <p className="mt-1 leading-relaxed text-gray-600 dark:text-gray-300">
+              <span className="font-semibold">Texto: </span>
+              {selectedTemplate.textPrompt}
+            </p>
+            <p className="mt-1 leading-relaxed text-gray-600 dark:text-gray-300">
+              <span className="font-semibold">Media: </span>
+              {selectedTemplate.mediaPrompt}
+            </p>
+          </div>
+        )}
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
+            {templateId === ""
+              ? "¿Qué quieres comunicar?"
+              : "Detalles adicionales (opcional)"}
           </span>
           <textarea
             value={brief}
             onChange={(event) => setBrief(event.target.value)}
-            placeholder="Ej. Curso de marketing digital para pymes de Arequipa…"
+            placeholder={
+              templateId === ""
+                ? "Ej. Curso de marketing digital para pymes de Arequipa…"
+                : "Ej. Producto, oferta o fecha que quieras mencionar…"
+            }
             rows={3}
             maxLength={5000}
             disabled={brandId === null}
@@ -136,7 +246,9 @@ export function CopyGeneratorPanel({
           <select
             value={platform}
             onChange={(event) =>
-              setPlatform(event.target.value as AiGenerationPlatform | "")
+              handlePlatformChange(
+                event.target.value as AiGenerationPlatform | "",
+              )
             }
             disabled={brandId === null}
             className={selectClass}
@@ -151,7 +263,7 @@ export function CopyGeneratorPanel({
           <select
             value={format}
             onChange={(event) =>
-              setFormat(event.target.value as AiGenerationFormat | "")
+              handleFormatChange(event.target.value as AiGenerationFormat | "")
             }
             disabled={brandId === null}
             className={selectClass}
@@ -164,7 +276,9 @@ export function CopyGeneratorPanel({
           <select
             value={format === "REEL" ? "VIDEO" : mediaType}
             onChange={(event) =>
-              setMediaType(event.target.value as AiGenerationMediaType | "")
+              handleMediaTypeChange(
+                event.target.value as AiGenerationMediaType | "",
+              )
             }
             disabled={brandId === null || format === "REEL"}
             className={selectClass}

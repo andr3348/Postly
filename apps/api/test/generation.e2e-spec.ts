@@ -258,6 +258,53 @@ describe('Generation (e2e)', () => {
     expect(count).toBe(0);
   });
 
+  it('usa la plantilla de la marca al generar texto y permite omitir el brief', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    const templates = await agent
+      .get('/api/v1/prompt-templates')
+      .query({ brandId })
+      .expect(200);
+    const template = templates.body.find(
+      (item: { category: string }) => item.category === 'Lanzamiento',
+    ) as { id: string; textPrompt: string; mediaPrompt: string };
+
+    generate.mockResolvedValueOnce({
+      model: 'fake-model',
+      tokensUsed: 10,
+      text: agentVariantsText,
+    });
+
+    const response = await agent
+      .post('/api/v1/generations/copy')
+      .send({
+        brandId,
+        templateId: template.id,
+        platform: 'FACEBOOK',
+        format: 'FEED',
+      })
+      .expect(200);
+
+    expect(response.body.variants).toHaveLength(1);
+    const llmCall = generate.mock.calls.at(-1)?.[0] as {
+      systemPrompt: string;
+    };
+    expect(llmCall.systemPrompt).toContain(template.textPrompt);
+    expect(llmCall.systemPrompt).toContain(template.mediaPrompt);
+  });
+
   it('genera solo media en /media, la sube a R2 y no persiste publicaciones', async () => {
     const agent = request.agent(app.getHttpServer());
 

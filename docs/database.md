@@ -31,6 +31,8 @@ Brand 1 ──N MetaOAuthSession
 Brand 1 ──N LinkedInOAuthSession
 Brand 1 ──1 AnalyticsInsight
 Brand 1 ──1 BrandAiSettings
+Brand 1 ──N PromptTemplate
+PromptTemplate 1 ──N Publication (opcional, SET NULL)
 User  1 ──N Publication (como creador)
 User  1 ──N Publication (como aprobador)
 User  1 ──N AuthSession 1 ──N RefreshToken
@@ -76,7 +78,8 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   derivable de `Brand.aiTone`/`aiBrandVoice`),
   `modelText` (`"manual"` si no intervino IA; si no, el modelo real que devolvió
   Gemini, incluido el fallback) / `modelMedia`, `tokensUsed` (base del cálculo
-  B/C), `title` (**opcional**, Text, máx. 200: encabezado del borrador en el
+  B/C), `promptTemplateId` opcional (FK a `PromptTemplate` con `SET NULL`, para
+  auditar la plantilla usada), `title` (**opcional**, Text, máx. 200: encabezado del borrador en el
   dashboard — la caption pública sigue siendo `copy`, así que n8n lo ignora),
   `copy` + `mediaUrl` (**obligatorios**: DRAFT = ya generado por IA y
   editable; en el dashboard `copy` se muestra como «Descripción»; el prompt
@@ -88,6 +91,11 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   `SET NULL`; marketing redacta → admin aprueba vía `PENDING_APPROVAL`),
   `createdAt`/`updatedAt`. Índices `[brandId, status]`, `[userId, status]`,
   `[scheduledAt]` (este último para el polling de n8n).
+- `PromptTemplate` — plantillas de prompt **por marca**: `name`, `category`
+  (texto libre), `description` opcional, `textPrompt`/`mediaPrompt` (Text,
+  ≤10 000), defaults opcionales `defaultPlatform`/`defaultFormat`/
+  `defaultMediaType`, `isActive` y `sortOrder`. Índice
+  `[brandId, isActive, sortOrder]`; FK a `Brand` con `Cascade`.
 - `ConnectedAccount` — credenciales OAuth **por marca** (ya no por usuario):
   `brandId` requerido, unicidad `[brandId, platform]`. Nuevo `status`
   (`CONNECTED` | `DISCONNECTED` | `EXPIRED`: ciclo de vida del token — `EXPIRED`
@@ -158,7 +166,7 @@ cuentas con historial, y `actorUser` usa `SET NULL`; índices `[userId, status]`
 **Cobertura de requisitos:** roles + credenciales para auth ✓, multisesión con
 refresh rotatorio y revocación ✓, multi-marca con
 contexto IA por marca ✓, trazabilidad de
-prompts/modelos/tokens ✓, flujo de estados para n8n (con aprobación
+prompts/modelos/tokens ✓, plantillas de prompt reutilizables por marca ✓, flujo de estados para n8n (con aprobación
 `PENDING_APPROVAL` y `dispatchedAt`) ✓, configuración de IA por marca
 (`BrandAiSettings`, secretos cifrados) ✓, tokens OAuth por marca y plataforma
 con ciclo de vida ✓ (Meta y LinkedIn; LinkedIn además con refresh token y

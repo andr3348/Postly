@@ -25,6 +25,7 @@ export interface PublicationRow {
   readonly modelText: string;
   readonly modelMedia: string | null;
   readonly tokensUsed: number | null;
+  readonly promptTemplateId: string | null;
   readonly title: string | null;
   readonly copy: string;
   readonly mediaUrl: string;
@@ -87,6 +88,7 @@ export function toDomainPublication(row: PublicationRow): Publication {
     modelText: row.modelText,
     modelMedia: row.modelMedia,
     tokensUsed: row.tokensUsed,
+    promptTemplateId: row.promptTemplateId,
     title: row.title,
     copy: row.copy,
     mediaUrl: row.mediaUrl,

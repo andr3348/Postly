@@ -19,6 +19,7 @@ export interface GenerateAgentInput {
   readonly platform: GenerationPlatform;
   readonly format: GenerationFormat;
   readonly mediaType?: GenerationMediaType;
+  readonly templateId?: string;
 }
 
 /**
@@ -49,6 +50,7 @@ export class GenerateAgentUseCase {
       platform: input.platform,
       format: input.format,
       mediaType,
+      templateId: input.templateId,
     });
 
     const variant = generated.variants[0];
@@ -81,6 +83,7 @@ export class GenerateAgentUseCase {
       modelText: generated.model,
       modelMedia: media.model,
       tokensUsed: generated.tokensUsed,
+      promptTemplateId: input.templateId,
     });
   }
 }

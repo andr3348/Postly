@@ -5,6 +5,7 @@ import {
 } from '../ai-settings/domain/ports/ai-config.resolver.js';
 import { AiSettingsModule } from '../ai-settings/ai-settings.module.js';
 import { BrandModule } from '../brand/brand.module.js';
+import { PromptTemplatesModule } from '../prompt-templates/prompt-templates.module.js';
 import { PublicationsModule } from '../publications/publications.module.js';
 import { GenerateAgentUseCase } from './application/generate-agent.use-case.js';
 import { GenerateMediaUseCase } from './application/generate-media.use-case.js';
@@ -26,7 +27,12 @@ import { GenerationController } from './presentation/generation.controller.js';
  * test (fetch/cliente S3/sleep) no entren en los metadatos de DI.
  */
 @Module({
-  imports: [AiSettingsModule, BrandModule, PublicationsModule],
+  imports: [
+    AiSettingsModule,
+    BrandModule,
+    PromptTemplatesModule,
+    PublicationsModule,
+  ],
   controllers: [GenerationController],
   providers: [
     GenerateTextUseCase,

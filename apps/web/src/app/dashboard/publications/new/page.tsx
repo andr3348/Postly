@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Suspense, use, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   variantToCopy,
@@ -14,6 +14,7 @@ import {
 } from "@/features/ai/components/CopyGeneratorPanel";
 import { MediaGeneratorPanel } from "@/features/ai/components/MediaGeneratorPanel";
 import { useBrand } from "@/features/brands/BrandContext";
+import { getPromptTemplatesCached, type PromptTemplate } from "@/features/prompts/api";
 import {
   createPublication,
   invalidatePublications,
@@ -36,6 +37,8 @@ interface TextDraft {
   readonly mediaPrompt: string;
   readonly format: AiGenerationFormat | "";
   readonly mediaType: AiGenerationMediaType | "";
+  readonly templateId: string;
+  readonly templateMediaPrompt: string;
 }
 
 /**
@@ -44,8 +47,48 @@ interface TextDraft {
  * solo como API para producción.
  */
 export default function NewPublicationPage() {
-  const router = useRouter();
   const { selectedId } = useBrand();
+
+  return (
+    <div className="flex flex-col gap-5 pb-6">
+      <div>
+        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          Nueva publicación
+        </h1>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          Genera el texto, luego la media y guarda el borrador. Los canales y el
+          flujo se gestionan en su detalle.
+        </p>
+      </div>
+
+      {selectedId === null ? (
+        <div className="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          Selecciona una marca en el switcher para empezar.
+        </div>
+      ) : (
+        <Suspense fallback={<WorkspaceSkeleton />}>
+          <TemplatesLoader brandId={selectedId} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+function TemplatesLoader({ brandId }: { brandId: string }) {
+  const templates = use(getPromptTemplatesCached(brandId));
+  return (
+    <PublicationWorkspace key={brandId} brandId={brandId} templates={templates} />
+  );
+}
+
+function PublicationWorkspace({
+  brandId,
+  templates,
+}: {
+  brandId: string;
+  templates: readonly PromptTemplate[];
+}) {
+  const router = useRouter();
   const [text, setText] = useState<TextDraft | null>(null);
   const [textRevision, setTextRevision] = useState(0);
   const formRef = useRef<PublicationFormHandle>(null);
@@ -53,12 +96,11 @@ export default function NewPublicationPage() {
   // El borrador pertenece a una marca: solo se reutiliza si coincide con la
   // marca activa, para no prellenar el formulario con contenido de otra marca.
   const activeText =
-    text !== null && text.brandId === selectedId ? text : null;
+    text !== null && text.brandId === brandId ? text : null;
 
   const handleSelectCopy = (selection: CopySelection): void => {
-    if (selectedId === null) return;
     setText({
-      brandId: selectedId,
+      brandId,
       title: selection.variant.title,
       copy: variantToCopy(selection.variant),
       prompt: selection.prompt,
@@ -66,6 +108,8 @@ export default function NewPublicationPage() {
       mediaPrompt: selection.variant.mediaPrompt,
       format: selection.format,
       mediaType: selection.mediaType,
+      templateId: selection.templateId,
+      templateMediaPrompt: selection.templateMediaPrompt,
     });
     setTextRevision((value) => value + 1);
   };
@@ -81,15 +125,11 @@ export default function NewPublicationPage() {
   const handleCreate = async (
     data: CreatePublicationFormInput | UpdateDraftFormInput,
   ): Promise<void> => {
-    if (selectedId === null) {
-      throw new Error("Selecciona una marca en el switcher (o crea una)");
-    }
-    // Al crear el schema exige copy y mediaUrl: el guard lo hace explícito.
     if (data.copy === undefined || data.mediaUrl === undefined) {
       throw new Error("Falta el texto o la URL de media");
     }
     const created = await createPublication({
-      brandId: selectedId,
+      brandId,
       originalPrompt: data.originalPrompt,
       title: data.title,
       copy: data.copy,
@@ -97,33 +137,32 @@ export default function NewPublicationPage() {
       mediaType: data.mediaType,
       modelText: activeText?.model,
       modelMedia: data.modelMedia ?? undefined,
+      promptTemplateId:
+        activeText?.templateId === "" ? undefined : activeText?.templateId,
     });
     invalidatePublications();
     router.replace(`/dashboard/publications/${created.id}`);
   };
 
-  return (
-    <div className="flex flex-col gap-5 pb-6">
-      <div>
-        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
-          Nueva publicación
-        </h1>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-          Genera el texto, luego la media y guarda el borrador. Los canales y el
-          flujo se gestionan en su detalle.
-        </p>
-      </div>
+  const mediaPrompt =
+    activeText?.mediaPrompt.trim() !== "" &&
+    activeText?.mediaPrompt !== undefined
+      ? activeText.mediaPrompt
+      : (activeText?.templateMediaPrompt ?? "");
 
+  return (
+    <>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <CopyGeneratorPanel
-          key={selectedId ?? "no-brand"}
-          brandId={selectedId}
+          key={brandId}
+          brandId={brandId}
+          templates={templates}
           onSelect={handleSelectCopy}
         />
         <MediaGeneratorPanel
-          key={`media-${textRevision}-${selectedId ?? "no-brand"}`}
-          brandId={selectedId}
-          defaultPrompt={activeText?.mediaPrompt ?? ""}
+          key={`media-${textRevision}-${brandId}`}
+          brandId={brandId}
+          defaultPrompt={mediaPrompt}
           defaultFormat={
             activeText?.format === "" ? undefined : activeText?.format
           }
@@ -152,9 +191,9 @@ export default function NewPublicationPage() {
           </p>
         </div>
         <PublicationForm
-          key={`form-${textRevision}-${selectedId ?? "no-brand"}`}
+          key={`form-${textRevision}-${brandId}`}
           mode="create"
-          brandId={selectedId ?? undefined}
+          brandId={brandId}
           initial={{
             originalPrompt: activeText?.prompt ?? "",
             title: activeText?.title ?? "",
@@ -165,6 +204,15 @@ export default function NewPublicationPage() {
           onSubmit={handleCreate}
         />
       </div>
+    </>
+  );
+}
+
+function WorkspaceSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <div className="h-80 animate-pulse rounded-[22px] bg-gray-100 dark:bg-slate-800" />
+      <div className="h-80 animate-pulse rounded-[22px] bg-gray-100 dark:bg-slate-800" />
     </div>
   );
 }

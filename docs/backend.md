@@ -831,7 +831,7 @@ body: {
 response: { model, tokensUsed, ideas[], variants[] }
 
 POST /api/v1/generations/copy
-body: { brandId, prompt, platform?, format?, mediaType? }
+body: { brandId, prompt?, platform?, format?, mediaType?, templateId? }
 response: { model, tokensUsed, variants[] }
 ```
 
@@ -906,7 +906,10 @@ response: { url, key, model, contentType, mediaType }
 ```
 
 - **Copy:** no escribe en la base; el frontend elige una variante y guarda
-  `title`, `copy`, `originalPrompt` y `modelText` en el formulario.
+  `title`, `copy`, `originalPrompt` y `modelText` en el formulario. Con
+  `templateId`, el backend carga la plantilla de la marca y añade sus
+  instrucciones de texto/media al prompt de Gemini; `prompt` puede omitirse si
+  hay plantilla.
 - **Media:** `GenerateMediaUseCase` resuelve fal.ai y R2 con el `brandId`
   (credenciales/modelos de `BrandAiSettings` o respaldo de entorno), genera la
   imagen (`FEED → 1:1`) o el video (`REEL → 9:16`), la sube a R2 bajo
@@ -917,7 +920,8 @@ response: { url, key, model, contentType, mediaType }
   fal). La biblioteca filtra por `modelMedia`, así que una subida manual no
   aparece como media generada. `PATCH /publications/:id` acepta
   `modelMedia: null` para limpiar la atribución al reemplazar una media de IA
-  por un archivo manual.
+  por un archivo manual. Si se usó una plantilla, también se envía
+  `promptTemplateId` para dejarla auditada en la publicación.
 - **Costo/limpieza:** la media se sube antes de que exista el borrador; si el
   usuario abandona o regenera, el objeto queda huérfano en R2. Falta un
   lifecycle/cleanup automático.
@@ -930,7 +934,7 @@ guardado:
 
 ```text
 POST /api/v1/generations/agent
-body: { brandId, prompt, platform, format, mediaType? }
+body: { brandId, prompt, platform, format, mediaType?, templateId? }
 response 201: Publication (DRAFT)   // mismo formato que POST /publications
 ```
 
@@ -1022,6 +1026,35 @@ probar con una `FAL_KEY` real.
 Nota de privacidad: en el free tier de Gemini, Google puede usar el contenido
 enviado para mejorar sus productos. Para demos/tests usar datos sintéticos y no
 pegar información confidencial de la empresa.
+
+### 9.4 Plantillas de prompt por marca
+
+Cada marca puede definir plantillas reutilizables con instrucciones de texto y
+de media. Se siembran 5 plantillas base al crear una marca nueva (Lanzamiento,
+Promoción, Educativo, Testimonio y Evento); las marcas existentes pueden
+crearlas desde `/dashboard/prompts` con `POST /api/v1/prompt-templates/seed-defaults`.
+
+```text
+GET    /api/v1/prompt-templates?brandId=
+POST   /api/v1/prompt-templates
+PATCH  /api/v1/prompt-templates/:id
+DELETE /api/v1/prompt-templates/:id
+POST   /api/v1/prompt-templates/seed-defaults
+```
+
+- `brandId` es obligatorio al listar/crear/sembrar; el controller valida el
+  acceso a la marca. En `PATCH`/`DELETE` se carga la plantilla y se comprueba
+  que pertenezca a una marca accesible (403 si no).
+- `textPrompt` y `mediaPrompt` son obligatorios (≤10 000 caracteres);
+  `defaultPlatform`, `defaultFormat` y `defaultMediaType` son opcionales.
+- `GenerateTextUseCase` resuelve `templateId` con
+  `findByIdForBrand(templateId, brandId)` y rechaza plantillas inexistentes,
+  inactivas o de otra marca con `404`. `buildBrandPrompt` añade el nombre,
+  categoría y ambas guías al system prompt.
+- La plantilla usada se guarda en `Publication.promptTemplateId` (FK con
+  `ON DELETE SET NULL`) para auditoría; no bloquea borrar la plantilla.
+- Los defaults son sugerencias: el frontend puede precargar plataforma, formato
+  y tipo de media, pero el usuario puede cambiarlos.
 
 ## 10. Módulo uploads (archivos manuales a R2)
 
