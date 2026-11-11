@@ -22,7 +22,7 @@ export interface UpdateDraftInput {
   readonly copy?: string;
   readonly mediaUrl?: string;
   readonly mediaType?: PublicationMediaType;
-  readonly modelMedia?: string;
+  readonly modelMedia?: string | null;
 }
 
 /** Edita contenido solo mientras sea DRAFT (dueño o admin). */

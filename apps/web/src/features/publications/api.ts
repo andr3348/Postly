@@ -108,7 +108,7 @@ export interface UpdateDraftPayload {
   readonly copy?: string;
   readonly mediaUrl?: string;
   readonly mediaType?: PublicationMedia;
-  readonly modelMedia?: string;
+  readonly modelMedia?: string | null;
 }
 
 export interface RecordMetricPayload {
