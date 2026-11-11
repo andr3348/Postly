@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   generateMedia,
   type AiGenerationFormat,
@@ -39,6 +39,16 @@ export function MediaGeneratorPanel({
   const [result, setResult] = useState<GenerateMediaResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Invalida respuestas viejas si el panel se desmonta (cambio de marca) o si
+  // se lanza otra generación antes de que termine la anterior.
+  const requestIdRef = useRef(0);
+
+  useEffect(
+    () => () => {
+      requestIdRef.current += 1;
+    },
+    [],
+  );
 
   const run = async (): Promise<void> => {
     if (brandId === null) {
@@ -51,6 +61,8 @@ export function MediaGeneratorPanel({
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setLoading(true);
     setError("");
 
@@ -65,12 +77,17 @@ export function MediaGeneratorPanel({
         mediaType: effectiveMediaType,
         ...(format === "" ? {} : { format }),
       });
+      if (requestIdRef.current !== requestId) return;
       setResult(media);
       onGenerated(media);
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      if (requestIdRef.current === requestId) {
+        setError(errorMessage(err));
+      }
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
   };
 
