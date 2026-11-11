@@ -5,6 +5,8 @@ import type { PublicationTarget } from '../../../../src/modules/publications/dom
 import type { PublicationsRepository } from '../../../../src/modules/publications/domain/ports/publications.repository.js';
 import type { PublicationTargetsRepository } from '../../../../src/modules/publications/domain/ports/publication-targets.repository.js';
 import type { PublicationMetricsRepository } from '../../../../src/modules/publications/domain/ports/publication-metrics.repository.js';
+import type { PromptTemplate } from '../../../../src/modules/prompt-templates/domain/prompt-template.entity.js';
+import type { PromptTemplatesRepository } from '../../../../src/modules/prompt-templates/domain/ports/prompt-templates.repository.js';
 
 const BASE_BRAND: Brand = {
   id: 'brand-1',
@@ -174,3 +176,36 @@ export function stubPublicationMetricsRepository(
 }
 
 export { BASE_BRAND, BASE_PUBLICATION };
+
+export const BASE_PROMPT_TEMPLATE: PromptTemplate = {
+  id: 'template-1',
+  brandId: BASE_BRAND.id,
+  name: 'Lanzamiento',
+  category: 'Lanzamiento',
+  description: null,
+  textPrompt: 'Texto de prueba',
+  mediaPrompt: 'Media de prueba',
+  defaultPlatform: null,
+  defaultFormat: 'FEED',
+  defaultMediaType: 'IMAGE',
+  isActive: true,
+  sortOrder: 0,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+};
+
+export function stubPromptTemplatesRepository(
+  overrides: Partial<PromptTemplatesRepository> = {},
+): PromptTemplatesRepository {
+  return {
+    findById: async () => BASE_PROMPT_TEMPLATE,
+    findByIdForBrand: async () => BASE_PROMPT_TEMPLATE,
+    findManyByBrand: async () => [BASE_PROMPT_TEMPLATE],
+    countByBrand: async () => 1,
+    brandExists: async () => true,
+    create: async (data) => ({ ...BASE_PROMPT_TEMPLATE, ...data }),
+    update: async (id, data) => ({ ...BASE_PROMPT_TEMPLATE, id, ...data }),
+    delete: async () => {},
+    ...overrides,
+  };
+}

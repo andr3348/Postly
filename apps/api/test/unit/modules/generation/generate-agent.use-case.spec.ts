@@ -53,6 +53,7 @@ function buildUseCase(variant = VARIANT) {
     new CreatePublicationUseCase(
       stubPublicationsRepository(),
       stubPublicationBrands(),
+      stubPromptTemplatesRepository(),
     ),
   );
 

@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { BRANDS_REPOSITORY, type BrandsRepository } from '../../brand/domain/ports/brands.repository.js';
 import { BrandNotFoundError } from '../../../shared/errors.js';
+import {
+  PROMPT_TEMPLATES_REPOSITORY,
+  type PromptTemplatesRepository,
+} from '../../prompt-templates/domain/ports/prompt-templates.repository.js';
 import type { Publication, PublicationMediaType } from '../domain/publication.entity.js';
 import {
   PUBLICATIONS_REPOSITORY,
@@ -27,6 +31,8 @@ export class CreatePublicationUseCase {
   constructor(
     @Inject(PUBLICATIONS_REPOSITORY) private readonly publications: PublicationsRepository,
     @Inject(BRANDS_REPOSITORY) private readonly brands: BrandsRepository,
+    @Inject(PROMPT_TEMPLATES_REPOSITORY)
+    private readonly promptTemplates: PromptTemplatesRepository,
   ) {}
 
   async execute(input: CreatePublicationInput): Promise<Publication> {
@@ -45,7 +51,22 @@ export class CreatePublicationUseCase {
       modelText: input.modelText,
       modelMedia: input.modelMedia,
       tokensUsed: input.tokensUsed,
-      promptTemplateId: input.promptTemplateId,
+      promptTemplateId: await this.resolvePromptTemplateId(input),
     });
+  }
+
+  /**
+   * La plantilla es auditoría opcional: si fue borrada o pertenece a otra
+   * marca, se omite en vez de romper el alta del borrador ya generado.
+   */
+  private async resolvePromptTemplateId(
+    input: CreatePublicationInput,
+  ): Promise<string | undefined> {
+    if (input.promptTemplateId === undefined) return undefined;
+    const template = await this.promptTemplates.findByIdForBrand(
+      input.promptTemplateId,
+      input.brandId,
+    );
+    return template === null ? undefined : input.promptTemplateId;
   }
 }

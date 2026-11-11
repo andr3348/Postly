@@ -124,12 +124,23 @@ describe('Prompt templates (e2e)', () => {
 
     const updated = await agent
       .patch(`/api/v1/prompt-templates/${created.body.id as string}`)
-      .send({ name: 'Campaña de invierno 2026', isActive: false })
+      .send({
+        name: 'Campaña de invierno 2026',
+        isActive: false,
+        description: null,
+        defaultPlatform: null,
+        defaultFormat: null,
+        defaultMediaType: null,
+      })
       .expect(200);
 
     expect(updated.body).toMatchObject({
       name: 'Campaña de invierno 2026',
       isActive: false,
+      description: null,
+      defaultPlatform: null,
+      defaultFormat: null,
+      defaultMediaType: null,
     });
 
     await agent
@@ -145,6 +156,100 @@ describe('Prompt templates (e2e)', () => {
         (item: { id: string }) => item.id === created.body.id,
       ),
     ).toBe(false);
+  });
+
+  it('guarda promptTemplateId en la publicación creada', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const email = newEmail('publication');
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Prompts',
+      role: 'ADMIN',
+    });
+
+    const brandId = await createBrand(agent, 'Marca Publicación');
+    const templates = await agent
+      .get('/api/v1/prompt-templates')
+      .query({ brandId })
+      .expect(200);
+    const templateId = templates.body[0].id as string;
+
+    const created = await agent
+      .post('/api/publications')
+      .send({
+        brandId,
+        copy: 'Copy con plantilla',
+        mediaUrl: 'https://postly.test/template.jpg',
+        promptTemplateId: templateId,
+      })
+      .expect(201);
+
+    expect(created.body.promptTemplateId).toBe(templateId);
+
+    const stored = await prisma.client.publication.findUnique({
+      where: { id: created.body.id as string },
+      select: { promptTemplateId: true },
+    });
+    expect(stored?.promptTemplateId).toBe(templateId);
+  });
+
+  it('rechaza plantillas inactivas o de otra marca al generar', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const email = newEmail('generation');
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Prompts',
+      role: 'ADMIN',
+    });
+
+    const brandA = await createBrand(agent, 'Marca Prompts A');
+    const brandB = await createBrand(agent, 'Marca Prompts B');
+
+    const templatesA = await agent
+      .get('/api/v1/prompt-templates')
+      .query({ brandId: brandA })
+      .expect(200);
+    const inactiveId = templatesA.body[0].id as string;
+    await agent
+      .patch(`/api/v1/prompt-templates/${inactiveId}`)
+      .send({ isActive: false })
+      .expect(200);
+
+    await agent
+      .post('/api/v1/generations/copy')
+      .send({
+        brandId: brandA,
+        prompt: 'Brief',
+        templateId: inactiveId,
+      })
+      .expect(404);
+
+    const templatesB = await agent
+      .get('/api/v1/prompt-templates')
+      .query({ brandId: brandB })
+      .expect(200);
+    const foreignId = templatesB.body[0].id as string;
+
+    await agent
+      .post('/api/v1/generations/copy')
+      .send({
+        brandId: brandA,
+        prompt: 'Brief',
+        templateId: foreignId,
+      })
+      .expect(404);
+
+    // Un id ajeno/borrado no debe romper el alta del DRAFT ya generado.
+    const publication = await agent
+      .post('/api/publications')
+      .send({
+        brandId: brandA,
+        copy: 'Copy sin plantilla válida',
+        mediaUrl: 'https://postly.test/fallback.jpg',
+        promptTemplateId: foreignId,
+      })
+      .expect(201);
+    expect(publication.body.promptTemplateId).toBeNull();
   });
 
   it('aísla las plantillas por marca para un usuario scoped', async () => {

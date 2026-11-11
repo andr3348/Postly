@@ -2,6 +2,7 @@ import { BrandNotFoundError } from '../../../../src/shared/errors.js';
 import { CreatePublicationUseCase } from '../../../../src/modules/publications/application/create-publication.use-case.js';
 import {
   stubBrandsRepository,
+  stubPromptTemplatesRepository,
   stubPublicationsRepository,
 } from './test-stubs.js';
 
@@ -10,6 +11,7 @@ describe('CreatePublicationUseCase', () => {
     const useCase = new CreatePublicationUseCase(
       stubPublicationsRepository(),
       stubBrandsRepository(),
+      stubPromptTemplatesRepository(),
     );
 
     const publication = await useCase.execute({
@@ -33,10 +35,35 @@ describe('CreatePublicationUseCase', () => {
     });
   });
 
+  it('omits promptTemplateId when the template is not from the brand', async () => {
+    const publications = stubPublicationsRepository();
+    const create = vi.spyOn(publications, 'create');
+    const useCase = new CreatePublicationUseCase(
+      publications,
+      stubBrandsRepository(),
+      stubPromptTemplatesRepository({
+        findByIdForBrand: async () => null,
+      }),
+    );
+
+    await useCase.execute({
+      brandId: 'brand-1',
+      userId: 'user-1',
+      copy: 'copy',
+      mediaUrl: 'https://postly.test/m.jpg',
+      promptTemplateId: 'template-from-another-brand',
+    });
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ promptTemplateId: undefined }),
+    );
+  });
+
   it('throws BrandNotFoundError for an unknown brand', async () => {
     const useCase = new CreatePublicationUseCase(
       stubPublicationsRepository(),
       stubBrandsRepository({ findById: async () => null }),
+      stubPromptTemplatesRepository(),
     );
 
     await expect(
