@@ -122,6 +122,7 @@ export class UploadMediaUseCase {
 
       const key = buildKey(input.kind, input.brandId, detected.ext);
       const url = await this.storage.uploadFromStream({
+        brandId: input.brandId ?? null,
         body: createReadStream(input.file.path),
         contentType: detected.mime,
         contentLength: input.file.size,

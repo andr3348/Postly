@@ -298,12 +298,15 @@ describe('Generation (e2e)', () => {
       contentType: 'image/jpeg',
       mediaType: 'IMAGE',
     });
+    expect(assertStorageConfigured).toHaveBeenCalledWith(brandId);
     expect(generateMedia).toHaveBeenCalledWith({
+      brandId,
       prompt: 'Foto del producto',
       mediaType: 'IMAGE',
       aspectRatio: '1:1',
     });
     expect(uploadMedia).toHaveBeenCalledWith({
+      brandId,
       sourceUrl: 'https://fal.test/media.jpg',
       contentType: 'image/jpeg',
       key: expect.stringMatching(
@@ -409,11 +412,13 @@ describe('Generation (e2e)', () => {
     });
 
     expect(generateMedia).toHaveBeenCalledWith({
+      brandId,
       prompt: AGENT_VARIANT.mediaPrompt,
       mediaType: 'VIDEO',
       aspectRatio: '9:16',
     });
     expect(uploadMedia).toHaveBeenCalledWith({
+      brandId,
       sourceUrl: 'https://fal.test/video.mp4',
       contentType: 'video/mp4',
       key: expect.stringMatching(

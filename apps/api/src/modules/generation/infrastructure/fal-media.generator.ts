@@ -1,5 +1,9 @@
-import { Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Inject, Logger } from '@nestjs/common';
+import {
+  AI_CONFIG_RESOLVER,
+  type AiConfigResolver,
+  type FalConfig,
+} from '../../ai-settings/domain/ports/ai-config.resolver.js';
 import {
   AiGenerationError,
   AiGenerationInvalidResponseError,
@@ -14,11 +18,6 @@ import type {
 } from '../domain/ports/media-generator.port.js';
 
 const FAL_QUEUE_BASE_URL = 'https://queue.fal.run';
-const DEFAULT_IMAGE_MODEL = 'fal-ai/flux/schnell';
-const DEFAULT_VIDEO_MODEL =
-  'fal-ai/kling-video/v3/turbo/standard/text-to-video';
-const DEFAULT_POLL_INTERVAL_MS = 2_000;
-const DEFAULT_TIMEOUT_MS = 600_000;
 const REQUEST_TIMEOUT_MS = 30_000;
 
 type FalFailureKind = 'http' | 'timeout' | 'network';
@@ -73,28 +72,14 @@ export interface FalMediaGeneratorHooks {
  */
 export class FalMediaGenerator implements MediaGenerator {
   private readonly logger = new Logger(FalMediaGenerator.name);
-  private readonly apiKey: string | undefined;
-  private readonly imageModel: string;
-  private readonly videoModel: string;
-  private readonly pollIntervalMs: number;
-  private readonly timeoutMs: number;
   private readonly fetchFn: typeof fetch;
   private readonly sleepFn: (ms: number) => Promise<void>;
 
-  constructor(config: ConfigService, hooks: FalMediaGeneratorHooks = {}) {
-    this.apiKey = config.get<string>('FAL_KEY')?.trim() || undefined;
-    this.imageModel =
-      config.get<string>('FAL_IMAGE_MODEL')?.trim() || DEFAULT_IMAGE_MODEL;
-    this.videoModel =
-      config.get<string>('FAL_VIDEO_MODEL')?.trim() || DEFAULT_VIDEO_MODEL;
-    this.pollIntervalMs = toPositiveInt(
-      config.get<string>('FAL_POLL_INTERVAL_MS'),
-      DEFAULT_POLL_INTERVAL_MS,
-    );
-    this.timeoutMs = toPositiveInt(
-      config.get<string>('FAL_TIMEOUT_MS'),
-      DEFAULT_TIMEOUT_MS,
-    );
+  constructor(
+    @Inject(AI_CONFIG_RESOLVER)
+    private readonly resolver: AiConfigResolver,
+    hooks: FalMediaGeneratorHooks = {},
+  ) {
     this.fetchFn = hooks.fetchFn ?? fetch;
     this.sleepFn =
       hooks.sleepFn ??
@@ -102,8 +87,11 @@ export class FalMediaGenerator implements MediaGenerator {
   }
 
   async generate(input: MediaGenerationInput): Promise<GeneratedMedia> {
-    if (this.apiKey === undefined) {
-      this.logger.error('FAL_KEY no está configurada');
+    const config = await this.resolver.resolveFal(input.brandId ?? null);
+    if (config === null) {
+      this.logger.error(
+        'fal.ai no está configurado para la marca ni en el entorno',
+      );
       throw new AiGenerationUnavailableError({
         code: 'FAL_NOT_CONFIGURED',
         provider: 'FAL',
@@ -114,12 +102,12 @@ export class FalMediaGenerator implements MediaGenerator {
     }
 
     const model =
-      input.mediaType === 'VIDEO' ? this.videoModel : this.imageModel;
+      input.mediaType === 'VIDEO' ? config.videoModel : config.imageModel;
 
     try {
-      const job = await this.submit(model, input);
-      await this.waitUntilCompleted(job.statusUrl, model);
-      const output = await this.fetchJson(job.responseUrl, model);
+      const job = await this.submit(model, input, config);
+      await this.waitUntilCompleted(job.statusUrl, model, config);
+      const output = await this.fetchJson(job.responseUrl, model, config);
       return extractMedia(output, model, input.mediaType);
     } catch (error) {
       this.logFailure(model, error);
@@ -130,12 +118,17 @@ export class FalMediaGenerator implements MediaGenerator {
   private async submit(
     model: string,
     input: MediaGenerationInput,
+    config: FalConfig,
   ): Promise<{ readonly statusUrl: string; readonly responseUrl: string }> {
     const body = buildRequestBody(input);
-    const response = await this.request(`${FAL_QUEUE_BASE_URL}/${model}`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const response = await this.request(
+      `${FAL_QUEUE_BASE_URL}/${model}`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+      config.apiKey,
+    );
     const parsed = (await this.parseJson(
       response,
       model,
@@ -172,11 +165,16 @@ export class FalMediaGenerator implements MediaGenerator {
   private async waitUntilCompleted(
     statusUrl: string,
     model: string,
+    config: FalConfig,
   ): Promise<void> {
-    const deadline = Date.now() + this.timeoutMs;
+    const deadline = Date.now() + config.timeoutMs;
 
     while (Date.now() < deadline) {
-      const response = await this.request(statusUrl, { method: 'GET' });
+      const response = await this.request(
+        statusUrl,
+        { method: 'GET' },
+        config.apiKey,
+      );
       const parsed = (await this.parseJson(
         response,
         model,
@@ -206,7 +204,7 @@ export class FalMediaGenerator implements MediaGenerator {
         });
       }
 
-      await this.sleepFn(this.pollIntervalMs);
+      await this.sleepFn(config.pollIntervalMs);
     }
 
     throw new AiGenerationUnavailableError({
@@ -220,19 +218,31 @@ export class FalMediaGenerator implements MediaGenerator {
     });
   }
 
-  private async fetchJson(url: string, model: string): Promise<unknown> {
-    const response = await this.request(url, { method: 'GET' });
+  private async fetchJson(
+    url: string,
+    model: string,
+    config: FalConfig,
+  ): Promise<unknown> {
+    const response = await this.request(
+      url,
+      { method: 'GET' },
+      config.apiKey,
+    );
     return this.parseJson(response, model);
   }
 
-  private async request(url: string, init: RequestInit): Promise<Response> {
+  private async request(
+    url: string,
+    init: RequestInit,
+    apiKey: string,
+  ): Promise<Response> {
     let response: Response;
     try {
       response = await this.fetchFn(url, {
         ...init,
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Key ${this.apiKey ?? ''}`,
+          Authorization: `Key ${apiKey}`,
           ...init.headers,
         },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -477,9 +487,4 @@ async function readErrorMessage(response: Response): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-function toPositiveInt(value: string | undefined, fallback: number): number {
-  const parsed = Number.parseInt(value ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }

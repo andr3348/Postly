@@ -67,18 +67,19 @@ export class GenerateMediaUseCase {
    * Valida la configuración de almacenamiento sin llamar a la red. Se expone
    * para que el orquestador pueda fallar antes de gastar texto.
    */
-  assertReady(): void {
-    this.mediaStorage.assertConfigured();
+  async assertReady(brandId: string): Promise<void> {
+    await this.mediaStorage.assertConfigured(brandId);
   }
 
   async execute(input: GenerateMediaInput): Promise<GenerateMediaResult> {
-    this.assertReady();
+    await this.assertReady(input.brandId);
     return this.generate(input);
   }
 
   /** Genera y sube sin repetir el preflight (lo usa el agente ya validado). */
   async generate(input: GenerateMediaInput): Promise<GenerateMediaResult> {
     const media = await this.mediaGenerator.generate({
+      brandId: input.brandId,
       prompt: input.prompt,
       mediaType: input.mediaType,
       aspectRatio: input.format === 'REEL' ? '9:16' : '1:1',
@@ -89,6 +90,7 @@ export class GenerateMediaUseCase {
       input.mediaType,
     )}`;
     const url = await this.mediaStorage.uploadFromUrl({
+      brandId: input.brandId,
       sourceUrl: media.url,
       contentType: media.contentType,
       key,

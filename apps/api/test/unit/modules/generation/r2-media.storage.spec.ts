@@ -1,4 +1,3 @@
-import { ConfigService } from '@nestjs/config';
 import { Readable } from 'node:stream';
 import {
   R2MediaStorage,
@@ -6,11 +5,44 @@ import {
   type R2UploadParams,
   type S3Sender,
 } from '../../../../src/modules/generation/infrastructure/r2-media.storage.js';
+import type { AiConfigResolver } from '../../../../src/modules/ai-settings/domain/ports/ai-config.resolver.js';
 
-function config(values: Record<string, string | undefined>): ConfigService {
+function config(values: Record<string, string | undefined>): AiConfigResolver {
   return {
-    get: (key: string) => values[key],
-  } as unknown as ConfigService;
+    resolveGemini: async () => null,
+    resolveFal: async () => null,
+    resolveR2: async () => {
+      const accessKeyId = values['R2_ACCESS_KEY_ID'];
+      const secretAccessKey = values['R2_SECRET_ACCESS_KEY'];
+      const bucket = values['R2_BUCKET'];
+      const publicBaseUrl = values['R2_PUBLIC_BASE_URL']?.replace(/\/+$/, '');
+      const accountId = values['R2_ACCOUNT_ID'] ?? null;
+      const endpoint =
+        values['R2_ENDPOINT']?.replace(/\/+$/, '') ??
+        (accountId === null
+          ? undefined
+          : `https://${accountId}.r2.cloudflarestorage.com`);
+      if (
+        accessKeyId === undefined ||
+        secretAccessKey === undefined ||
+        bucket === undefined ||
+        publicBaseUrl === undefined ||
+        endpoint === undefined
+      ) {
+        return null;
+      }
+      return {
+        accountId,
+        accessKeyId,
+        secretAccessKey,
+        bucket,
+        publicBaseUrl,
+        endpoint,
+        maxUploadBytes: Number(values['R2_MAX_UPLOAD_BYTES'] ?? 200 * 1024 * 1024),
+      };
+    },
+    invalidate: () => {},
+  };
 }
 
 function fullSettings(
@@ -84,17 +116,8 @@ async function drain(stream: Readable): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-function thrownBy(fn: () => void): unknown {
-  try {
-    fn();
-  } catch (error) {
-    return error;
-  }
-  throw new Error('Se esperaba una excepción');
-}
-
 describe('R2MediaStorage', () => {
-  it('valida la configuración sin red ni cliente', () => {
+  it('valida la configuración sin red ni cliente', async () => {
     const fetchFn = vi.fn();
     const createClient = vi.fn();
     const storage = new R2MediaStorage(config({ R2_BUCKET: 'postly' }), {
@@ -102,7 +125,7 @@ describe('R2MediaStorage', () => {
       createClient,
     });
 
-    expect(thrownBy(() => storage.assertConfigured())).toMatchObject({
+    await expect(storage.assertConfigured()).rejects.toMatchObject({
       code: 'R2_NOT_CONFIGURED',
       provider: 'R2',
       retryable: false,
@@ -111,19 +134,19 @@ describe('R2MediaStorage', () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
-  it('rechaza un R2_MAX_UPLOAD_BYTES inválido', () => {
+  it('rechaza un R2_MAX_UPLOAD_BYTES inválido', async () => {
     const storage = new R2MediaStorage(
       config(fullSettings({ R2_MAX_UPLOAD_BYTES: '0' })),
     );
 
-    expect(thrownBy(() => storage.assertConfigured())).toMatchObject({
+    await expect(storage.assertConfigured()).rejects.toMatchObject({
       code: 'R2_NOT_CONFIGURED',
       provider: 'R2',
       retryable: false,
     });
   });
 
-  it('rechaza la base pública si apunta al endpoint S3 privado', () => {
+  it('rechaza la base pública si apunta al endpoint S3 privado', async () => {
     const storage = new R2MediaStorage(
       config(
         fullSettings({
@@ -133,10 +156,28 @@ describe('R2MediaStorage', () => {
       ),
     );
 
-    expect(thrownBy(() => storage.assertConfigured())).toMatchObject({
+    await expect(storage.assertConfigured()).rejects.toMatchObject({
       code: 'R2_NOT_CONFIGURED',
       provider: 'R2',
       retryable: false,
+    });
+  });
+
+  it('rechaza endpoints R2 no HTTPS o privados', async () => {
+    const httpStorage = new R2MediaStorage(
+      config(fullSettings({ R2_ENDPOINT: 'http://127.0.0.1:9000' })),
+    );
+    await expect(httpStorage.assertConfigured()).rejects.toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
+    });
+
+    const privateStorage = new R2MediaStorage(
+      config(fullSettings({ R2_ENDPOINT: 'https://169.254.169.254' })),
+    );
+    await expect(privateStorage.assertConfigured()).rejects.toMatchObject({
+      code: 'R2_NOT_CONFIGURED',
+      provider: 'R2',
     });
   });
 
@@ -212,6 +253,48 @@ describe('R2MediaStorage', () => {
     await storage.uploadFromUrl(upload);
 
     expect(clients[0]?.endpoint).toBe('https://eu.r2.test');
+  });
+
+  it('crea un cliente nuevo cuando rota solo el secretAccessKey', async () => {
+    let secret = 'secret-old';
+    const resolver: AiConfigResolver = {
+      resolveGemini: async () => null,
+      resolveFal: async () => null,
+      resolveR2: async () => ({
+        accountId: 'acc-1',
+        accessKeyId: 'key-1',
+        secretAccessKey: secret,
+        bucket: 'postly',
+        publicBaseUrl: 'https://cdn.test',
+        endpoint: 'https://acc-1.r2.cloudflarestorage.com',
+        maxUploadBytes: 1024,
+      }),
+      invalidate: () => {},
+    };
+    const createdSecrets: string[] = [];
+    const storage = new R2MediaStorage(resolver, {
+      createClient: (settings) => {
+        createdSecrets.push(settings.secretAccessKey);
+        return { send: vi.fn() };
+      },
+      createUpload: () => ({ done: async () => ({}) }),
+    });
+
+    await storage.uploadFromStream({
+      brandId: 'brand-1',
+      key: 'brands/brand-1/a.txt',
+      body: Readable.from(Buffer.from('a')),
+      contentType: 'text/plain',
+    });
+    secret = 'secret-new';
+    await storage.uploadFromStream({
+      brandId: 'brand-1',
+      key: 'brands/brand-1/b.txt',
+      body: Readable.from(Buffer.from('b')),
+      contentType: 'text/plain',
+    });
+
+    expect(createdSecrets).toEqual(['secret-old', 'secret-new']);
   });
 
   it('cae al contentType de entrada si la respuesta no trae uno útil', async () => {

@@ -37,7 +37,7 @@ export class GenerateAgentUseCase {
 
   async execute(input: GenerateAgentInput): Promise<Publication> {
     // Preflight sin red: no gastar texto ni media si R2 está mal configurado.
-    this.generateMedia.assertReady();
+    await this.generateMedia.assertReady(input.brandId);
 
     const mediaType =
       input.mediaType ?? (input.format === 'REEL' ? 'VIDEO' : 'IMAGE');

@@ -11,6 +11,8 @@ export type LlmTextTask = GenerationMode | 'INSIGHTS';
  * recibe prompts ya armados y devuelve texto + metadatos.
  */
 export interface LlmTextGeneratorInput {
+  /** Marca activa; determina qué credenciales/modelos usar. */
+  readonly brandId?: string | null;
   readonly systemPrompt: string;
   readonly userPrompt: string;
   readonly mode: LlmTextTask;

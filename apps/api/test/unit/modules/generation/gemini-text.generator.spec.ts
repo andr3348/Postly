@@ -1,10 +1,24 @@
-import { ConfigService } from '@nestjs/config';
 import { GeminiTextGenerator } from '../../../../src/modules/generation/infrastructure/gemini-text.generator.js';
+import type { AiConfigResolver } from '../../../../src/modules/ai-settings/domain/ports/ai-config.resolver.js';
 
-function config(values: Record<string, string | undefined>): ConfigService {
+function config(values: Record<string, string | undefined>): AiConfigResolver {
   return {
-    get: (key: string) => values[key],
-  } as unknown as ConfigService;
+    resolveGemini: async () => {
+      const apiKey = values['GEMINI_API_KEY'];
+      if (apiKey === undefined || apiKey === '') {
+        return null;
+      }
+      return {
+        apiKey,
+        primaryModel: values['GEMINI_TEXT_MODEL'] ?? 'gemini-3.8-flash',
+        fallbackModel:
+          values['GEMINI_TEXT_FALLBACK_MODEL'] ?? 'gemini-3.5-flash-lite',
+      };
+    },
+    resolveFal: async () => null,
+    resolveR2: async () => null,
+    invalidate: () => {},
+  };
 }
 
 function response(body: unknown, status = 200): Response {
