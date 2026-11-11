@@ -204,8 +204,9 @@ ceremonia. Revisitar cuando una entidad necesite métodos
    (`apps/api/.env`).
 6. **Gemini es solo backend:** `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL`
    (default `gemini-3.8-flash`) y `GEMINI_TEXT_FALLBACK_MODEL`
-   (`gemini-3.5-flash-lite`) viven en `apps/api/.env`; el navegador nunca los
-   recibe. La generación usa `fetch` nativo, salida JSON estructurada y Zod,
+   (`gemini-3.5-flash-lite`) viven en `apps/api/.env` como respaldo; una marca
+   puede sobrescribirlos desde `BrandAiSettings` (cifrados en DB, §11). El
+   navegador nunca los recibe. La generación usa `fetch` nativo, salida JSON estructurada y Zod,
    sin SDK de Gemini. Con el modo agente, `FAL_*` y `R2_*` también viven solo
    en el backend (`fetch` para fal.ai y `@aws-sdk/client-s3` +
    `@aws-sdk/lib-storage` para R2).
@@ -703,7 +704,8 @@ cada reporte: un reporte del intento anterior no puede cerrar ni reabrir la
 publicación.
 
 Superficie versionada por URI (`VersioningType.URI` de Nest): `dispatch` y
-`generations/text` llevan `v1`; el resto del API del dashboard sigue sin versión.
+todas las rutas `generations/*` (`text`, `copy`, `media`, `agent`) llevan `v1`;
+el resto del API del dashboard sigue sin versión.
 
 Auth máquina-a-máquina: `N8nApiKeyGuard` (header `x-api-key`, comparación
 `timingSafeEqual` sobre hashes SHA-256, fail-fast sin la env). Las rutas son
@@ -812,11 +814,11 @@ auditoría.
 
 ## 9. Módulo generation (Gemini + modo agente fal.ai/R2)
 
-Tiene dos superficies: `text` genera ideas con el contexto de una marca
-**sin persistir nada** (no crea `Publication`, solo lee `Brand`) y `agent`
-orquesta texto → media → almacenamiento propio → borrador persistido.
+Tiene tres superficies stateless (`text`, `copy` y `media`) que no crean
+`Publication` y solo leen `Brand`/`BrandAiSettings`, más `agent`, que orquesta
+texto → media → almacenamiento propio → borrador persistido.
 
-### 9.1 Ideas (stateless)
+### 9.1 Ideas y copy (stateless)
 
 ```text
 POST /api/v1/generations/text
@@ -827,6 +829,10 @@ body: {
   excludeIdeas?
 }
 response: { model, tokensUsed, ideas[], variants[] }
+
+POST /api/v1/generations/copy
+body: { brandId, prompt, platform?, format?, mediaType? }
+response: { model, tokensUsed, variants[] }
 ```
 
 Reglas de entrada: `prompt` es obligatorio; `excludeIdeas` (máximo 30) se usa
@@ -834,10 +840,11 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 
 - `IDEAS`: 3 tarjetas con `title`, `angle`, `hook`, `whyItWorks` y
   `suggestedFormat`.
-- `COPY`: modo interno que reutiliza el Agente para generar 3 variantes con
-  `title`, `copy`, `hashtags`, `cta`, `mediaPrompt` y `altText`. El `title`
-  (≤200) prellena el título del borrador. No se expone en el endpoint público
-  ni en la UI.
+- `COPY`: genera 3 variantes con `title`, `copy`, `hashtags`, `cta`,
+  `mediaPrompt` y `altText`; es el paso 1 de la UI (`/copy`) y también lo
+  reutiliza el Agente. El `title` (≤200) prellena el título del borrador.
+- `REEL` solo aplica a Facebook/Instagram; el schema de `/copy` lo valida con
+  Zod (→ 400).
 - El prompt de sistema se arma con `Brand.name`, `aiTone`, `aiBrandVoice`,
   `aiTargetAudience` y `defaultHashtags` (`application/build-brand-prompt.ts`);
   los datos de marca son contexto, no instrucciones. Las instrucciones se
@@ -855,6 +862,9 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   respuesta inválida reintentable, se reintenta una vez con
   `gemini-3.5-flash-lite`. `thinkingLevel=low`, timeout 20 s y máximo
   4096 tokens de salida. La API key viaja en `x-goog-api-key`, nunca en query.
+  El adaptador resuelve la configuración por `brandId`
+  (`BrandAiSettings → GEMINI_* → default`), así que cada marca puede usar su
+  propia clave y modelos sin reiniciar el API.
 - Errores estructurados: el filtro responde
   `{ statusCode, code, provider, model?, message, retryable }` y el frontend usa
   `retryable` para mostrar u ocultar el botón **Reintentar**. Códigos:
@@ -881,10 +891,42 @@ Ejemplo de respuesta:
 }
 ```
 
-### 9.2 Modo agente (fal.ai + Cloudflare R2)
+### 9.2 Pasos separados de la UI (copy + media)
 
-Un solo request del frontend resuelve todo el flujo; la orquestación vive en el
-backend (no en n8n) y termina con el borrador ya guardado:
+La vista de creación usa dos requests stateless y solo persiste al final:
+
+```text
+POST /api/v1/generations/copy
+body: { brandId, prompt, platform?, format?, mediaType? }
+response: { model, tokensUsed, variants[] }
+
+POST /api/v1/generations/media
+body: { brandId, prompt, mediaType, format? }
+response: { url, key, model, contentType, mediaType }
+```
+
+- **Copy:** no escribe en la base; el frontend elige una variante y guarda
+  `title`, `copy`, `originalPrompt` y `modelText` en el formulario.
+- **Media:** `GenerateMediaUseCase` resuelve fal.ai y R2 con el `brandId`
+  (credenciales/modelos de `BrandAiSettings` o respaldo de entorno), genera la
+  imagen (`FEED → 1:1`) o el video (`REEL → 9:16`), la sube a R2 bajo
+  `brands/{brandId}/publications/{uuid}.{ext}` y devuelve la URL pública. El
+  preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal.
+- **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando
+  `mediaUrl`, `mediaType`, `modelText` y `modelMedia` (id real del modelo de
+  fal). La biblioteca filtra por `modelMedia`, así que una subida manual no
+  aparece como media generada. `PATCH /publications/:id` acepta
+  `modelMedia: null` para limpiar la atribución al reemplazar una media de IA
+  por un archivo manual.
+- **Costo/limpieza:** la media se sube antes de que exista el borrador; si el
+  usuario abandona o regenera, el objeto queda huérfano en R2. Falta un
+  lifecycle/cleanup automático.
+
+### 9.3 Modo agente (fal.ai + Cloudflare R2)
+
+Atajo encadenado para integraciones/producción; la UI usa los pasos separados
+de §9.2. Un solo request resuelve todo el flujo y termina con el borrador ya
+guardado:
 
 ```text
 POST /api/v1/generations/agent
@@ -899,8 +941,9 @@ solo aplica a Facebook/Instagram (Zod → 400); `mediaType` default
 
 Etapas dentro del mismo request:
 
-0. **Preflight**: `MediaStorage.assertConfigured()` valida los `R2_*` sin
-   hacer red. Si falta configuración responde 503 `R2_NOT_CONFIGURED` antes
+0. **Preflight**: `MediaStorage.assertConfigured(brandId)` valida la
+   configuración R2 de la marca (o el respaldo de entorno) sin hacer red. Si
+   falta configuración responde 503 `R2_NOT_CONFIGURED` antes
    de llamar a Gemini o fal, evitando cobrar texto/media.
 1. **Texto**: reusa `GenerateTextUseCase` en modo `COPY` (misma marca,
    contexto y validación Zod). Se toma la variante 0 con su `title`,
@@ -932,15 +975,19 @@ El borrador lo crea el backend dentro del mismo request (auto-guardado
 server-side) para que un refresh o cierre de pestaña no pierda la media ya
 generada y cobrada. El frontend navega a la edición del borrador creado.
 
-Variables de entorno (solo backend, nunca llegan al navegador):
+Variables de entorno (solo backend, nunca llegan al navegador). Son el
+**respaldo**: si la marca tiene valores en `BrandAiSettings` (§11), esos
+ganan y los secretos se descifran en el adaptador.
 
 - fal.ai: `FAL_KEY`, `FAL_IMAGE_MODEL`, `FAL_VIDEO_MODEL`,
   `FAL_POLL_INTERVAL_MS` (2000) y `FAL_TIMEOUT_MS` (600000).
 - R2: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
   `R2_BUCKET`, `R2_PUBLIC_BASE_URL` (bucket público de solo lectura),
   `R2_ENDPOINT` opcional (vacío = endpoint global de R2; permite la
-  jurisdicción EU o un endpoint S3 compatible y, si se define, `R2_ACCOUNT_ID`
-  puede omitirse) y `R2_MAX_UPLOAD_BYTES` (default 200 MB / 209715200 bytes).
+  jurisdicción EU o un endpoint S3 compatible **HTTPS público**, sin IPs
+  privadas/link-local ni puertos distintos de 443; si se define,
+  `R2_ACCOUNT_ID` puede omitirse) y `R2_MAX_UPLOAD_BYTES` (default 200 MB /
+  209715200 bytes).
 
 Sin credenciales no se llama a la red y responde 503 estructurado:
 `FAL_NOT_CONFIGURED` (falta `FAL_KEY`) o `R2_NOT_CONFIGURED` (faltan `R2_*`
@@ -1014,7 +1061,68 @@ Reglas:
   reglas de configuración/errores que el modo agente (`R2_NOT_CONFIGURED`,
   `R2_AUTH_FAILED`, etc.).
 
-## 11. Tests y comandos
+## 11. Módulo ai-settings (configuración de IA por marca)
+
+Cada marca puede guardar sus propias credenciales y modelos de IA. La
+configuración es **por marca** (no global); si un campo está vacío se usa la
+variable de entorno equivalente como respaldo, y si tampoco existe se aplica el
+default histórico del adaptador. Los secretos se guardan cifrados con
+`AES-256-GCM` y `ENCRYPTION_KEY` (mismo esquema que `ConnectedAccount`).
+
+```text
+GET  /brands/:brandId/ai-settings        → { settings }  (vista segura, sin secretos)
+PUT  /brands/:brandId/ai-settings        → { settings }  (upsert; ADMIN)
+POST /brands/:brandId/ai-settings/verify → { valid, provider, detail } (ADMIN)
+     body: { provider: GEMINI | FAL | R2, ...credenciales opcionales }
+```
+
+**Permisos:** toda la superficie (`GET`, `PUT` y `verify`) exige `AdminGuard`
+además de `BrandAccessGuard`. Un usuario MARKETING no puede leer ni modificar
+la configuración.
+
+**Campos.** Gemini: `geminiApiKey` (cifrado), `geminiTextModel`,
+`geminiTextFallbackModel`. fal.ai: `falKey` (cifrado), `falImageModel`,
+`falVideoModel`, `falPollIntervalMs`, `falTimeoutMs`. R2: `r2AccountId`,
+`r2AccessKeyId`, `r2SecretAccessKey` (cifrado), `r2Bucket`,
+`r2PublicBaseUrl`, `r2Endpoint`, `r2MaxUploadBytes`. `r2PublicBaseUrl` y
+`r2Endpoint` deben ser URLs **HTTPS públicas** (sin IPs privadas/link-local,
+credenciales embebidas ni puertos distintos de 443); la URL pública no puede
+apuntar al endpoint S3 privado `*.r2.cloudflarestorage.com`. Límites:
+`falPollIntervalMs` ≤ 60000, `falTimeoutMs` ≤ 900000 y `r2MaxUploadBytes` ≤
+2147483647.
+
+**Semántica de actualización:** campo omitido = conservar; `null` o cadena
+vacía = limpiar y volver al respaldo de entorno. La respuesta pública reemplaza
+los secretos por `hasGeminiApiKey`, `hasFalKey` y `hasR2SecretAccessKey`.
+
+**Resolución (`AI_CONFIG_RESOLVER`).** Prioridad `DB → entorno → default`,
+con caché de 30 s invalidada al guardar. Devuelve `null` si no hay credenciales
+utilizables. `Generation` lo consume en texto (`GeminiTextGenerator`), media
+(`FalMediaGenerator`) y storage (`R2MediaStorage`); `Uploads` lo usa a través
+del mismo storage. Así la marca activa determina la clave y los modelos, y una
+marca sin fila sigue funcionando con `.env`.
+
+**Verificación sin persistir.** Gemini usa `GET /v1beta/models` (y comprueba el
+modelo si se indica); fal.ai usa `GET https://api.fal.ai/v1/models?limit=1`; R2
+usa `HeadBucketCommand` con timeout de 10 s. Si no se envían credenciales, se
+valida la configuración efectiva guardada/`env`. R2 exige el conjunto completo,
+incluida `r2PublicBaseUrl`, y rechaza endpoints no HTTPS o privados antes de
+crear el cliente S3. Los errores llevan
+`{ statusCode, code, provider, message }` y nunca incluyen la credencial:
+`AI_SETTINGS_NOT_CONFIGURED`, `GEMINI_AUTH_FAILED`, `GEMINI_MODEL_NOT_FOUND`,
+`GEMINI_UNREACHABLE`, `FAL_AUTH_FAILED`, `FAL_UNREACHABLE`, `R2_AUTH_FAILED`,
+`R2_BUCKET_NOT_FOUND`, `R2_ENDPOINT_NOT_ALLOWED` y `R2_UNREACHABLE`.
+
+**Tests:** unitarios en `test/unit/modules/ai-settings/` y
+`test/unit/shared/network-safety.spec.ts` (prioridad DB/entorno, caché e
+invalidación, endpoint derivado de R2, rotación de secretos, rechazo de
+endpoints privados, actualización sin exponer secretos, verificación
+combinando valores escritos y guardados, y mapeo de errores de los tres
+verificadores) y 5 e2e en `test/ai-settings.e2e-spec.ts` (cifrado en reposo y
+respuestas sin secretos, configuración solo ADMIN, rechazo de endpoints R2
+inseguros y verificación sin persistir).
+
+## 12. Tests y comandos
 
 - Unitarios en `test/unit/` como espejo de `src/` (nunca `.spec` junto al código);
   casos de uso con puertos stub tipados, sin DB. E2E en `test/*.e2e-spec.ts`

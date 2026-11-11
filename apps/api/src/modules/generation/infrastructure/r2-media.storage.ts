@@ -1,10 +1,18 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
-import { Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Inject, Logger } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { Readable, Transform, type TransformCallback } from 'node:stream';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { AiGenerationUnavailableError } from '../../../shared/errors.js';
+import {
+  isR2PrivateEndpoint,
+  isSafePublicHttpsUrl,
+} from '../../../shared/network-safety.js';
+import {
+  AI_CONFIG_RESOLVER,
+  type AiConfigResolver,
+} from '../../ai-settings/domain/ports/ai-config.resolver.js';
 import type {
   MediaStorage,
   MediaStreamUploadInput,
@@ -12,7 +20,6 @@ import type {
 } from '../domain/ports/media-storage.port.js';
 
 const DOWNLOAD_TIMEOUT_MS = 120_000;
-const DEFAULT_MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const UPLOAD_PART_SIZE = 5 * 1024 * 1024;
 const UPLOAD_QUEUE_SIZE = 3;
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
@@ -81,10 +88,11 @@ export class R2MediaStorage implements MediaStorage {
     client: S3Sender,
     params: R2UploadParams,
   ) => R2Upload;
-  private client: S3Sender | null = null;
+  private readonly clients = new Map<string, S3Sender>();
 
   constructor(
-    private readonly config: ConfigService,
+    @Inject(AI_CONFIG_RESOLVER)
+    private readonly resolver: AiConfigResolver,
     hooks: R2MediaStorageHooks = {},
   ) {
     this.fetchFn = hooks.fetchFn ?? fetch;
@@ -93,12 +101,12 @@ export class R2MediaStorage implements MediaStorage {
   }
 
   /** Falla rápido si R2 no está configurado, sin hacer ninguna llamada de red. */
-  assertConfigured(): void {
-    this.readSettings();
+  async assertConfigured(brandId?: string | null): Promise<void> {
+    await this.resolveSettings(brandId ?? null);
   }
 
   async uploadFromUrl(input: MediaUploadInput): Promise<string> {
-    const settings = this.readSettings();
+    const settings = await this.resolveSettings(input.brandId ?? null);
     const key = normalizeKey(input.key);
     const downloaded = await this.download(
       input.sourceUrl,
@@ -116,7 +124,7 @@ export class R2MediaStorage implements MediaStorage {
   }
 
   async uploadFromStream(input: MediaStreamUploadInput): Promise<string> {
-    const settings = this.readSettings();
+    const settings = await this.resolveSettings(input.brandId ?? null);
     const key = normalizeKey(input.key);
     if (
       input.contentLength !== undefined &&
@@ -237,22 +245,24 @@ export class R2MediaStorage implements MediaStorage {
     };
   }
 
-  private readSettings(): R2Settings {
-    const accountId = this.config.get<string>('R2_ACCOUNT_ID')?.trim();
-    const accessKeyId = this.config.get<string>('R2_ACCESS_KEY_ID')?.trim();
-    const secretAccessKey = this.config
-      .get<string>('R2_SECRET_ACCESS_KEY')
-      ?.trim();
-    const bucket = this.config.get<string>('R2_BUCKET')?.trim();
-    const publicBaseUrl = this.config
-      .get<string>('R2_PUBLIC_BASE_URL')
-      ?.trim()
-      .replace(/\/+$/, '');
-    const endpoint = resolveEndpoint(
-      this.config.get<string>('R2_ENDPOINT'),
-      accountId,
-    );
-    const maxUploadBytes = this.readMaxUploadBytes();
+  private async resolveSettings(
+    brandId: string | null,
+  ): Promise<R2Settings> {
+    const config = await this.resolver.resolveR2(brandId);
+    if (config === null) {
+      throw this.configurationError(
+        'faltan credenciales R2 de la marca o del entorno',
+      );
+    }
+
+    const {
+      accessKeyId,
+      secretAccessKey,
+      bucket,
+      publicBaseUrl,
+      endpoint,
+      maxUploadBytes,
+    } = config;
 
     if (
       !accessKeyId ||
@@ -261,19 +271,28 @@ export class R2MediaStorage implements MediaStorage {
       !publicBaseUrl ||
       !endpoint
     ) {
-      throw this.configurationError('faltan variables R2_* obligatorias');
-    }
-    if (!isHttpUrl(endpoint)) {
-      throw this.configurationError('R2_ENDPOINT no es una URL http(s) válida');
-    }
-    if (!isHttpUrl(publicBaseUrl)) {
       throw this.configurationError(
-        'R2_PUBLIC_BASE_URL no es una URL http(s) válida',
+        'faltan credenciales R2 de la marca o del entorno',
       );
     }
-    if (isPrivateR2Endpoint(publicBaseUrl)) {
+    if (!isSafePublicHttpsUrl(endpoint)) {
+      throw this.configurationError(
+        'R2_ENDPOINT debe ser una URL HTTPS pública, sin IPs privadas ni puertos distintos de 443',
+      );
+    }
+    if (!isSafePublicHttpsUrl(publicBaseUrl)) {
+      throw this.configurationError(
+        'R2_PUBLIC_BASE_URL debe ser una URL HTTPS pública, sin IPs privadas ni puertos distintos de 443',
+      );
+    }
+    if (isR2PrivateEndpoint(publicBaseUrl)) {
       throw this.configurationError(
         'R2_PUBLIC_BASE_URL apunta al endpoint S3 privado; usa la URL pública r2.dev o un dominio propio',
+      );
+    }
+    if (!Number.isSafeInteger(maxUploadBytes) || maxUploadBytes <= 0) {
+      throw this.configurationError(
+        'R2_MAX_UPLOAD_BYTES debe ser un entero positivo',
       );
     }
 
@@ -285,21 +304,6 @@ export class R2MediaStorage implements MediaStorage {
       endpoint,
       maxUploadBytes,
     };
-  }
-
-  private readMaxUploadBytes(): number {
-    const raw = this.config.get<string>('R2_MAX_UPLOAD_BYTES')?.trim();
-    if (raw === undefined || raw === '') {
-      return DEFAULT_MAX_UPLOAD_BYTES;
-    }
-
-    const parsed = Number(raw);
-    if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-      throw this.configurationError(
-        'R2_MAX_UPLOAD_BYTES debe ser un entero positivo',
-      );
-    }
-    return parsed;
   }
 
   private configurationError(reason: string): AiGenerationUnavailableError {
@@ -367,8 +371,19 @@ export class R2MediaStorage implements MediaStorage {
   }
 
   private clientFor(settings: R2Settings): S3Sender {
-    this.client ??= this.createClient(settings);
-    return this.client;
+    // Incluye un hash del secret: si el admin rota solo la clave secreta, el
+    // cliente anterior no debe reutilizarse con credenciales viejas.
+    const secretHash = createHash('sha256')
+      .update(settings.secretAccessKey)
+      .digest('hex');
+    const cacheKey = `${settings.endpoint}|${settings.accessKeyId}|${settings.bucket}|${secretHash}`;
+    const existing = this.clients.get(cacheKey);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const client = this.createClient(settings);
+    this.clients.set(cacheKey, client);
+    return client;
   }
 }
 
@@ -438,43 +453,6 @@ function uploadTooLarge(maxUploadBytes: number): AiGenerationUnavailableError {
 
 function normalizeKey(key: string): string {
   return key.replace(/^\/+/, '');
-}
-
-function resolveEndpoint(
-  configuredEndpoint: string | undefined,
-  accountId: string | undefined,
-): string | null {
-  const custom = configuredEndpoint?.trim().replace(/\/+$/, '');
-  if (custom !== undefined && custom !== '') {
-    return custom;
-  }
-  if (accountId === undefined || accountId === '') {
-    return null;
-  }
-  return `https://${accountId}.r2.cloudflarestorage.com`;
-}
-
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-/**
- * `*.r2.cloudflarestorage.com` es el endpoint S3 autenticado: el navegador no
- * puede leer objetos ahí aunque el upload haya funcionado. La base pública es
- * `<bucket>.<...>.r2.dev` o un dominio propio conectado al bucket.
- */
-function isPrivateR2Endpoint(value: string): boolean {
-  try {
-    const host = new URL(value).hostname.toLowerCase();
-    return host.endsWith('.r2.cloudflarestorage.com');
-  } catch {
-    return false;
-  }
 }
 
 function parseContentLength(value: string | null): number | null {

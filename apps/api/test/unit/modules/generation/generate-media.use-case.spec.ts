@@ -12,7 +12,7 @@ function buildUseCase() {
   const uploadFromUrl = vi
     .fn()
     .mockResolvedValue('https://cdn.test/publications/media.mp4');
-  const assertConfigured = vi.fn();
+  const assertConfigured = vi.fn().mockResolvedValue(undefined);
   const useCase = new GenerateMediaUseCase(
     { generate } as MediaGenerator,
     { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
@@ -33,13 +33,15 @@ describe('GenerateMediaUseCase', () => {
       format: 'REEL',
     });
 
-    expect(assertConfigured).toHaveBeenCalledTimes(1);
+    expect(assertConfigured).toHaveBeenCalledWith('brand-1');
     expect(generate).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       prompt: 'Video del lanzamiento',
       mediaType: 'VIDEO',
       aspectRatio: '9:16',
     });
     expect(uploadFromUrl).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       sourceUrl: 'https://fal.test/media.mp4',
       contentType: 'video/mp4',
       key: expect.stringMatching(
@@ -66,7 +68,7 @@ describe('GenerateMediaUseCase', () => {
     const useCase = new GenerateMediaUseCase(
       { generate } as MediaGenerator,
       {
-        assertConfigured: vi.fn(),
+        assertConfigured: vi.fn().mockResolvedValue(undefined),
         uploadFromUrl,
       } as unknown as MediaStorage,
     );
@@ -78,11 +80,13 @@ describe('GenerateMediaUseCase', () => {
     });
 
     expect(generate).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       prompt: 'Foto de producto',
       mediaType: 'IMAGE',
       aspectRatio: '1:1',
     });
     expect(uploadFromUrl).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       sourceUrl: 'https://fal.test/media.jpg',
       contentType: 'image/jpeg',
       key: expect.stringMatching(
@@ -94,17 +98,18 @@ describe('GenerateMediaUseCase', () => {
   it('falla antes de llamar a fal si R2 no está configurado', async () => {
     const generate = vi.fn();
     const uploadFromUrl = vi.fn();
+    const assertConfigured = vi.fn().mockRejectedValue(
+      new AiGenerationUnavailableError({
+        code: 'R2_NOT_CONFIGURED',
+        provider: 'R2',
+        message: 'R2 no configurado',
+        retryable: false,
+      }),
+    );
     const useCase = new GenerateMediaUseCase(
       { generate } as unknown as MediaGenerator,
       {
-        assertConfigured: vi.fn(() => {
-          throw new AiGenerationUnavailableError({
-            code: 'R2_NOT_CONFIGURED',
-            provider: 'R2',
-            message: 'R2 no configurado',
-            retryable: false,
-          });
-        }),
+        assertConfigured,
         uploadFromUrl,
       } as unknown as MediaStorage,
     );
@@ -121,6 +126,7 @@ describe('GenerateMediaUseCase', () => {
       retryable: false,
     });
 
+    expect(assertConfigured).toHaveBeenCalledWith('brand-1');
     expect(generate).not.toHaveBeenCalled();
     expect(uploadFromUrl).not.toHaveBeenCalled();
   });

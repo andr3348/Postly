@@ -72,13 +72,15 @@ describe('GenerateAgentUseCase', () => {
       format: 'REEL',
     });
 
-    expect(assertConfigured).toHaveBeenCalledTimes(1);
+    expect(assertConfigured).toHaveBeenCalledWith('brand-1');
     expect(generate).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       prompt: 'Video del lanzamiento',
       mediaType: 'VIDEO',
       aspectRatio: '9:16',
     });
     expect(uploadFromUrl).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       sourceUrl: 'https://fal.test/media.mp4',
       contentType: 'video/mp4',
       key: expect.stringMatching(
@@ -113,6 +115,7 @@ describe('GenerateAgentUseCase', () => {
     });
 
     expect(generate).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       prompt: 'Copy del lanzamiento',
       mediaType: 'IMAGE',
       aspectRatio: '1:1',
@@ -132,6 +135,7 @@ describe('GenerateAgentUseCase', () => {
     });
 
     expect(generate).toHaveBeenCalledWith({
+      brandId: 'brand-1',
       prompt: 'Video del lanzamiento',
       mediaType: 'VIDEO',
       aspectRatio: '1:1',
@@ -212,7 +216,7 @@ describe('GenerateAgentUseCase', () => {
       retryable: false,
     });
 
-    expect(assertConfigured).toHaveBeenCalledTimes(1);
+    expect(assertConfigured).toHaveBeenCalledWith('brand-1');
     expect(execute).not.toHaveBeenCalled();
     expect(generate).not.toHaveBeenCalled();
     expect(uploadFromUrl).not.toHaveBeenCalled();

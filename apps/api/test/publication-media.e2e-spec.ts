@@ -222,4 +222,63 @@ describe('Publication media library (e2e)', () => {
     await agent.get(`${url}&limit=0`).expect(400);
     await agent.get(`${url}&limit=101`).expect(400);
   });
+
+  it('clears modelMedia when AI media is replaced by a manual upload', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    const registered = await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Media Manual',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Media Manual' })
+      .expect(201);
+    const brandId = brand.body.brand.id as string;
+    brandIds.push(brandId);
+
+    const publication = await prisma.client.publication.create({
+      data: {
+        brandId,
+        userId: registered.id,
+        originalPrompt: 'Media generada por IA',
+        title: 'Media IA',
+        copy: 'Copy IA',
+        mediaUrl: 'https://media.test/brands/brand-1/ai.png',
+        mediaType: 'IMAGE',
+        modelText: 'gemini-3.8-flash',
+        modelMedia: 'fal-ai/flux/schnell',
+        status: 'DRAFT',
+      },
+    });
+
+    const patched = await agent
+      .patch(`/api/publications/${publication.id}`)
+      .send({
+        mediaUrl: 'https://media.test/brands/brand-1/manual.png',
+        modelMedia: null,
+      })
+      .expect(200);
+
+    expect(patched.body).toMatchObject({
+      modelMedia: null,
+      mediaUrl: 'https://media.test/brands/brand-1/manual.png',
+    });
+
+    const list = await agent
+      .get(`/api/publications/media?brandId=${brandId}`)
+      .expect(200);
+    expect(list.body.items).toEqual([]);
+
+    const stored = await prisma.client.publication.findUnique({
+      where: { id: publication.id },
+      select: { modelMedia: true, mediaUrl: true },
+    });
+    expect(stored).toEqual({
+      modelMedia: null,
+      mediaUrl: 'https://media.test/brands/brand-1/manual.png',
+    });
+  });
 });

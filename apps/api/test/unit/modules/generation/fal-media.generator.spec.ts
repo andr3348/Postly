@@ -1,10 +1,27 @@
-import { ConfigService } from '@nestjs/config';
 import { FalMediaGenerator } from '../../../../src/modules/generation/infrastructure/fal-media.generator.js';
+import type { AiConfigResolver } from '../../../../src/modules/ai-settings/domain/ports/ai-config.resolver.js';
 
-function config(values: Record<string, string | undefined>): ConfigService {
+function config(values: Record<string, string | undefined>): AiConfigResolver {
   return {
-    get: (key: string) => values[key],
-  } as unknown as ConfigService;
+    resolveGemini: async () => null,
+    resolveFal: async () => {
+      const apiKey = values['FAL_KEY'];
+      if (apiKey === undefined || apiKey === '') {
+        return null;
+      }
+      return {
+        apiKey,
+        imageModel: values['FAL_IMAGE_MODEL'] ?? 'fal-ai/flux/schnell',
+        videoModel:
+          values['FAL_VIDEO_MODEL'] ??
+          'fal-ai/kling-video/v3/turbo/standard/text-to-video',
+        pollIntervalMs: Number(values['FAL_POLL_INTERVAL_MS'] ?? 2000),
+        timeoutMs: Number(values['FAL_TIMEOUT_MS'] ?? 600000),
+      };
+    },
+    resolveR2: async () => null,
+    invalidate: () => {},
+  };
 }
 
 function json(body: unknown, status = 200): Response {

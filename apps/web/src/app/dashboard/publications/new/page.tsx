@@ -29,6 +29,7 @@ import type {
 } from "@/features/publications/schemas";
 
 interface TextDraft {
+  readonly brandId: string;
   readonly title: string;
   readonly copy: string;
   readonly prompt: string;
@@ -92,8 +93,14 @@ function PublicationWorkspace({
   const [textRevision, setTextRevision] = useState(0);
   const formRef = useRef<PublicationFormHandle>(null);
 
+  // El borrador pertenece a una marca: solo se reutiliza si coincide con la
+  // marca activa, para no prellenar el formulario con contenido de otra marca.
+  const activeText =
+    text !== null && text.brandId === brandId ? text : null;
+
   const handleSelectCopy = (selection: CopySelection): void => {
     setText({
+      brandId,
       title: selection.variant.title,
       copy: variantToCopy(selection.variant),
       prompt: selection.prompt,
@@ -128,19 +135,20 @@ function PublicationWorkspace({
       copy: data.copy,
       mediaUrl: data.mediaUrl,
       mediaType: data.mediaType,
-      modelText: text?.model,
-      modelMedia: data.modelMedia,
+      modelText: activeText?.model,
+      modelMedia: data.modelMedia ?? undefined,
       promptTemplateId:
-        text?.templateId === "" ? undefined : text?.templateId,
+        activeText?.templateId === "" ? undefined : activeText?.templateId,
     });
     invalidatePublications();
     router.replace(`/dashboard/publications/${created.id}`);
   };
 
   const mediaPrompt =
-    text?.mediaPrompt.trim() !== "" && text?.mediaPrompt !== undefined
-      ? text.mediaPrompt
-      : (text?.templateMediaPrompt ?? "");
+    activeText?.mediaPrompt.trim() !== "" &&
+    activeText?.mediaPrompt !== undefined
+      ? activeText.mediaPrompt
+      : (activeText?.templateMediaPrompt ?? "");
 
   return (
     <>
@@ -155,9 +163,11 @@ function PublicationWorkspace({
           key={`media-${textRevision}-${brandId}`}
           brandId={brandId}
           defaultPrompt={mediaPrompt}
-          defaultFormat={text?.format === "" ? undefined : text?.format}
+          defaultFormat={
+            activeText?.format === "" ? undefined : activeText?.format
+          }
           defaultMediaType={
-            text?.mediaType === "" ? undefined : text?.mediaType
+            activeText?.mediaType === "" ? undefined : activeText?.mediaType
           }
           onGenerated={handleMediaGenerated}
         />
@@ -185,9 +195,9 @@ function PublicationWorkspace({
           mode="create"
           brandId={brandId}
           initial={{
-            originalPrompt: text?.prompt ?? "",
-            title: text?.title ?? "",
-            copy: text?.copy ?? "",
+            originalPrompt: activeText?.prompt ?? "",
+            title: activeText?.title ?? "",
+            copy: activeText?.copy ?? "",
           }}
           controllerRef={formRef}
           submitLabel="Crear borrador"

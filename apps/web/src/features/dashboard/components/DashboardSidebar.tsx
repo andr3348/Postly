@@ -24,6 +24,7 @@ import {
   ChevronRightIcon,
   UsersIcon,
   UserManagementIcon,
+  AiSettingsIcon,
 } from "@/shared/components/icons/DashboardIcons";
 
 interface DashboardSidebarProps {
@@ -57,6 +58,12 @@ const navItems: NavItem[] = [
   { name: "Biblioteca", href: "/dashboard/library", icon: LibraryIcon },
   { name: "Plantillas IA", href: "/dashboard/prompts", icon: SparklesIcon },
   { name: "Cuentas", href: "/dashboard/accounts", icon: UsersIcon },
+  {
+    name: "Configuración IA",
+    href: "/dashboard/ai-settings",
+    icon: AiSettingsIcon,
+    adminOnly: true,
+  },
   {
     name: "Usuarios",
     href: "/dashboard/users",

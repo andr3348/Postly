@@ -120,6 +120,7 @@ export class GetAnalyticsInsightUseCase {
 
     const prompts = buildAnalyticsInsightPrompt(brand, summary);
     const generated = await this.generator.generate({
+      brandId: brand.id,
       systemPrompt: prompts.systemPrompt,
       userPrompt: prompts.userPrompt,
       mode: 'INSIGHTS',

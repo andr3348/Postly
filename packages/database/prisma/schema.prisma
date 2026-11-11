@@ -205,6 +205,7 @@ model Brand {
   publications      Publication[]
   promptTemplates   PromptTemplate[]
   analyticsInsight  AnalyticsInsight?
+  aiSettings        BrandAiSettings?
   users             User[]
 
   createdAt DateTime @default(now())
@@ -238,6 +239,40 @@ model PromptTemplate {
   updatedAt DateTime @updatedAt
 
   @@index([brandId, isActive, sortOrder])
+}
+
+// Configuración de proveedores de IA por marca. Los secretos
+// (`geminiApiKey`, `falKey`, `r2SecretAccessKey`) se guardan cifrados con
+// AES-256-GCM (ENCRYPTION_KEY). Un campo nulo significa "usar el valor de
+// entorno como respaldo"; nunca se expone un secreto por HTTP.
+model BrandAiSettings {
+  id      String @id @default(cuid())
+  brandId String @unique
+  brand   Brand  @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  // Gemini (texto)
+  geminiApiKey            String? @db.Text
+  geminiTextModel         String?
+  geminiTextFallbackModel String?
+
+  // fal.ai (imagen y video)
+  falKey            String? @db.Text
+  falImageModel     String?
+  falVideoModel     String?
+  falPollIntervalMs Int?
+  falTimeoutMs      Int?
+
+  // Cloudflare R2 (almacenamiento de media)
+  r2AccountId       String?
+  r2AccessKeyId     String?
+  r2SecretAccessKey String? @db.Text
+  r2Bucket          String?
+  r2PublicBaseUrl   String? @db.Text
+  r2Endpoint        String? @db.Text
+  r2MaxUploadBytes  Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model ConnectedAccount {

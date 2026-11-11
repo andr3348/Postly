@@ -189,7 +189,10 @@ export function PublicationForm({
         copy: copy,
         mediaUrl: nextMediaUrl === "" ? undefined : nextMediaUrl,
         mediaType: nextMediaType,
-        modelMedia: emptyToUndefined(modelMedia),
+        modelMedia:
+          mode === "create"
+            ? emptyToUndefined(modelMedia)
+            : emptyToNull(modelMedia),
       };
       const parsed =
         mode === "create"
@@ -328,6 +331,12 @@ export function PublicationForm({
 function emptyToUndefined(value: string): string | undefined {
   const trimmed = value.trim();
   return trimmed === "" ? undefined : trimmed;
+}
+
+/** En edición, `null` limpia el modelo de media guardado. */
+function emptyToNull(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
