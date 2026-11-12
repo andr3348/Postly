@@ -10,21 +10,23 @@
 
 | Archivo | Descripción |
 |---|---|
-| `Postly_Proyecto_Mejora_SENATI.pptx` | Presentación editable de 19 diapositivas, con notas del expositor embebidas. |
+| `Postly_Proyecto_Mejora_SENATI.pptx` | Presentación editable de 18 diapositivas, con notas del expositor embebidas. |
 | `Postly_Proyecto_Mejora_SENATI.pdf` | Versión PDF para respaldo y proyección. |
 | `Guion_Expositor.md` | Guion de 15 minutos, tiempos acumulados, preguntas del jurado y checklist. |
 
 ## Estructura
 
-- 18 diapositivas visibles + 1 anexo de referencias.
+- 17 diapositivas visibles + 1 anexo de referencias.
 - Contexto, problemática, objetivos y justificación.
-- Siete diapositivas UML: componentes, casos de uso, clases 1/2, clases 2/2, secuencia, estados y despliegue.
-- Producto en acción: módulo de gestión e IA generativa complementaria.
+- Siete diapositivas UML a pantalla completa: componentes, casos de uso, clases 1/2, clases 2/2, secuencia, estados y despliegue.
+- Producto en acción: gestión, aprobación y analytics con insights de IA.
 - KPIs, cronograma, conclusiones y referencias.
 
 ## Criterios aplicados
 
-- Diagramas UML con fondo oscuro y texto blanco.
+- **Todas las diapositivas con tema oscuro**, fondo `#0B1F33` y texto blanco.
+- Texto principal grande (18–22 pt) y poco texto por diapositiva.
+- Diagramas UML a pantalla completa, con texto ampliado para proyector a 2–3 metros.
 - Diagrama de clases partido en dos vistas para mejorar la legibilidad.
 - Diagrama de casos de uso con relaciones `include` y `extend`.
 - El frente de IA de Diego Andree se enfoca en **insights de métricas**.
