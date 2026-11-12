@@ -2,7 +2,7 @@
 
 **Expositor:** Diego Andree  
 **Duración objetivo:** 15 minutos  
-**Formato:** 18 diapositivas (17 visibles + 1 anexo de referencias)  
+**Formato:** 26 diapositivas: 18 principales (17 visibles + referencias) + 8 anexos UML  
 **Enfoque:** la exposición prioriza gestión, arquitectura y analytics con insights de IA. El frente de IA generativa fue desarrollado por Andy y se presenta como componente complementario.
 
 ---
@@ -46,6 +46,8 @@
 | 16 | Cronograma | 0:35 | 13:55 |
 | 17 | Conclusiones | 0:30 | 14:25 |
 | 18 | Referencias (anexo) | — | — |
+
+> Los anexos 19–26 no se exponen en los 15 minutos; quedan como material de apoyo para preguntas del jurado.
 
 ---
 
@@ -271,6 +273,23 @@
 
 ---
 
+### Anexos UML 19–26 (no se exponen)
+
+| # | Anexo | Diagrama del repo |
+|---|---|---|
+| 19 | Despliegue VPS | `09_despliegue.puml` |
+| 20 | Secuencia de aprobación | `05_secuencia_aprobacion.puml` |
+| 21 | Secuencia de despacho | `06_secuencia_despacho.puml` |
+| 22 | Paquetes del monorepo | `08_paquetes_monorepo.puml` |
+| 23 | Módulo Clean Architecture | `08b_paquetes_modulo.puml` |
+| 24 | Puertos y adaptadores | `03b_puertos_adaptadores.puml` |
+| 25 | Clases de generación | `03c_clases_generacion_analitica.puml` |
+| 26 | Clases de analítica | `03c_clases_generacion_analitica.puml` |
+
+> El despliegue real de la demo está en la diapositiva 13; el anexo 19 conserva la topología VPS del repositorio.
+
+---
+
 ## 4. Preguntas probables del jurado
 
 | Pregunta | Respuesta corta |
@@ -297,6 +316,7 @@
 - [ ] Tener a mano el repositorio y los diagramas originales por si el jurado pide profundizar.
 - [ ] No afirmar resultados medidos: los KPIs son metas del README.
 - [ ] No afirmar CI/CD con GitHub Actions ni TikTok en producción.
+- [ ] Recordar que los anexos 19–26 son de apoyo; no se recorren en los 15 minutos.
 - [ ] Cerrar con la idea fuerza: **publicar más rápido, con menos errores y total trazabilidad**.
 
 ---
