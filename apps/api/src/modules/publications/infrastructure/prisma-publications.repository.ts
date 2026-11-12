@@ -81,6 +81,7 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
         modelText: data.modelText,
         modelMedia: data.modelMedia,
         tokensUsed: data.tokensUsed,
+        promptTemplateId: data.promptTemplateId,
       },
     });
     return toDomainPublication(row);
@@ -95,6 +96,7 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
         copy: data.copy,
         mediaUrl: data.mediaUrl,
         mediaType: data.mediaType,
+        modelMedia: data.modelMedia,
         status: data.status,
         scheduledAt: data.scheduledAt,
         approvedById: data.approvedById,

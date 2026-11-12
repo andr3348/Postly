@@ -30,6 +30,7 @@ export interface CreatePublicationData {
   readonly modelText?: string;
   readonly modelMedia?: string;
   readonly tokensUsed?: number | null;
+  readonly promptTemplateId?: string;
 }
 
 export interface UpdatePublicationData {
@@ -38,6 +39,7 @@ export interface UpdatePublicationData {
   readonly copy?: string;
   readonly mediaUrl?: string;
   readonly mediaType?: PublicationMediaType;
+  readonly modelMedia?: string | null;
   readonly status?: PublicationStatus;
   readonly scheduledAt?: Date | null;
   readonly approvedById?: string | null;

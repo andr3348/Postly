@@ -1,5 +1,5 @@
 import { buildBrandPrompt } from '../../../../src/modules/generation/application/build-brand-prompt.js';
-import { BASE_BRAND } from './test-stubs.js';
+import { BASE_BRAND, BASE_PROMPT_TEMPLATE } from './test-stubs.js';
 
 describe('buildBrandPrompt', () => {
   it('incluye el contexto de marca y las ideas que no debe repetir', () => {
@@ -40,6 +40,22 @@ describe('buildBrandPrompt', () => {
       'Output language: neutral Latin American Spanish.',
     );
     expect(prompts.systemPrompt).not.toContain('Eres un redactor senior');
+  });
+
+  it('incluye la plantilla de texto y media cuando se selecciona', () => {
+    const prompts = buildBrandPrompt(
+      BASE_BRAND,
+      {
+        brandId: BASE_BRAND.id,
+        mode: 'COPY',
+        templateId: BASE_PROMPT_TEMPLATE.id,
+      },
+      BASE_PROMPT_TEMPLATE,
+    );
+
+    expect(prompts.systemPrompt).toContain(BASE_PROMPT_TEMPLATE.name);
+    expect(prompts.systemPrompt).toContain(BASE_PROMPT_TEMPLATE.textPrompt);
+    expect(prompts.systemPrompt).toContain(BASE_PROMPT_TEMPLATE.mediaPrompt);
   });
 
   it('adapta el mediaPrompt al formato Reel', () => {

@@ -1,9 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { BrandNotFoundError } from '../../../shared/errors.js';
+import {
+  BrandNotFoundError,
+  PromptTemplateNotFoundError,
+} from '../../../shared/errors.js';
 import {
   BRANDS_REPOSITORY,
   type BrandsRepository,
 } from '../../brand/domain/ports/brands.repository.js';
+import {
+  PROMPT_TEMPLATES_REPOSITORY,
+  type PromptTemplatesRepository,
+} from '../../prompt-templates/domain/ports/prompt-templates.repository.js';
+import type { PromptTemplate } from '../../prompt-templates/domain/prompt-template.entity.js';
 import { buildBrandPrompt } from './build-brand-prompt.js';
 import { parseGeneratedText } from './parse-generated-text.js';
 import type {
@@ -20,6 +28,8 @@ export class GenerateTextUseCase {
   constructor(
     @Inject(BRANDS_REPOSITORY) private readonly brands: BrandsRepository,
     @Inject(LLM_TEXT_GENERATOR) private readonly generator: LlmTextGenerator,
+    @Inject(PROMPT_TEMPLATES_REPOSITORY)
+    private readonly promptTemplates: PromptTemplatesRepository,
   ) {}
 
   async execute(input: GenerateTextInput): Promise<GenerateTextResult> {
@@ -28,7 +38,8 @@ export class GenerateTextUseCase {
       throw new BrandNotFoundError(input.brandId);
     }
 
-    const prompts = buildBrandPrompt(brand, input);
+    const template = await this.loadTemplate(input);
+    const prompts = buildBrandPrompt(brand, input, template);
     const generated = await this.generator.generate({
       brandId: input.brandId,
       systemPrompt: prompts.systemPrompt,
@@ -47,5 +58,21 @@ export class GenerateTextUseCase {
       ideas: content.ideas ?? [],
       variants: content.variants ?? [],
     };
+  }
+
+  private async loadTemplate(
+    input: GenerateTextInput,
+  ): Promise<PromptTemplate | undefined> {
+    if (input.templateId === undefined) {
+      return undefined;
+    }
+    const template = await this.promptTemplates.findByIdForBrand(
+      input.templateId,
+      input.brandId,
+    );
+    if (template === null || !template.isActive) {
+      throw new PromptTemplateNotFoundError(input.templateId);
+    }
+    return template;
   }
 }

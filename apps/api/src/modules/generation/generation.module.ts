@@ -5,8 +5,10 @@ import {
 } from '../ai-settings/domain/ports/ai-config.resolver.js';
 import { AiSettingsModule } from '../ai-settings/ai-settings.module.js';
 import { BrandModule } from '../brand/brand.module.js';
+import { PromptTemplatesModule } from '../prompt-templates/prompt-templates.module.js';
 import { PublicationsModule } from '../publications/publications.module.js';
 import { GenerateAgentUseCase } from './application/generate-agent.use-case.js';
+import { GenerateMediaUseCase } from './application/generate-media.use-case.js';
 import { GenerateTextUseCase } from './application/generate-text.use-case.js';
 import { LLM_TEXT_GENERATOR } from './domain/ports/llm-text-generator.port.js';
 import { MEDIA_GENERATOR } from './domain/ports/media-generator.port.js';
@@ -17,18 +19,24 @@ import { R2MediaStorage } from './infrastructure/r2-media.storage.js';
 import { GenerationController } from './presentation/generation.controller.js';
 
 /**
- * Generación de contenido con IA: texto (stateless) y modo agente (texto →
- * media en fal.ai → copia a R2 → borrador persistido). Depende de
- * PublicationsModule para reusar el alta de borradores.
+ * Generación de contenido con IA: pasos separados de texto y media
+ * (stateless) más el modo agente que los encadena y persiste el borrador.
+ * Depende de PublicationsModule para reusar el alta de borradores.
  *
  * Los adaptadores de media se arman con `useFactory` para que sus hooks de
  * test (fetch/cliente S3/sleep) no entren en los metadatos de DI.
  */
 @Module({
-  imports: [AiSettingsModule, BrandModule, PublicationsModule],
+  imports: [
+    AiSettingsModule,
+    BrandModule,
+    PromptTemplatesModule,
+    PublicationsModule,
+  ],
   controllers: [GenerationController],
   providers: [
     GenerateTextUseCase,
+    GenerateMediaUseCase,
     GenerateAgentUseCase,
     { provide: LLM_TEXT_GENERATOR, useClass: GeminiTextGenerator },
     {

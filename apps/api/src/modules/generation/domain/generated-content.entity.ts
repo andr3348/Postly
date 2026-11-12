@@ -40,6 +40,8 @@ export interface GenerateTextInput {
   readonly format?: GenerationFormat;
   readonly mediaType?: GenerationMediaType;
   readonly excludeIdeas?: readonly string[];
+  /** Plantilla de prompt opcional que guía texto y media. */
+  readonly templateId?: string;
 }
 
 /** Resultado ya validado que consume el controller. */

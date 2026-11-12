@@ -39,6 +39,36 @@ export interface GenerateTextResponse {
   readonly variants: GeneratedVariant[];
 }
 
+export interface GenerateCopyPayload {
+  readonly brandId: string;
+  readonly prompt?: string;
+  readonly platform?: AiGenerationPlatform;
+  readonly format?: AiGenerationFormat;
+  readonly mediaType?: AiGenerationMediaType;
+  readonly templateId?: string;
+}
+
+export interface GenerateCopyResponse {
+  readonly model: string;
+  readonly tokensUsed: number | null;
+  readonly variants: GeneratedVariant[];
+}
+
+export interface GenerateMediaPayload {
+  readonly brandId: string;
+  readonly prompt: string;
+  readonly mediaType: AiGenerationMediaType;
+  readonly format?: AiGenerationFormat;
+}
+
+export interface GenerateMediaResponse {
+  readonly url: string;
+  readonly key: string;
+  readonly model: string;
+  readonly contentType: string;
+  readonly mediaType: AiGenerationMediaType;
+}
+
 export interface GenerateAgentPayload {
   readonly brandId: string;
   readonly prompt: string;
@@ -55,13 +85,42 @@ export function generateText(payload: GenerateTextPayload): Promise<GenerateText
   });
 }
 
+/** Paso 1: genera solo el texto (variantes) sin persistir nada. */
+export function generateCopy(payload: GenerateCopyPayload): Promise<GenerateCopyResponse> {
+  return apiJson<GenerateCopyResponse>("/v1/generations/copy", {
+    method: "POST",
+    data: payload,
+  });
+}
+
+/** Paso 2: genera la media, la sube a R2 y devuelve la URL pública. */
+export function generateMedia(payload: GenerateMediaPayload): Promise<GenerateMediaResponse> {
+  return apiJson<GenerateMediaResponse>("/v1/generations/media", {
+    method: "POST",
+    data: payload,
+  });
+}
+
 /**
- * Modo agente: el backend genera texto y media, copia la media a R2 y crea el
- * borrador en el mismo request. Devuelve la publicación creada (DRAFT).
+ * Atajo encadenado (API-only): genera texto y media, copia la media a R2 y crea
+ * el borrador en el mismo request. La UI usa `generateCopy` + `generateMedia`.
  */
 export function generateAgent(payload: GenerateAgentPayload): Promise<Publication> {
   return apiJson<Publication>("/v1/generations/agent", {
     method: "POST",
     data: payload,
   });
+}
+
+/** Une copy + hashtags con la misma regla que el backend. */
+export function variantToCopy(variant: GeneratedVariant): string {
+  const hashtags = variant.hashtags
+    .map((tag) => tag.trim())
+    .filter((tag) => tag !== "")
+    .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
+    .join(" ");
+
+  return [variant.copy.trim(), hashtags]
+    .filter((part) => part !== "")
+    .join("\n\n");
 }

@@ -23,6 +23,7 @@ const BASE_PUBLICATION: Publication = {
   modelText: 'manual',
   modelMedia: null,
   tokensUsed: null,
+  promptTemplateId: null,
   title: 'Título base',
   copy: 'copy',
   mediaUrl: 'https://postly.test/m.jpg',

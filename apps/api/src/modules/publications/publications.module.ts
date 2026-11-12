@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../shared/prisma/prisma.module.js';
 import { BrandModule } from '../brand/brand.module.js';
+import { PromptTemplatesModule } from '../prompt-templates/prompt-templates.module.js';
 import { CreatePublicationUseCase } from './application/create-publication.use-case.js';
 import { UpdateDraftUseCase } from './application/update-draft.use-case.js';
 import { SubmitPublicationUseCase } from './application/submit-publication.use-case.js';
@@ -36,7 +37,7 @@ import { PublicationBrandGuard } from './infrastructure/publication-brand.guard.
  * marca al crear); la autorización por rol vive en los casos de uso.
  */
 @Module({
-  imports: [PrismaModule, BrandModule],
+  imports: [PrismaModule, BrandModule, PromptTemplatesModule],
   controllers: [PublicationsController],
   providers: [
     PublicationBrandGuard,

@@ -1,4 +1,5 @@
 import { GenerateAgentUseCase } from '../../../../src/modules/generation/application/generate-agent.use-case.js';
+import { GenerateMediaUseCase } from '../../../../src/modules/generation/application/generate-media.use-case.js';
 import { GenerateTextUseCase } from '../../../../src/modules/generation/application/generate-text.use-case.js';
 import type { MediaGenerator } from '../../../../src/modules/generation/domain/ports/media-generator.port.js';
 import type { MediaStorage } from '../../../../src/modules/generation/domain/ports/media-storage.port.js';
@@ -11,6 +12,7 @@ import {
 import {
   stubBrandsRepository as stubGenerationBrands,
   stubLlmTextGenerator,
+  stubPromptTemplatesRepository,
 } from './test-stubs.js';
 
 const VARIANT = {
@@ -30,6 +32,7 @@ function buildUseCase(variant = VARIANT) {
   const generateText = new GenerateTextUseCase(
     stubGenerationBrands(),
     stubLlmTextGenerator(variantsText(variant)),
+    stubPromptTemplatesRepository(),
   );
   const generate = vi.fn().mockResolvedValue({
     url: 'https://fal.test/media.mp4',
@@ -40,13 +43,17 @@ function buildUseCase(variant = VARIANT) {
     .fn()
     .mockResolvedValue('https://cdn.test/publications/media.mp4');
   const assertConfigured = vi.fn();
-  const useCase = new GenerateAgentUseCase(
-    generateText,
+  const generateMedia = new GenerateMediaUseCase(
     { generate } as MediaGenerator,
     { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+  );
+  const useCase = new GenerateAgentUseCase(
+    generateText,
+    generateMedia,
     new CreatePublicationUseCase(
       stubPublicationsRepository(),
       stubPublicationBrands(),
+      stubPromptTemplatesRepository(),
     ),
   );
 
@@ -149,11 +156,13 @@ describe('GenerateAgentUseCase', () => {
     const uploadFromUrl = vi.fn();
     const useCase = new GenerateAgentUseCase(
       generateText,
-      { generate } as unknown as MediaGenerator,
-      {
-        assertConfigured: vi.fn(),
-        uploadFromUrl,
-      } as unknown as MediaStorage,
+      new GenerateMediaUseCase(
+        { generate } as unknown as MediaGenerator,
+        {
+          assertConfigured: vi.fn(),
+          uploadFromUrl,
+        } as unknown as MediaStorage,
+      ),
       {} as CreatePublicationUseCase,
     );
 
@@ -187,8 +196,10 @@ describe('GenerateAgentUseCase', () => {
     });
     const useCase = new GenerateAgentUseCase(
       { execute } as unknown as GenerateTextUseCase,
-      { generate } as unknown as MediaGenerator,
-      { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+      new GenerateMediaUseCase(
+        { generate } as unknown as MediaGenerator,
+        { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+      ),
       {} as CreatePublicationUseCase,
     );
 

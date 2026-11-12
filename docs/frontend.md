@@ -2,7 +2,7 @@
 
 > Estado: Autenticación tradicional completada (login, multisesión y logout con revocación); el alta de cuentas es exclusiva de ADMIN desde `/dashboard/users`. Dashboard Shell y Profile implementados con soporte responsive y temas claro/oscuro.
 > Integración con backend NestJS activa mediante cookies HttpOnly, sesión sincronizada cliente y proxy `/api`.
-> Asistente IA de ideas (Gemini) y modo Agente integrados en la creación de publicaciones.
+> Generación de texto (Gemini) y media (fal.ai/R2) en pasos separados, plantillas de prompt por marca y modo Agente como atajo API-only.
 > Biblioteca de medios (`/dashboard/library`) completada sobre R2/fal.ai (solo lectura).
 
 ## 1. Arquitectura Híbrida: App Router + Feature-Driven
@@ -36,8 +36,13 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`). El backend filtra la lista: un usuario con marca solo ve la suya y el switcher la selecciona automáticamente.
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.
 - **`src/features/ai`:**
-  - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (solo `IDEAS`) y `POST /api/v1/generations/agent`.
-  - `components/AiAssistantPanel.tsx`: panel con las pestañas Agente e Ideas; las ideas son acumulativas con "Más ideas".
+  - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (solo `IDEAS`), `/copy` (variantes de texto), `/media` (imagen/video fal + R2) y `/agent` (atajo encadenado API-only).
+  - `components/CopyGeneratorPanel.tsx`: paso 1 de creación; genera variantes y prellena el formulario sin persistir.
+  - `components/MediaGeneratorPanel.tsx`: paso 2; genera imagen/video, lo sube a R2 y actualiza la media del formulario.
+  - `components/AiAssistantPanel.tsx`: panel de ideas para el editor; las ideas son acumulativas con "Más ideas". La pestaña Agente solo queda como compatibilidad API, no se usa en la UI nueva.
+- **`src/features/prompts`:**
+  - `api.ts`: contrato tipado de `GET/POST/PATCH/DELETE /v1/prompt-templates` y `POST .../seed-defaults`, con caché invalidable por marca.
+  - `components/PromptsManager.tsx` y `PromptForm.tsx`: CRUD de plantillas por marca, activación/desactivación, carga de las 5 plantillas sugeridas y defaults de plataforma/formato/media.
 - **`src/features/library`:**
   - `api.ts`: contrato tipado de `GET /publications/media` (solo publicaciones con media fal, paginadas de 24 en 24).
   - `components/MediaLibrary.tsx`: grid responsive con filtros por tipo, previews, paginación y modal de detalle; solo lectura y copia de URL.
@@ -90,10 +95,11 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Marcas                             | `/dashboard/brands`             | Completado    | `GET /brands` para ambos roles; crear/editar/eliminar y logo (`POST /uploads?kind=brand-logo` + `PATCH /brands/:id`) solo ADMIN. MARKETING ve las tarjetas en modo lectura + contexto global (`BrandProvider`) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
-| Crear publicación                  | `/dashboard/publications/new`   | Completado    | `POST /publications` (borrador de la marca activa: título opcional, descripción y media subida a R2 con `POST /uploads?kind=publication-media`) → redirige al detalle; panel IA con Ideas (`POST /api/v1/generations/text`, stateless) o Agente (`POST /api/v1/generations/agent`, texto + media + DRAFT) |
+| Crear publicación                  | `/dashboard/publications/new`   | Completado    | Flujo en 3 pasos: `/api/v1/generations/copy` (texto stateless) → `/api/v1/generations/media` (imagen/video fal + R2) → `POST /publications` (DRAFT de la marca activa con `modelText`/`modelMedia`). La media manual sigue usando `POST /uploads?kind=publication-media`; el Agente (`/api/v1/generations/agent`) queda como atajo API-only |
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | `GET /brands/:id/accounts` para ambos roles; conectar/renovar/desvincular (OAuth de Meta y LinkedIn, CRUD anidado, `POST /verify` manual) solo ADMIN. MARKETING ve el estado y los badges `EXPIRED` en modo lectura |
+| Plantillas IA                     | `/dashboard/prompts`            | Completado    | `GET /v1/prompt-templates?brandId=` + `POST`/`PATCH`/`DELETE` de plantillas por marca + `POST /v1/prompt-templates/seed-defaults`; defaults opcionales de plataforma/formato/media |
 | Configuración de IA (solo ADMIN)   | `/dashboard/ai-settings`        | Completado    | `GET /brands/:id/ai-settings` + `PUT` (claves/modelos de Gemini, fal.ai y R2 por marca) + `POST .../verify` por proveedor. Secretos cifrados y nunca devueltos; MARKETING no ve la vista |
 | Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /analytics/insights` (Gemini cacheado por hash) |
 
@@ -121,40 +127,37 @@ contenido) para que el logo reaccione al switcher y a las ediciones.
   distinción `FEED`/`REEL` se conserva para trazabilidad y para elegir el flujo
   de Facebook; ver `docs/n8n.md` §3.
 
-### 4.2 Asistente IA (Gemini + modo agente fal.ai)
+### 4.2 Generación de texto y media (Gemini + fal.ai/R2)
 
-En `/dashboard/publications/new` (y en el editor unificado) el panel
-`AiAssistantPanel` vive en la misma vista que el formulario manual, arriba en
-pantallas pequeñas:
+La creación (`/dashboard/publications/new`) usa tres pasos en la misma vista:
 
-- **Pestañas Agente | Ideas.** Al crear, **Agente** es la opción por defecto; en
-  edición se oculta (`hideAgent`) porque crearía otro borrador y solo queda
-  **Ideas**.
-- **Agente (solo al crear):** exige marca activa, brief, plataforma y formato
-  (`REEL` solo Facebook/Instagram). Un único request a
-  `POST /api/v1/generations/agent`: el backend genera el texto (Gemini), la
-  media (fal.ai: imagen FLUX en Feed / video Kling en Reel), la copia a R2 y crea
-  el `DRAFT`. El frontend invalida el caché y navega al editor del borrador
-  (`/dashboard/publications/:id/edit`); el formulario muestra la media ya
-  guardada en R2 en su vista previa (imagen o video), sin pedir una URL. El
-  botón avisa que el video puede tardar minutos; si falla, muestra el mensaje
-  del backend y **Reintentar** solo cuando `retryable` es `true`.
-- **Ideas:** genera 3 tarjetas con título, ángulo, hook, por qué funciona y
-  formato sugerido. **Más ideas** vuelve a llamar al endpoint enviando
-  `excludeIdeas` con los títulos ya mostrados, y **anexa** las nuevas tarjetas
-  (no reemplaza). Las ideas son solo inspiración: no rellenan el formulario ni
-  crean publicaciones.
-- **Ideas es stateless:** no crea publicaciones ni escribe en la base de datos.
-  La media se agrega manualmente en el formulario. El Agente sí persiste el
-  `DRAFT` con el `modelText` real (incluido el fallback); un borrador escrito
-  manualmente queda como `"manual"`.
-- El panel envía plataforma, formato (`FEED`/`REEL`) y tipo de media opcionales
-  para adaptar las ideas. En modo agente, `REEL` fuerza video y el selector de
-  media se deshabilita.
-- Si Gemini/fal.ai fallan, el panel muestra un mensaje en español según la
-  causa; cuando el API marca `retryable`, aparece **Reintentar**, que repite la
-  misma solicitud (ideas o agente). Si no es reintentable (configuración,
-  autenticación, seguridad), solo se muestra el mensaje.
+- **Paso 1 — `CopyGeneratorPanel`:** brief, plantilla opcional, plataforma,
+  formato y tipo de media. Llama a `POST /api/v1/generations/copy` (stateless)
+  y muestra 3 variantes con título, copy, hashtags y `mediaPrompt`. Al elegir
+  una plantilla se precargan sus defaults y sus guías de texto/media; al elegir
+  una variante se prellena `title`, `copy`, `originalPrompt`, `modelText` y
+  `promptTemplateId` del formulario sin crear nada.
+- **Paso 2 — `MediaGeneratorPanel`:** recibe el `mediaPrompt` sugerido
+  (editable), llama a `POST /api/v1/generations/media`, sube la imagen/video a
+  R2 y actualiza la media del formulario con
+  `PublicationFormHandle.setMedia` sin remontarlo. `REEL` fuerza video 9:16;
+  Feed usa 1:1.
+- **Paso 3 — `PublicationForm`:** revisar/editar y `POST /publications` con
+  `modelText` y `modelMedia`. La biblioteca lista solo publicaciones con
+  `modelMedia`, es decir, media generada por IA.
+
+En el editor (`/dashboard/publications/:id/edit`) se mantiene
+`AiAssistantPanel` en modo Ideas (sin Agente) y se agrega
+`MediaGeneratorPanel` para regenerar la media del borrador; guardar hace
+`PATCH /publications/:id`.
+
+- **Copy y media son stateless:** no crean publicaciones ni escriben en la base
+  de datos. El `DRAFT` se crea recién en el paso 3. El modo Agente
+  (`POST /api/v1/generations/agent`) sigue disponible como atajo API-only que
+  encadena texto + media + DRAFT, pero la UI ya no lo usa.
+- El Agente conserva el botón **Reintentar** cuando el API marca
+  `retryable`; los paneles de copy/media muestran el mensaje de error en
+  español y permiten volver a ejecutar la generación.
 - Las instrucciones del modelo se escriben en inglés, pero todo el contenido
   generado se devuelve en español neutro latinoamericano; la interfaz y los
   mensajes de error permanecen en español.
@@ -172,9 +175,9 @@ pantallas pequeñas:
   (`/dashboard/publications/:id/edit`) comparten el mismo grid y
   `PublicationForm`; el modal "Editar borrador" del detalle se eliminó.
 - `PublicationEditor` carga el borrador con `getPublicationCached`, usa el
-  `brandId` del propio borrador, oculta la pestaña Agente (queda solo Ideas) y
-  precarga todos los campos (incluido el título). Solo se edita `DRAFT`: si el
-  estado avanzó,
+  `brandId` del propio borrador, oculta la pestaña Agente (queda solo Ideas),
+  agrega `MediaGeneratorPanel` para regenerar la media y precarga todos los
+  campos (incluido el título). Solo se edita `DRAFT`: si el estado avanzó,
   muestra un aviso con enlace al detalle.
 - Guardar hace `PATCH /publications/:id` con `updateDraftFormSchema`, invalida
   el caché de publicaciones y vuelve al detalle. El botón "Editar borrador" del
@@ -288,9 +291,9 @@ pantallas pequeñas:
   media completa, título, tipo, fecha de creación, **Copiar URL** (Clipboard
   API, con la URL visible como respaldo) y **Ver publicación**.
 - No hay acciones de subida, borrado ni reutilización. Las URLs agregadas
-  manualmente no aparecen porque la fuente de verdad es la media de una
-  publicación creada en modo Agente. El estado vacío lo explica y enlaza a
-  `/dashboard/publications/new`.
+  manualmente no aparecen porque la fuente de verdad es `modelMedia`, la media
+  generada en el paso 2 de creación o en el editor. El estado vacío lo explica
+  y enlaza a `/dashboard/publications/new`.
 
 ### 4.6 Configuración de IA por marca (`/dashboard/ai-settings`)
 
@@ -309,6 +312,21 @@ pantallas pequeñas:
 - **Guardar configuración** hace `PUT` y refresca flags, fechas y valores no
   secretos. La prioridad efectiva es `DB → .env → default` (ver
   `docs/backend.md` §11).
+
+### 4.7 Plantillas IA (`/dashboard/prompts`)
+
+- Vista por marca para crear, editar, activar/desactivar y eliminar plantillas
+  de prompt. Cada plantilla define `textPrompt`, `mediaPrompt` y defaults
+  opcionales (`defaultPlatform`, `defaultFormat`, `defaultMediaType`).
+- Si la marca no tiene plantillas, la vista ofrece **Cargar plantillas
+  sugeridas** (`POST /v1/prompt-templates/seed-defaults`). Las marcas nuevas
+  reciben 5 plantillas base al crearse.
+- En la creación de publicaciones, el selector de plantilla del paso 1 envía
+  `templateId` a `/generations/copy` y usa el `mediaPrompt` de la plantilla como
+  respaldo del paso 2. El `promptTemplateId` se guarda en el DRAFT para
+  auditoría.
+- Los cambios invalidan la caché de plantillas de la marca, así que el selector
+  de creación ve la lista actualizada sin recargar la página.
 
 ## 5. Analytics e Insights por IA (requisito de tesis)
 

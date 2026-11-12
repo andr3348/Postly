@@ -1,5 +1,6 @@
 import { BrandNotFoundError } from '../../../../src/shared/errors.js';
 import { CreateBrandUseCase } from '../../../../src/modules/brand/application/create-brand.use-case.js';
+import type { SeedDefaultPromptTemplatesUseCase } from '../../../../src/modules/prompt-templates/application/seed-default-prompt-templates.use-case.js';
 import { DeleteBrandUseCase } from '../../../../src/modules/brand/application/delete-brand.use-case.js';
 import { GetBrandUseCase } from '../../../../src/modules/brand/application/get-brand.use-case.js';
 import { GetBrandsUseCase } from '../../../../src/modules/brand/application/get-brands.use-case.js';
@@ -8,7 +9,10 @@ import { BASE_BRAND, stubBrandsRepository } from './test-stubs.js';
 
 describe('CreateBrandUseCase', () => {
   it('creates the brand with the given data', async () => {
-    const useCase = new CreateBrandUseCase(stubBrandsRepository());
+    const useCase = new CreateBrandUseCase(
+      stubBrandsRepository(),
+      { execute: async () => [] } as unknown as SeedDefaultPromptTemplatesUseCase,
+    );
 
     const brand = await useCase.execute({ name: 'Nueva Marca' });
 

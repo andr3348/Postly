@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Brand } from '../domain/brand.entity.js';
 import {
   BRANDS_REPOSITORY,
   type BrandsRepository,
 } from '../domain/ports/brands.repository.js';
+import { SeedDefaultPromptTemplatesUseCase } from '../../prompt-templates/application/seed-default-prompt-templates.use-case.js';
 
 export interface CreateBrandInput {
   readonly name: string;
@@ -17,12 +18,15 @@ export interface CreateBrandInput {
 
 @Injectable()
 export class CreateBrandUseCase {
+  private readonly logger = new Logger(CreateBrandUseCase.name);
+
   constructor(
     @Inject(BRANDS_REPOSITORY) private readonly brands: BrandsRepository,
+    private readonly seedDefaultPrompts: SeedDefaultPromptTemplatesUseCase,
   ) {}
 
   async execute(input: CreateBrandInput): Promise<Brand> {
-    return this.brands.create({
+    const brand = await this.brands.create({
       name: input.name,
       logoUrl: input.logoUrl,
       websiteUrl: input.websiteUrl,
@@ -31,5 +35,17 @@ export class CreateBrandUseCase {
       aiTargetAudience: input.aiTargetAudience,
       defaultHashtags: input.defaultHashtags,
     });
+
+    // Las plantillas base son una comodidad: si fallara el seed, la marca ya
+    // quedó creada y se pueden volver a sembrar desde su página de plantillas.
+    await this.seedDefaultPrompts.execute(brand.id).catch((error: unknown) => {
+      this.logger.warn(
+        `No se pudieron sembrar las plantillas de la marca ${brand.id}: ${
+          error instanceof Error ? error.message : 'error desconocido'
+        }`,
+      );
+    });
+
+    return brand;
   }
 }

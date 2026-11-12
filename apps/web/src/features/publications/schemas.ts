@@ -39,6 +39,16 @@ const publicationTitleField = z
   .max(200, "El título es demasiado largo")
   .transform((value) => (value === "" ? null : value));
 
+const modelMediaValue = z
+  .string()
+  .trim()
+  .min(1, "Modelo inválido")
+  .max(200, "Modelo inválido")
+  .regex(/^[a-z0-9._:/-]+$/i, "Modelo inválido");
+
+const modelMediaField = modelMediaValue.optional();
+const nullableModelMediaField = modelMediaValue.nullable().optional();
+
 export const createPublicationFormSchema = z.object({
   brandId: z
     .string()
@@ -62,6 +72,7 @@ export const createPublicationFormSchema = z.object({
     .max(100, "Modelo inválido")
     .regex(/^[a-z0-9._-]+$/i, "Modelo inválido")
     .optional(),
+  modelMedia: modelMediaField,
 });
 
 export type CreatePublicationFormInput = z.infer<
@@ -82,6 +93,7 @@ export const updateDraftFormSchema = z.object({
     .optional(),
   mediaUrl: z.url("URL inválida").max(2000).optional(),
   mediaType: publicationMediaSchema.optional(),
+  modelMedia: nullableModelMediaField,
 });
 
 export type UpdateDraftFormInput = z.infer<typeof updateDraftFormSchema>;

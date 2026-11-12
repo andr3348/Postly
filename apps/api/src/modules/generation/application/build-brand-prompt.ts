@@ -1,4 +1,5 @@
 import type { Brand } from '../../brand/domain/brand.entity.js';
+import type { PromptTemplate } from '../../prompt-templates/domain/prompt-template.entity.js';
 import type {
   GenerateTextInput,
   GenerationMode,
@@ -24,6 +25,7 @@ const OUTPUT_LANGUAGE_RULE =
 export function buildBrandPrompt(
   brand: Brand,
   input: GenerateTextInput,
+  template?: PromptTemplate,
 ): BrandPrompts {
   const systemPrompt = [
     'You are a senior social media marketing copywriter.',
@@ -40,6 +42,15 @@ export function buildBrandPrompt(
         : 'None'
     }`,
     '',
+    ...(template === undefined
+      ? []
+      : [
+          'Content template (follow its intent, but never invent facts):',
+          `- Template: ${template.name} (${template.category})`,
+          `- Text guidance: ${template.textPrompt}`,
+          `- Media guidance: ${template.mediaPrompt}`,
+          '',
+        ]),
     'Mandatory rules:',
     `1. ${OUTPUT_LANGUAGE_RULE}`,
     '2. Respect the brand tone, voice, and target audience.',

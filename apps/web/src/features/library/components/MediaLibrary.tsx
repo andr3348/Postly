@@ -79,7 +79,7 @@ function BrandLibrary() {
             Biblioteca
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Imágenes y videos generados en el modo Agente · Marca: {brand.name}
+            Imágenes y videos generados con IA · Marca: {brand.name}
           </p>
         </div>
       </header>
@@ -497,19 +497,17 @@ function EmptyState({ mediaType }: { mediaType: PublicationMedia | null }) {
           : `Sin ${mediaName} en esta marca`}
       </h2>
       <p className="max-w-xl text-sm text-muted-foreground">
-        La media aparece aquí cuando creas una publicación con el modo{" "}
-        <strong className="font-semibold text-foreground/80 dark:text-foreground">
-          Agente
-        </strong>
-        . La biblioteca solo incluye archivos generados por fal.ai: no muestra
-        URLs agregadas manualmente ni permite subir, borrar o reutilizar media.
+        La media aparece aquí cuando generas la imagen o el video en el paso de
+        media y guardas el borrador. La biblioteca solo incluye archivos
+        generados por fal.ai: no muestra URLs agregadas manualmente ni permite
+        subir, borrar o reutilizar media.
       </p>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
         <Link
           href="/dashboard/publications/new"
           className="bg-primary text-primary-foreground text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:bg-primary/90 transition-colors duration-200"
         >
-          Crear con Agente
+          Crear publicación
         </Link>
         {mediaType !== null && (
           <Link

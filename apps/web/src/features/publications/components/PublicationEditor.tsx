@@ -1,15 +1,20 @@
 "use client";
 
-import { Suspense, use } from "react";
+import { Suspense, use, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { GenerateMediaResponse } from "@/features/ai/api";
 import { AiAssistantPanel } from "@/features/ai/components/AiAssistantPanel";
+import { MediaGeneratorPanel } from "@/features/ai/components/MediaGeneratorPanel";
 import {
   getPublicationCached,
   invalidatePublications,
   updateDraft,
 } from "@/features/publications/api";
-import { PublicationForm } from "@/features/publications/components/PublicationForm";
+import {
+  PublicationForm,
+  type PublicationFormHandle,
+} from "@/features/publications/components/PublicationForm";
 import { PublicationStatusBadge } from "@/features/publications/components/StatusBadges";
 import type {
   CreatePublicationFormInput,
@@ -17,9 +22,8 @@ import type {
 } from "@/features/publications/schemas";
 
 /**
- * Edición de un borrador con la misma vista que "Nueva publicación": panel IA
- * (solo Ideas, sin Agente porque crearía otro borrador) + formulario. Los
- * canales y el flujo siguen viviendo en el detalle.
+ * Edición de un borrador: ideas de texto, generación de media independiente y
+ * formulario para guardar. Los canales y el flujo siguen viviendo en el detalle.
  */
 export function PublicationEditor({ id }: { id: string }) {
   return (
@@ -38,7 +42,16 @@ export function PublicationEditor({ id }: { id: string }) {
 function EditorInner({ id }: { id: string }) {
   const router = useRouter();
   const publication = use(getPublicationCached(id, 0));
+  const formRef = useRef<PublicationFormHandle>(null);
   const detailHref = `/dashboard/publications/${id}`;
+
+  const handleMediaGenerated = (media: GenerateMediaResponse): void => {
+    formRef.current?.setMedia({
+      mediaUrl: media.url,
+      mediaType: media.mediaType,
+      modelMedia: media.model,
+    });
+  };
 
   const handleSave = async (
     data: CreatePublicationFormInput | UpdateDraftFormInput,
@@ -49,6 +62,7 @@ function EditorInner({ id }: { id: string }) {
       copy: data.copy,
       mediaUrl: data.mediaUrl,
       mediaType: data.mediaType,
+      modelMedia: data.modelMedia,
     });
     invalidatePublications();
     router.replace(detailHref);
@@ -92,11 +106,18 @@ function EditorInner({ id }: { id: string }) {
         </p>
       </div>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <AiAssistantPanel
-          key={publication.brandId}
-          brandId={publication.brandId}
-          hideAgent
-        />
+        <div className="flex flex-col gap-5">
+          <AiAssistantPanel
+            key={publication.brandId}
+            brandId={publication.brandId}
+            hideAgent
+          />
+          <MediaGeneratorPanel
+            key={`media-${publication.id}`}
+            brandId={publication.brandId}
+            onGenerated={handleMediaGenerated}
+          />
+        </div>
         <div
           id="publication-form"
           className="scroll-mt-6 bg-card border border-border rounded-[22px] p-6 shadow-xs"
@@ -118,7 +139,9 @@ function EditorInner({ id }: { id: string }) {
               copy: publication.copy,
               mediaUrl: publication.mediaUrl,
               mediaType: publication.mediaType,
+              modelMedia: publication.modelMedia ?? "",
             }}
+            controllerRef={formRef}
             submitLabel="Guardar cambios"
             onSubmit={handleSave}
             onCancel={() => router.push(detailHref)}
