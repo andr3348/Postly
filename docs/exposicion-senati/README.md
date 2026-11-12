@@ -25,7 +25,7 @@
 ## Criterios aplicados
 
 - **Todas las diapositivas con tema oscuro**, fondo `#0B1F33` y texto blanco.
-- Texto principal grande (18–22 pt) y poco texto por diapositiva.
+- Texto principal grande (16–22 pt) y poco texto por diapositiva.
 - Diagramas UML a pantalla completa, con texto ampliado para proyector a 2–3 metros.
 - Diagrama de clases partido en dos vistas para mejorar la legibilidad.
 - Diagrama de casos de uso con relaciones `include` y `extend`.
