@@ -2,7 +2,7 @@
 
 **Expositor:** Diego Andree  
 **Duración objetivo:** 15 minutos  
-**Formato:** 26 diapositivas: 18 principales (17 visibles + referencias) + 8 anexos UML  
+**Formato:** 18 diapositivas principales + `Anexo_UML_Postly` (9 diapositivas)  
 **Enfoque:** la exposición prioriza gestión, arquitectura y analytics con insights de IA. El frente de IA generativa fue desarrollado por Andy y se presenta como componente complementario.
 
 ---
@@ -47,7 +47,7 @@
 | 17 | Conclusiones | 0:30 | 14:25 |
 | 18 | Referencias (anexo) | — | — |
 
-> Los anexos 19–26 no se exponen en los 15 minutos; quedan como material de apoyo para preguntas del jurado.
+> El anexo UML va en un archivo aparte (`Anexo_UML_Postly`) y no se expone en los 15 minutos; queda como material de apoyo para preguntas del jurado.
 
 ---
 
@@ -273,20 +273,21 @@
 
 ---
 
-### Anexos UML 19–26 (no se exponen)
+### Anexo UML separado (9 diapositivas, no se expone)
 
 | # | Anexo | Diagrama del repo |
 |---|---|---|
-| 19 | Despliegue VPS | `09_despliegue.puml` |
-| 20 | Secuencia de aprobación | `05_secuencia_aprobacion.puml` |
-| 21 | Secuencia de despacho | `06_secuencia_despacho.puml` |
-| 22 | Paquetes del monorepo | `08_paquetes_monorepo.puml` |
-| 23 | Módulo Clean Architecture | `08b_paquetes_modulo.puml` |
-| 24 | Puertos y adaptadores | `03b_puertos_adaptadores.puml` |
-| 25 | Clases de generación | `03c_clases_generacion_analitica.puml` |
-| 26 | Clases de analítica | `03c_clases_generacion_analitica.puml` |
+| 1 | Portada del anexo | — |
+| 2 | Despliegue VPS | `09_despliegue.puml` |
+| 3 | Secuencia de aprobación | `05_secuencia_aprobacion.puml` |
+| 4 | Secuencia de despacho | `06_secuencia_despacho.puml` |
+| 5 | Paquetes del monorepo | `08_paquetes_monorepo.puml` |
+| 6 | Módulo Clean Architecture | `08b_paquetes_modulo.puml` |
+| 7 | Puertos y adaptadores | `03b_puertos_adaptadores.puml` |
+| 8 | Clases de generación | `03c_clases_generacion_analitica.puml` |
+| 9 | Clases de analítica | `03c_clases_generacion_analitica.puml` |
 
-> El despliegue real de la demo está en la diapositiva 13; el anexo 19 conserva la topología VPS del repositorio.
+> El despliegue real de la demo está en la diapositiva 13; el anexo 2 conserva la topología VPS del repositorio. El anexo es un archivo aparte: `Anexo_UML_Postly.pptx` / `.pdf`.
 
 ---
 
@@ -302,7 +303,7 @@
 | **¿Por qué usaron `include` y `extend`?** | `include` modela comportamiento obligatorio y compartido; `extend` modela variaciones opcionales, como generar con IA, aprobar, rechazar o generar un insight. |
 | **¿La IA de Diego y la de Andy son lo mismo?** | No. La IA de mi frente interpreta las métricas y genera insights; la de Andy es IA generativa: genera textos y multimedia. Comparten Gemini y el API, pero tienen propósitos distintos. |
 | **¿Qué falta para producción?** | Validar credenciales reales de Meta, fal.ai y R2; ejecutar el piloto; ampliar TikTok y video/analytics. El MVP funcional está al cierre de la semana 12. |
-| **¿Cómo se despliega?** | Docker sobre un VPS: Nginx, Next.js, NestJS, PostgreSQL y n8n. Los servicios de IA y redes se consumen por HTTPS; los secretos viven en el backend. |
+| **¿Cómo se despliega?** | La demo usa Cloudflare Workers (Next.js/OpenNext), Render (NestJS Docker), Supabase (PostgreSQL), R2 (media) y n8n en Oracle Cloud Always Free o Render paid. La topología VPS del repo está en el anexo 2. |
 
 ---
 
@@ -316,7 +317,7 @@
 - [ ] Tener a mano el repositorio y los diagramas originales por si el jurado pide profundizar.
 - [ ] No afirmar resultados medidos: los KPIs son metas del README.
 - [ ] No afirmar CI/CD con GitHub Actions ni TikTok en producción.
-- [ ] Recordar que los anexos 19–26 son de apoyo; no se recorren en los 15 minutos.
+- [ ] Llevar el `Anexo_UML_Postly` como archivo aparte; no se recorre en los 15 minutos.
 - [ ] Cerrar con la idea fuerza: **publicar más rápido, con menos errores y total trazabilidad**.
 
 ---
