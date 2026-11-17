@@ -11,7 +11,7 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 | `01_arquitectura_componentes.puml` | Ilustración 3 | Componentes, módulos y servicios externos |
 | `02_casos_uso.puml` | Ilustración 4 | Actores y CU01–CU09 |
 | `03_clases_dominio.puml` | Ilustración 5 | Entidades, enums y puertos del dominio |
-| `03b_clases_puertos.puml` | Anexo de Ilustración 5 | Puertos con métodos y adaptadores reales |
+| `03b_puertos_adaptadores.puml` | Anexo de Ilustración 5 | Puertos con métodos y adaptadores reales |
 | `03c_clases_generacion_analitica.puml` | Anexo de Ilustración 5 | Generación y analítica (vista complementaria) |
 | `04_secuencia_generacion.puml` | Ilustración 6 | Generación de texto → media → DRAFT |
 | `05_secuencia_aprobacion.puml` | Ilustración 7 | Aprobación/rechazo Human-in-the-loop |
