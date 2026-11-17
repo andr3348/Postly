@@ -10,8 +10,9 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 |---|---|---|
 | `01_arquitectura_componentes.puml` | Ilustración 3 | Componentes, módulos y servicios externos |
 | `02_casos_uso.puml` | Ilustración 4 | Actores y CU01–CU09 |
+| `02b_casos_uso_procesos.puml` | Anexo de Ilustración 4 | Casos de uso agrupados por procesos, actores y relaciones `include`/`extend` |
 | `03_clases_dominio.puml` | Ilustración 5 | Entidades, enums y puertos del dominio |
-| `03b_clases_puertos.puml` | Anexo de Ilustración 5 | Puertos con métodos y adaptadores reales |
+| `03b_puertos_adaptadores.puml` | Anexo de Ilustración 5 | Puertos con métodos y adaptadores reales |
 | `03c_clases_generacion_analitica.puml` | Anexo de Ilustración 5 | Generación y analítica (vista complementaria) |
 | `04_secuencia_generacion.puml` | Ilustración 6 | Generación de texto → media → DRAFT |
 | `05_secuencia_aprobacion.puml` | Ilustración 7 | Aprobación/rechazo Human-in-the-loop |
@@ -23,23 +24,24 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 
 ## Render
 
-Con JBang (instalado por SDKMAN) y Java:
+Con JBang (instalado por SDKMAN) y Java 21:
 
 ```bash
 # desde la raíz de Postly
-jbang net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tsvg docs/uml/*.puml
-jbang net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
+# --java 21 es necesario para 02b (layout ELK)
+jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tsvg docs/uml/*.puml
+jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
 ```
 
 Si se requiere más resolución para el expediente:
 
 ```bash
-PLANTUML_LIMIT_SIZE=8192 jbang net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
+PLANTUML_LIMIT_SIZE=8192 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
 ```
 
 ## Criterio de modelado
 
-> Los diagramas `03`, `04`, `05`, `06`, `08` y `08b` son densos. Para el
+> Los diagramas `02b`, `03`, `04`, `05`, `06`, `08` y `08b` son densos. Para el
 > expediente conviene insertarlos en página completa o en una sección horizontal.
 > `03b`, `03c` y `08b` son anexos de defensa; no necesitan ocupar una página del
 > cuerpo si el texto ya explica el flujo.
@@ -49,6 +51,10 @@ PLANTUML_LIMIT_SIZE=8192 jbang net.sourceforge.plantuml:plantuml:1.2026.9 -chars
   DTOs, controladores ni tipos generados por Prisma.
 - **Secuencias:** un flujo por caso de uso; los objetos son los participantes
   reales del backend (`Controller → UseCase → Port → Adapter`).
+- **Casos de uso por procesos:** `02b` agrupa los CU en P1–P5. Cada paquete
+  tiene un CU de proceso que incluye sus acciones; las relaciones `include`/
+  `extend` muestran las dependencias y la leyenda explica la continuidad
+  P2 → P3 → P4 → P5 → P2 sin flechas de secuencia entre CU.
 - **Paquetes:** 1:1 con las carpetas del monorepo; cada módulo de `apps/api`
   replica `domain → application → infrastructure → presentation`.
 - **Estilo:** paleta neutra (blanco/negro), sin iconos de PlantUML, sin

@@ -1,0 +1,146 @@
+@startuml 02b_casos_uso_procesos
+!include _style.puml
+
+' Este diagrama usa ELK para conservar los paquetes de proceso.
+' Requiere Java 21 al renderizar (ver README de docs/uml).
+!pragma layout elk
+
+skinparam nodesep 46
+skinparam ranksep 58
+
+title Casos de uso por procesos de la empresa\nPostly · Alma Quinta · Arequipa · 2026
+
+left to right direction
+
+actor "MARKETING\nOperador de contenido" as M
+actor "ADMIN\nSupervisor global" as A
+actor "n8n\nMotor de automatización" as N8N
+actor "Servicios de IA\nGemini · fal.ai · R2" as IA
+actor "Redes sociales\nMeta · LinkedIn" as REDES
+
+A --|> M
+
+rectangle "Postly\nPlataforma de contenido omnicanal" {
+
+  package "P1 · Acceso y configuración operativa" as P1 {
+    usecase "Configurar la\noperación" as P1CU
+    usecase "CU01\nGestionar acceso\ny sesiones" as CU01
+    usecase "CU02\nAdministrar usuarios\ny roles" as CU02
+    usecase "CU03\nAdministrar marcas" as CU03
+    usecase "CU04\nGestionar cuentas\nconectadas" as CU04
+    usecase "CU05\nAutorizar y verificar\ncuenta social" as CU05
+    usecase "CU06\nConfigurar proveedores\nde IA por marca" as CU06
+    usecase "CU-T01\nSeleccionar marca\ny validar acceso" as CUT01
+  }
+
+  package "P2 · Producción de contenido" as P2 {
+    usecase "Producir\ncontenido" as P2CU
+    usecase "CU07\nGenerar propuestas\nde copy" as CU07
+    usecase "CU08\nGenerar imagen\no video" as CU08
+    usecase "CU09\nCrear borrador y\ndefinir destinos" as CU09
+    usecase "CU10\nGestionar plantillas\nde prompt" as CU10
+  }
+
+  package "P3 · Revisión y aprobación" as P3 {
+    usecase "Aprobar y\nprogramar" as P3CU
+    usecase "CU11\nEnviar publicación\na revisión" as CU11
+    usecase "CU12\nRevisar y aprobar\npublicación" as CU12
+    usecase "CU13\nRechazar y devolver\na borrador" as CU13
+    usecase "CU14\nPublicar ahora" as CU14
+  }
+
+  package "P4 · Difusión omnicanal" as P4 {
+    usecase "Despachar\npublicaciones" as P4CU
+    usecase "CU15\nReclamar publicaciones\nvencidas" as CU15
+    usecase "CU16\nPublicar en\nred social" as CU16
+    usecase "CU17\nReportar resultado y\nconsolidar estado" as CU17
+    usecase "CU18\nReintentar canales\nfallidos" as CU18
+  }
+
+  package "P5 · Medición y mejora" as P5 {
+    usecase "Analizar el\nrendimiento" as P5CU
+    usecase "CU19\nRecolectar métricas\nde publicación" as CU19
+    usecase "CU20\nConsultar analítica\nconsolidada" as CU20
+    usecase "CU21\nGenerar insights\nestratégicos" as CU21
+  }
+}
+
+M -- P1CU
+M -- P2CU
+M -- P3CU
+M -- P5CU
+
+A -- P3CU
+A -- P4CU
+
+N8N -- P4CU
+
+IA -- P1CU
+IA -- P2CU
+IA -- P5CU
+
+REDES -- P1CU
+REDES -- P4CU
+
+P1CU ..> CU01
+P1CU ..> CU02
+P1CU ..> CU03
+P1CU ..> CU04
+P1CU ..> CU05
+P1CU ..> CU06
+P1CU ..> CUT01
+
+P2CU ..> CU07
+P2CU ..> CU08
+P2CU ..> CU09
+P2CU ..> CU10
+
+P3CU ..> CU11
+P3CU ..> CU12
+P3CU ..> CU13
+P3CU ..> CU14
+
+P4CU ..> CU15
+P4CU ..> CU16
+P4CU ..> CU17
+P4CU ..> CU18
+
+P5CU ..> CU19
+P5CU ..> CU20
+P5CU ..> CU21
+
+CU04 ..> CU05 : <<include>>
+CU07 ..> CU09 : <<extend>>
+CU08 ..> CU09 : <<extend>>
+CU09 ..> CUT01 : <<include>>
+CU12 ..> CUT01 : <<include>>
+CU13 ..> CU12 : <<extend>>
+CU14 ..> CU12 : <<extend>>
+CU18 ..> CU17 : <<extend>>
+CU20 ..> CUT01 : <<include>>
+CU21 ..> CU20 : <<extend>>
+
+legend bottom
+  **Lectura del diagrama**
+  Línea continua: asociación actor–caso de uso.
+  El óvalo superior de cada paquete es el CU del proceso;
+  los demás óvalos son las acciones que agrupa.
+  Triángulo: generalización de actores (ADMIN hereda MARKETING).
+  Línea punteada desde el CU del proceso hacia un óvalo:
+  el proceso agrupa esa acción, que también puede ejecutarse sola.
+  ..> con <<include>>: relación obligatoria entre dos acciones.
+  ..> con <<extend>>: el extensor se ejecuta solo bajo una condición.
+  **Salidas y continuidad entre procesos**
+  P1: proceso de soporte; habilita marcas, cuentas y proveedores.
+  CU-T01 es transversal a P2, P3 y P5.
+  P2 produce DRAFT con marca y destinos → entrada de P3.
+  P3 aplica human-in-the-loop; sin CU12 no hay SCHEDULED → entrada de P4.
+  P4 consume SCHEDULED y cierra en PUBLISHED / PARTIAL / FAILED;
+  produce TargetMetric → entrada de P5.
+  P5 consume TargetMetric; sus insights retroalimentan P2.
+  El CU de proceso indica participación; cada acción valida su rol:
+  CU02/CU03/CU06/CU10/CU18 solo ADMIN; CU15–CU17/CU19 solo n8n.
+  Ciclo de negocio: P2 → P3 → P4 → P5 → P2 (no es una secuencia lineal).
+end legend
+
+@enduml
