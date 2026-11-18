@@ -46,6 +46,7 @@ function buildUseCase(variant = VARIANT) {
   const generateMedia = new GenerateMediaUseCase(
     { generate } as MediaGenerator,
     { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+    stubGenerationBrands(),
   );
   const useCase = new GenerateAgentUseCase(
     generateText,
@@ -76,7 +77,7 @@ describe('GenerateAgentUseCase', () => {
     expect(assertConfigured).toHaveBeenCalledWith('brand-1');
     expect(generate).toHaveBeenCalledWith({
       brandId: 'brand-1',
-      prompt: 'Video del lanzamiento',
+      prompt: expect.stringContaining('Video del lanzamiento'),
       mediaType: 'VIDEO',
       aspectRatio: '9:16',
     });
@@ -117,7 +118,7 @@ describe('GenerateAgentUseCase', () => {
 
     expect(generate).toHaveBeenCalledWith({
       brandId: 'brand-1',
-      prompt: 'Copy del lanzamiento',
+      prompt: expect.stringContaining('Copy del lanzamiento'),
       mediaType: 'IMAGE',
       aspectRatio: '1:1',
     });
@@ -137,7 +138,7 @@ describe('GenerateAgentUseCase', () => {
 
     expect(generate).toHaveBeenCalledWith({
       brandId: 'brand-1',
-      prompt: 'Video del lanzamiento',
+      prompt: expect.stringContaining('Video del lanzamiento'),
       mediaType: 'VIDEO',
       aspectRatio: '1:1',
     });
@@ -162,6 +163,7 @@ describe('GenerateAgentUseCase', () => {
           assertConfigured: vi.fn(),
           uploadFromUrl,
         } as unknown as MediaStorage,
+        stubGenerationBrands(),
       ),
       {} as CreatePublicationUseCase,
     );
@@ -199,6 +201,7 @@ describe('GenerateAgentUseCase', () => {
       new GenerateMediaUseCase(
         { generate } as unknown as MediaGenerator,
         { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+        stubGenerationBrands(),
       ),
       {} as CreatePublicationUseCase,
     );

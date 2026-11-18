@@ -17,6 +17,8 @@ export const BASE_BRAND: Brand = {
   aiBrandVoice: 'Experta, clara y sin exageraciones',
   aiTargetAudience: 'Pymes de Arequipa',
   defaultHashtags: ['#Marketing', '#Pymes'],
+  brandColors: ['#083A3D', '#7DD3C7'],
+  visualStyle: 'Fotografía natural, luminosa y minimalista',
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 };

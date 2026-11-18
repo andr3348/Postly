@@ -348,10 +348,15 @@ describe('Generation (e2e)', () => {
     expect(assertStorageConfigured).toHaveBeenCalledWith(brandId);
     expect(generateMedia).toHaveBeenCalledWith({
       brandId,
-      prompt: 'Foto del producto',
+      prompt: expect.stringContaining('Foto del producto'),
       mediaType: 'IMAGE',
       aspectRatio: '1:1',
     });
+    const mediaCall = generateMedia.mock.calls.at(-1)?.[0] as {
+      prompt: string;
+    };
+    expect(mediaCall.prompt).toContain('Marca Generation');
+    expect(mediaCall.prompt).toContain('1:1 square');
     expect(uploadMedia).toHaveBeenCalledWith({
       brandId,
       sourceUrl: 'https://fal.test/media.jpg',
@@ -460,10 +465,15 @@ describe('Generation (e2e)', () => {
 
     expect(generateMedia).toHaveBeenCalledWith({
       brandId,
-      prompt: AGENT_VARIANT.mediaPrompt,
+      prompt: expect.stringContaining(AGENT_VARIANT.mediaPrompt),
       mediaType: 'VIDEO',
       aspectRatio: '9:16',
     });
+    const mediaCall = generateMedia.mock.calls.at(-1)?.[0] as {
+      prompt: string;
+    };
+    expect(mediaCall.prompt).toContain('Marca Generation');
+    expect(mediaCall.prompt).toContain('9:16 vertical');
     expect(uploadMedia).toHaveBeenCalledWith({
       brandId,
       sourceUrl: 'https://fal.test/video.mp4',

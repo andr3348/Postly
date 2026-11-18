@@ -442,7 +442,11 @@ function buildResponseSchema(mode: LlmTextTask): Record<string, unknown> {
             copy: { type: 'STRING' },
             hashtags: { type: 'ARRAY', items: { type: 'STRING' } },
             cta: { type: 'STRING' },
-            mediaPrompt: { type: 'STRING' },
+            mediaPrompt: {
+              type: 'STRING',
+              description:
+                'Detailed 80-150 word production brief in English for an image or video: subject, setting, composition, lighting, brand palette, camera/motion, and negative space. No forced text or logo rendering.',
+            },
             altText: { type: 'STRING' },
           },
           required: ['title', 'copy', 'hashtags', 'cta', 'mediaPrompt', 'altText'],

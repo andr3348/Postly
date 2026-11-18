@@ -107,6 +107,10 @@ export function MediaGeneratorPanel({
         fal.ai genera la imagen o el video y se guarda en R2. El video puede
         tardar varios minutos.
       </p>
+      <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+        El prompt se enriquece con el tono, la audiencia, la paleta y el estilo
+        visual de la marca activa.
+      </p>
 
       {brandId === null && (
         <p className="mt-4 rounded-[12px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">

@@ -16,7 +16,7 @@ const MODE_LABEL: Record<GenerationMode, string> = {
 };
 
 const OUTPUT_LANGUAGE_RULE =
-  'Write every generated user-facing value in neutral Latin American Spanish, even though these instructions are in English. Only use another language if the user brief explicitly asks for it. Keep JSON property names exactly as shown: do not translate the keys.';
+  'Write every generated user-facing value (title, copy, hashtags, cta, altText) in neutral Latin American Spanish, even though these instructions are in English. The mediaPrompt is a production prompt for an image/video model and must always be written in English. Only use another language for the other fields if the user brief explicitly asks for it. Keep JSON property names exactly as shown: do not translate the keys.';
 
 /**
  * Construye el contexto de marca y las reglas de salida. El texto de la marca
@@ -36,6 +36,14 @@ export function buildBrandPrompt(
     `- Tone: ${brand.aiTone}`,
     `- Brand voice: ${brand.aiBrandVoice?.trim() || 'Not defined'}`,
     `- Target audience: ${brand.aiTargetAudience?.trim() || 'Not defined'}`,
+    `- Brand colors: ${
+      brand.brandColors.length > 0
+        ? brand.brandColors.join(', ')
+        : 'Not defined'
+    }`,
+    `- Visual style: ${brand.visualStyle?.trim() || 'Not defined'}`,
+    `- Logo URL: ${brand.logoUrl?.trim() || 'Not defined'}`,
+    `- Website: ${brand.websiteUrl?.trim() || 'Not defined'}`,
     `- Base hashtags: ${
       brand.defaultHashtags.length > 0
         ? brand.defaultHashtags.join(' ')
@@ -68,7 +76,7 @@ export function buildBrandPrompt(
     `Platform: ${input.platform ?? 'Not specified'}`,
     `Format: ${input.format ?? 'Not specified'}`,
     `Media type: ${input.mediaType ?? 'Not specified'}`,
-    'Output language: neutral Latin American Spanish.',
+    'Output language: neutral Latin American Spanish for user-facing fields; mediaPrompt must be in English.',
   ];
 
   if (input.excludeIdeas !== undefined && input.excludeIdeas.length > 0) {
@@ -82,12 +90,22 @@ export function buildBrandPrompt(
   if (input.format === 'REEL') {
     lines.push(
       '',
-      'The mediaPrompt must describe a vertical 9:16 video for a Reel.',
+      'The mediaPrompt must describe a 5-second vertical 9:16 video for a Reel.',
+      'Include a concrete visual sequence, camera movement, pacing, subject action, and the brand look.',
+      'Leave intentional negative space for the caption overlay; do not force rendered text or logos.',
     );
   } else if (input.format === 'FEED') {
     lines.push(
       '',
       'The mediaPrompt must describe a feed image or video (1:1 or 4:5).',
+      'Include composition, framing, lighting, color palette, surface/material details, and intentional negative space.',
+      'Do not force rendered text or logos inside the artwork.',
+    );
+  } else {
+    lines.push(
+      '',
+      'The mediaPrompt must describe a concrete visual scene with composition, framing, lighting, color palette, and intentional negative space.',
+      'Do not force rendered text or logos inside the artwork.',
     );
   }
 
@@ -108,7 +126,17 @@ function outputInstructions(mode: GenerationMode): string {
     'Generate exactly 3 copy variants ready for review.',
     'Return a JSON object with this exact shape:',
     '{"variants":[{"title":"...","copy":"...","hashtags":["#..."],"cta":"...","mediaPrompt":"...","altText":"..."}]}',
-    'Write all variant fields in neutral Latin American Spanish. Each variant must include a short headline title (max 200 characters), copy, hashtags, CTA, a media description, and alt text.',
+    'Write all user-facing variant fields in neutral Latin American Spanish. Write mediaPrompt in English, because it is consumed by the image/video model. Each variant must include a short headline title (max 200 characters), copy, hashtags, CTA, a media description, and alt text.',
     'Use the brand base hashtags when they fit and do not invent facts.',
+    '',
+    'mediaPrompt quality contract (mandatory for each variant):',
+    '- Write mediaPrompt in English as a production-ready visual brief of 80 to 150 words, not a generic one-line description.',
+    '- Use the brand tone, voice, audience, colors, visual style, logo presence, and any selected template media guidance.',
+    '- Describe the subject and action, environment, composition and framing, camera angle or lens, lighting, color palette, materials/textures, mood, and style.',
+    '- For video, add a short sequence, camera movement, pacing, and the role of each visual beat.',
+    '- Reserve clean negative space for the post copy or caption overlay.',
+    '- Do not force rendered words, brand names, logos, watermarks, or UI elements inside the image. If a brand mark is unavoidable, describe it as a small, clean brand cue rather than generated text.',
+    '- Avoid vague adjectives on their own: every adjective must support a concrete visual choice.',
+    '- Never invent prices, dates, promotions, testimonials, results, or guarantees inside the visual brief.',
   ].join('\n');
 }

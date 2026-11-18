@@ -1,7 +1,11 @@
 import { GenerateMediaUseCase } from '../../../../src/modules/generation/application/generate-media.use-case.js';
 import type { MediaGenerator } from '../../../../src/modules/generation/domain/ports/media-generator.port.js';
 import type { MediaStorage } from '../../../../src/modules/generation/domain/ports/media-storage.port.js';
-import { AiGenerationUnavailableError } from '../../../../src/shared/errors.js';
+import {
+  AiGenerationUnavailableError,
+  BrandNotFoundError,
+} from '../../../../src/shared/errors.js';
+import { BASE_BRAND, stubBrandsRepository } from './test-stubs.js';
 
 function buildUseCase() {
   const generate = vi.fn().mockResolvedValue({
@@ -16,13 +20,14 @@ function buildUseCase() {
   const useCase = new GenerateMediaUseCase(
     { generate } as MediaGenerator,
     { assertConfigured, uploadFromUrl } as unknown as MediaStorage,
+    stubBrandsRepository(),
   );
 
   return { useCase, generate, uploadFromUrl, assertConfigured };
 }
 
 describe('GenerateMediaUseCase', () => {
-  it('genera video 9:16, lo sube a R2 y devuelve la URL pública', async () => {
+  it('genera video 9:16 con contexto de marca, lo sube a R2 y devuelve la URL pública', async () => {
     const { useCase, generate, uploadFromUrl, assertConfigured } =
       buildUseCase();
 
@@ -36,10 +41,16 @@ describe('GenerateMediaUseCase', () => {
     expect(assertConfigured).toHaveBeenCalledWith('brand-1');
     expect(generate).toHaveBeenCalledWith({
       brandId: 'brand-1',
-      prompt: 'Video del lanzamiento',
+      prompt: expect.stringContaining('Video del lanzamiento'),
       mediaType: 'VIDEO',
       aspectRatio: '9:16',
     });
+    const generatedPrompt = generate.mock.calls[0]?.[0]?.prompt as string;
+    expect(generatedPrompt).toContain(BASE_BRAND.name);
+    expect(generatedPrompt).toContain(BASE_BRAND.brandColors[0]);
+    expect(generatedPrompt).toContain(BASE_BRAND.visualStyle);
+    expect(generatedPrompt).toContain('9:16 vertical');
+    expect(generatedPrompt).toContain('Do not render words');
     expect(uploadFromUrl).toHaveBeenCalledWith({
       brandId: 'brand-1',
       sourceUrl: 'https://fal.test/media.mp4',
@@ -71,6 +82,7 @@ describe('GenerateMediaUseCase', () => {
         assertConfigured: vi.fn().mockResolvedValue(undefined),
         uploadFromUrl,
       } as unknown as MediaStorage,
+      stubBrandsRepository(),
     );
 
     await useCase.execute({
@@ -81,10 +93,13 @@ describe('GenerateMediaUseCase', () => {
 
     expect(generate).toHaveBeenCalledWith({
       brandId: 'brand-1',
-      prompt: 'Foto de producto',
+      prompt: expect.stringContaining('Foto de producto'),
       mediaType: 'IMAGE',
       aspectRatio: '1:1',
     });
+    const generatedPrompt = generate.mock.calls[0]?.[0]?.prompt as string;
+    expect(generatedPrompt).toContain(BASE_BRAND.name);
+    expect(generatedPrompt).toContain('1:1 square');
     expect(uploadFromUrl).toHaveBeenCalledWith({
       brandId: 'brand-1',
       sourceUrl: 'https://fal.test/media.jpg',
@@ -112,6 +127,7 @@ describe('GenerateMediaUseCase', () => {
         assertConfigured,
         uploadFromUrl,
       } as unknown as MediaStorage,
+      stubBrandsRepository(),
     );
 
     await expect(
@@ -127,6 +143,30 @@ describe('GenerateMediaUseCase', () => {
     });
 
     expect(assertConfigured).toHaveBeenCalledWith('brand-1');
+    expect(generate).not.toHaveBeenCalled();
+    expect(uploadFromUrl).not.toHaveBeenCalled();
+  });
+
+  it('falla si la marca no existe antes de llamar a fal', async () => {
+    const generate = vi.fn();
+    const uploadFromUrl = vi.fn();
+    const useCase = new GenerateMediaUseCase(
+      { generate } as unknown as MediaGenerator,
+      {
+        assertConfigured: vi.fn().mockResolvedValue(undefined),
+        uploadFromUrl,
+      } as unknown as MediaStorage,
+      stubBrandsRepository({ findById: async () => null }),
+    );
+
+    await expect(
+      useCase.execute({
+        brandId: 'missing-brand',
+        prompt: 'Foto',
+        mediaType: 'IMAGE',
+      }),
+    ).rejects.toBeInstanceOf(BrandNotFoundError);
+
     expect(generate).not.toHaveBeenCalled();
     expect(uploadFromUrl).not.toHaveBeenCalled();
   });
