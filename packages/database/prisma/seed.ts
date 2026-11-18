@@ -58,6 +58,9 @@ async function main() {
       aiBrandVoice: 'Marca arequipeña cercana que combina tradición con innovación',
       aiTargetAudience: 'Negocios B2B del sur del Perú',
       defaultHashtags: ['#Marketing', '#Arequipa'],
+      brandColors: ['#083A3D', '#7DD3C7'],
+      visualStyle:
+        'Fotografía natural y luminosa, composiciones limpias con textura local y espacio para copy',
     },
   });
 

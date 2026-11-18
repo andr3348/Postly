@@ -8,6 +8,11 @@ export const createBrandSchema = z.object({
   aiBrandVoice: z.string().max(2000).optional().nullable(),
   aiTargetAudience: z.string().max(2000).optional().nullable(),
   defaultHashtags: z.array(z.string().max(50)).optional(),
+  brandColors: z
+    .array(z.string().regex(/^#[0-9a-fA-F]{6}$/))
+    .max(12)
+    .optional(),
+  visualStyle: z.string().max(2000).optional().nullable(),
 });
 
 export type CreateBrandDto = z.infer<typeof createBrandSchema>;

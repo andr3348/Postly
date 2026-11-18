@@ -129,6 +129,8 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
               aiBrandVoice: editingBrand.aiBrandVoice,
               aiTargetAudience: editingBrand.aiTargetAudience,
               defaultHashtags: editingBrand.defaultHashtags,
+              brandColors: editingBrand.brandColors,
+              visualStyle: editingBrand.visualStyle,
             }}
             submitLabel="Guardar cambios"
             onSubmit={(data) => handleUpdate(editingBrand.id, data)}

@@ -10,6 +10,8 @@ export interface Brand {
   readonly aiBrandVoice: string | null;
   readonly aiTargetAudience: string | null;
   readonly defaultHashtags: string[];
+  readonly brandColors: string[];
+  readonly visualStyle: string | null;
 }
 
 export interface BrandPayload {
@@ -20,6 +22,8 @@ export interface BrandPayload {
   readonly aiBrandVoice?: string | null;
   readonly aiTargetAudience?: string | null;
   readonly defaultHashtags?: string[];
+  readonly brandColors?: string[];
+  readonly visualStyle?: string | null;
 }
 
 /**

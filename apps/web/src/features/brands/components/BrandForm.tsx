@@ -33,6 +33,10 @@ export function BrandForm({
   const [aiBrandVoice, setAiBrandVoice] = useState(initial?.aiBrandVoice ?? "");
   const [aiTargetAudience, setAiTargetAudience] = useState(initial?.aiTargetAudience ?? "");
   const [hashtags, setHashtags] = useState((initial?.defaultHashtags ?? []).join(", "));
+  const [brandColors, setBrandColors] = useState<string[]>(
+    initial?.brandColors ?? [],
+  );
+  const [visualStyle, setVisualStyle] = useState(initial?.visualStyle ?? "");
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -92,6 +96,8 @@ export function BrandForm({
         .split(",")
         .map((tag) => tag.trim())
         .filter((tag) => tag !== ""),
+      brandColors,
+      visualStyle: emptyToUndefined(visualStyle),
     };
     const preliminary = brandFormSchema.safeParse(base);
     if (!preliminary.success) {
@@ -221,6 +227,60 @@ export function BrandForm({
           className={inputClass}
         />
       </Field>
+      <Field label="Paleta de marca (contexto IA)">
+        <div className="flex flex-col gap-2">
+          {brandColors.map((color, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <input
+                type="color"
+                value={isHexColor(color) ? color : "#083A3D"}
+                onChange={(e) =>
+                  setBrandColors(replaceAt(brandColors, index, e.target.value))
+                }
+                aria-label={`Color ${index + 1}`}
+                className="h-[46px] w-12 shrink-0 cursor-pointer rounded-[10px] border-[1.5px] border-[#ecedec] bg-transparent p-1 dark:border-slate-700"
+              />
+              <input
+                value={color}
+                onChange={(e) =>
+                  setBrandColors(replaceAt(brandColors, index, e.target.value))
+                }
+                placeholder="#083A3D"
+                className={inputClass}
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setBrandColors(brandColors.filter((_, i) => i !== index))
+                }
+                className="shrink-0 text-[11px] font-medium text-red-600 hover:underline dark:text-red-400 cursor-pointer"
+              >
+                Quitar
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setBrandColors([...brandColors, "#083A3D"])}
+            disabled={brandColors.length >= 12}
+            className="self-start text-[11px] font-medium text-[#083A3D] hover:underline disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#7dd3c7] cursor-pointer"
+          >
+            Agregar color
+          </button>
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            {brandColors.length} de 12 colores · formato hex (#RRGGBB).
+          </span>
+        </div>
+      </Field>
+      <Field label="Estilo visual (contexto IA)">
+        <textarea
+          value={visualStyle}
+          onChange={(e) => setVisualStyle(e.target.value)}
+          placeholder="Fotografía luminosa, tonos cálidos, composición minimalista…"
+          rows={3}
+          className={areaClass}
+        />
+      </Field>
       <div className="flex gap-2.5 mt-1">
         <button
           type="submit"
@@ -246,6 +306,14 @@ export function BrandForm({
 function emptyToUndefined(value: string): string | undefined {
   const trimmed = value.trim();
   return trimmed === "" ? undefined : trimmed;
+}
+
+function isHexColor(value: string): boolean {
+  return /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
+function replaceAt(values: readonly string[], index: number, next: string): string[] {
+  return values.map((value, i) => (i === index ? next : value));
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

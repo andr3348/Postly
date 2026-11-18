@@ -198,6 +198,8 @@ model Brand {
   aiBrandVoice     String?  @db.Text // Descripción de la identidad de la marca
   aiTargetAudience String?  @db.Text // Segmento al que se dirige
   defaultHashtags  String[] // Array nativo de PostgreSQL: ["#Tech", "#Marketing"]
+  brandColors      String[] @default([]) // Paleta visual en hex: ["#083A3D", "#7DD3C7"]
+  visualStyle      String?  @db.Text // Estilo visual para prompts de imagen/video
 
   connectedAccounts ConnectedAccount[]
   metaOAuthSessions MetaOAuthSession[]
