@@ -18,7 +18,7 @@ const variantSchema = z.object({
   copy: z.string().trim().min(1).max(10000),
   hashtags: z.array(z.string().trim().max(100)).max(30).default([]),
   cta: z.string().trim().max(800).default(''),
-  mediaPrompt: z.string().trim().max(2000).default(''),
+  mediaPrompt: z.string().trim().max(4000).default(''),
   altText: z.string().trim().max(1000).default(''),
 });
 

@@ -36,9 +36,13 @@ describe('buildAnalyticsInsightPrompt', () => {
     expect(systemPrompt).toContain(BASE_BRAND.aiTone);
     expect(systemPrompt).toContain(BASE_BRAND.aiTargetAudience ?? '');
     expect(userPrompt).toContain('Total publications: 4');
-    expect(userPrompt).toContain('Facebook: 2 destinos, 4200 impresiones');
-    expect(userPrompt).toContain('Instagram: 2 destinos, 3000 impresiones');
-    expect(userPrompt).toContain('5.00% de engagement');
+    expect(userPrompt).toContain(
+      'Facebook: 2 destinations, 4200 impressions',
+    );
+    expect(userPrompt).toContain(
+      'Instagram: 2 destinations, 3000 impressions',
+    );
+    expect(userPrompt).toContain('5.00% engagement');
   });
 
   it('forbids claims the aggregate data cannot support', () => {

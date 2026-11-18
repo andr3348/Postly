@@ -43,8 +43,10 @@ User  1 ──N AuthSession 1 ──N RefreshToken
 - `Brand` — **tabla nueva**: la empresa gestiona una o más marcas (ej. "Alma Quinta").
   Además de identidad (`name`, `logoUrl`, `websiteUrl`), guarda el **contexto para
   el motor de IA**: `aiTone`, `aiBrandVoice`, `aiTargetAudience` (alimentan el
-  `systemPrompt` por marca/canal — responde al requisito de tono consistente) y
-  `defaultHashtags` (array nativo PG). `Publication` y `ConnectedAccount`
+  `systemPrompt` por marca/canal — responde al requisito de tono consistente),
+  `defaultHashtags` (array nativo PG), `brandColors` (paleta hex opcional,
+  máximo 12) y `visualStyle` (estilo visual libre para imagen/video).
+  `Publication` y `ConnectedAccount`
   cuelgan de la marca, no del usuario.
 - `User` — personal de marketing. `email` único, `name`, `passwordHash`
   (**argon2id**, nunca texto plano — ver decisión en `docs/backend.md`),
@@ -168,7 +170,8 @@ refresh rotatorio y revocación ✓, multi-marca con
 contexto IA por marca ✓, trazabilidad de
 prompts/modelos/tokens ✓, plantillas de prompt reutilizables por marca ✓, flujo de estados para n8n (con aprobación
 `PENDING_APPROVAL` y `dispatchedAt`) ✓, configuración de IA por marca
-(`BrandAiSettings`, secretos cifrados) ✓, tokens OAuth por marca y plataforma
+(`BrandAiSettings`, secretos cifrados) ✓, identidad visual por marca
+(`brandColors`/`visualStyle`) ✓, tokens OAuth por marca y plataforma
 con ciclo de vida ✓ (Meta y LinkedIn; LinkedIn además con refresh token y
 sesión temporal de organización),
 publicación por canal con reintentos (`status` + `errorMessage`) ✓, formato
@@ -215,6 +218,9 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261109141625_brand_ai_settings/` (`BrandAiSettings`:
   configuración de IA por marca, secretos cifrados y `brandId` único con FK
   cascade; generada con `migrate dev`).
++ `prisma/migrations/20261117120000_brand_visual_identity/` (`Brand.brandColors`
+  como `TEXT[]` y `Brand.visualStyle` como `TEXT`; SQL manual para mantener el
+  default de array vacío).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: bootstrap
 inicial; después un ADMIN crea más cuentas con `POST /users`) + 1 marca + 1 usuario
 marketing asignado a la marca demo (hash real desde

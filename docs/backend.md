@@ -338,6 +338,12 @@ de §7 (`/api/v1/dispatch/targets/:id/metrics`).
 
 Siguiendo el patrón Clean Architecture ya establecido, el módulo de **Brand** expone el CRUD básico de las marcas conectadas a la aplicación.
 
+Además de la identidad (`name`, `logoUrl`, `websiteUrl`) y el contexto de IA
+(`aiTone`, `aiBrandVoice`, `aiTargetAudience`, `defaultHashtags`), la marca
+guarda `brandColors` (paleta hex, máximo 12) y `visualStyle` (estilo visual en
+texto libre). Ambos campos alimentan los prompts de imagen/video para que la
+media generada respete la identidad visual de la marca.
+
 ```text
 POST   /brands         → crea una nueva marca (valida con Zod, 201)
 GET    /brands         → lista completa de marcas ordenadas por fecha descendente
@@ -846,11 +852,18 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 - `REEL` solo aplica a Facebook/Instagram; el schema de `/copy` lo valida con
   Zod (→ 400).
 - El prompt de sistema se arma con `Brand.name`, `aiTone`, `aiBrandVoice`,
-  `aiTargetAudience` y `defaultHashtags` (`application/build-brand-prompt.ts`);
+  `aiTargetAudience`, `defaultHashtags`, `brandColors`, `visualStyle`,
+  `logoUrl` y `websiteUrl` (`application/build-brand-prompt.ts`);
   los datos de marca son contexto, no instrucciones. Las instrucciones se
-  escriben en inglés, pero una regla explícita obliga a redactar todos los
-  valores visibles para el usuario en español neutro latinoamericano; las claves
-  JSON permanecen en inglés.
+  escriben en inglés y `mediaPrompt` también se genera en inglés porque lo
+  consume fal.ai. El resto de valores visibles para el usuario (`title`, `copy`,
+  `hashtags`, `cta`, `altText`) se redactan en español neutro latinoamericano;
+  las claves JSON permanecen en inglés.
+- `mediaPrompt` tiene un contrato de calidad obligatorio: 80–150 words en inglés
+  con sujeto/acción, entorno, composición, encuadre, iluminación, paleta, cámara
+  o movimiento, materiales y espacio negativo. Para `REEL` exige una secuencia de
+  5 s; nunca fuerza texto, logos ni marcas de agua dentro de la pieza. Zod acepta
+  hasta 4000 caracteres para no truncar el brief detallado.
 - Gemini se llama con `responseMimeType=application/json` y un
   `responseSchema` por modo; la respuesta se valida con Zod y se rechaza si no
   cumple.
@@ -911,10 +924,15 @@ response: { url, key, model, contentType, mediaType }
   instrucciones de texto/media al prompt de Gemini; `prompt` puede omitirse si
   hay plantilla.
 - **Media:** `GenerateMediaUseCase` resuelve fal.ai y R2 con el `brandId`
-  (credenciales/modelos de `BrandAiSettings` o respaldo de entorno), genera la
-  imagen (`FEED → 1:1`) o el video (`REEL → 9:16`), la sube a R2 bajo
+  (credenciales/modelos de `BrandAiSettings` o respaldo de entorno). Antes de
+  llamar a fal carga la `Brand` y compone el prompt final con
+  `application/build-media-prompt.ts`: conserva el brief editable, añade tono,
+  audiencia, voz, paleta y estilo visual, y agrega dirección técnica (composición,
+  luz, cámara/movimiento, aspect ratio y negativos). Luego genera la imagen
+  (`FEED → 1:1`) o el video (`REEL → 9:16`), la sube a R2 bajo
   `brands/{brandId}/publications/{uuid}.{ext}` y devuelve la URL pública. El
-  preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal.
+  preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal; si la
+  marca no existe se responde `404` antes de gastar créditos.
 - **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando
   `mediaUrl`, `mediaType`, `modelText` y `modelMedia` (id real del modelo de
   fal). La biblioteca filtra por `modelMedia`, así que una subida manual no
@@ -955,7 +973,8 @@ Etapas dentro del mismo request:
 2. **Media**: `MediaGenerator` (`FalMediaGenerator`) llama a la API de cola de
    fal.ai (`queue.fal.run`): encola, consulta el estado con
    `FAL_POLL_INTERVAL_MS` hasta `COMPLETED` y recién ahí lee el resultado. El
-   prompt es el `mediaPrompt` de la variante (o el copy si viene vacío);
+   prompt parte del `mediaPrompt` de la variante (o del copy si viene vacío) y
+   se enriquece con `buildMediaPrompt` usando la identidad visual de la marca;
    `REEL` → video `9:16`, `FEED` → imagen `1:1`. Defaults:
    `FAL_IMAGE_MODEL=fal-ai/flux/schnell` y
    `FAL_VIDEO_MODEL=fal-ai/kling-video/v3/turbo/standard/text-to-video`
@@ -1047,6 +1066,10 @@ POST   /api/v1/prompt-templates/seed-defaults
   que pertenezca a una marca accesible (403 si no).
 - `textPrompt` y `mediaPrompt` son obligatorios (≤10 000 caracteres);
   `defaultPlatform`, `defaultFormat` y `defaultMediaType` son opcionales.
+- Las plantillas base traen `textPrompt` y `mediaPrompt` en inglés, con
+  composición, luz, paleta, espacio para copy y restricciones. Es la guía que
+  recibe Gemini cuando el usuario elige una plantilla, y el respaldo del paso 2
+  si la variante no trae `mediaPrompt`.
 - `GenerateTextUseCase` resuelve `templateId` con
   `findByIdForBrand(templateId, brandId)` y rechaza plantillas inexistentes,
   inactivas o de otra marca con `404`. `buildBrandPrompt` añade el nombre,

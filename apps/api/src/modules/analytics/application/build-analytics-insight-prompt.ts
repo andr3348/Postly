@@ -28,17 +28,17 @@ export function buildAnalyticsInsightPrompt(
     Object.entries(summary.byStatus)
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([status, count]) => `${status}: ${count}`)
-      .join(', ') || 'sin publicaciones';
+      .join(', ') || 'no publications';
 
   const platformLines =
     summary.byPlatform.length === 0
-      ? ['- Sin destinos con métricas.']
+      ? ['- No destinations with metrics.']
       : summary.byPlatform.map(
           (entry) =>
             `- ${PLATFORM_LABEL[entry.platform] ?? entry.platform}: ` +
-            `${entry.targets} destinos, ${entry.impressions} impresiones, ` +
-            `${entry.interactions} interacciones, ` +
-            `${entry.engagementRate.toFixed(2)}% de engagement.`,
+            `${entry.targets} destinations, ${entry.impressions} impressions, ` +
+            `${entry.interactions} interactions, ` +
+            `${entry.engagementRate.toFixed(2)}% engagement.`,
         );
 
   const systemPrompt = [

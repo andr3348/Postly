@@ -14,12 +14,14 @@ describe('buildBrandPrompt', () => {
     expect(prompts.systemPrompt).toContain('Profesional y cercano');
     expect(prompts.systemPrompt).toContain('Pymes de Arequipa');
     expect(prompts.systemPrompt).toContain('#Marketing');
+    expect(prompts.systemPrompt).toContain(BASE_BRAND.brandColors[0]);
+    expect(prompts.systemPrompt).toContain(BASE_BRAND.visualStyle);
     expect(prompts.systemPrompt).toContain('"ideas"');
     expect(prompts.userPrompt).toContain('Idea anterior');
     expect(prompts.userPrompt).toContain('Curso de marketing para pymes');
   });
 
-  it('escribe las instrucciones en inglés y exige la salida en español', () => {
+  it('escribe las instrucciones en inglés, la salida de usuario en español y mediaPrompt en inglés', () => {
     const prompts = buildBrandPrompt(BASE_BRAND, {
       brandId: BASE_BRAND.id,
       mode: 'COPY',
@@ -30,14 +32,14 @@ describe('buildBrandPrompt', () => {
       'You are a senior social media marketing copywriter.',
     );
     expect(prompts.systemPrompt).toContain(
-      'Write every generated user-facing value in neutral Latin American Spanish',
+      'Write every generated user-facing value (title, copy, hashtags, cta, altText) in neutral Latin American Spanish',
     );
     expect(prompts.systemPrompt).toContain(
-      'Write all variant fields in neutral Latin American Spanish.',
+      'Write all user-facing variant fields in neutral Latin American Spanish. Write mediaPrompt in English',
     );
     expect(prompts.systemPrompt).toContain('do not translate the keys');
     expect(prompts.userPrompt).toContain(
-      'Output language: neutral Latin American Spanish.',
+      'Output language: neutral Latin American Spanish for user-facing fields; mediaPrompt must be in English.',
     );
     expect(prompts.systemPrompt).not.toContain('Eres un redactor senior');
   });
@@ -71,6 +73,11 @@ describe('buildBrandPrompt', () => {
     expect(prompts.userPrompt).toContain('INSTAGRAM');
     expect(prompts.userPrompt).toContain('REEL');
     expect(prompts.userPrompt).toContain('9:16');
+    expect(prompts.userPrompt).toContain('negative space');
     expect(prompts.systemPrompt).toContain('"variants"');
+    expect(prompts.systemPrompt).toContain('80 to 150 words');
+    expect(prompts.systemPrompt).toContain('Write mediaPrompt in English');
+    expect(prompts.systemPrompt).toContain('colors, visual style');
+    expect(prompts.systemPrompt).toContain('Do not force rendered words');
   });
 });

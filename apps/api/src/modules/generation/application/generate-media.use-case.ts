@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { BrandNotFoundError } from '../../../shared/errors.js';
+import {
+  BRANDS_REPOSITORY,
+  type BrandsRepository,
+} from '../../brand/domain/ports/brands.repository.js';
 import type {
   GenerationFormat,
   GenerationMediaType,
@@ -12,6 +17,7 @@ import {
   MEDIA_STORAGE,
   type MediaStorage,
 } from '../domain/ports/media-storage.port.js';
+import { buildMediaPrompt } from './build-media-prompt.js';
 
 /** Entrada del paso de media: marca, prompt editable y destino. */
 export interface GenerateMediaInput {
@@ -61,6 +67,7 @@ export class GenerateMediaUseCase {
   constructor(
     @Inject(MEDIA_GENERATOR) private readonly mediaGenerator: MediaGenerator,
     @Inject(MEDIA_STORAGE) private readonly mediaStorage: MediaStorage,
+    @Inject(BRANDS_REPOSITORY) private readonly brands: BrandsRepository,
   ) {}
 
   /**
@@ -78,9 +85,19 @@ export class GenerateMediaUseCase {
 
   /** Genera y sube sin repetir el preflight (lo usa el agente ya validado). */
   async generate(input: GenerateMediaInput): Promise<GenerateMediaResult> {
+    const brand = await this.brands.findById(input.brandId);
+    if (brand === null) {
+      throw new BrandNotFoundError(input.brandId);
+    }
+
     const media = await this.mediaGenerator.generate({
       brandId: input.brandId,
-      prompt: input.prompt,
+      prompt: buildMediaPrompt({
+        brand,
+        prompt: input.prompt,
+        mediaType: input.mediaType,
+        format: input.format,
+      }),
       mediaType: input.mediaType,
       aspectRatio: input.format === 'REEL' ? '9:16' : '1:1',
     });

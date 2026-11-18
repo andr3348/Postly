@@ -115,6 +115,8 @@ package "identidad, marcas y canales" {
     +aiBrandVoice: string?
     +aiTargetAudience: string?
     +defaultHashtags: string[]
+    +brandColors: string[]
+    +visualStyle: string?
     +createdAt: Date
     +updatedAt: Date
   }

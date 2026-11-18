@@ -8,6 +8,8 @@ export interface CreateBrandData {
   readonly aiBrandVoice?: string | null;
   readonly aiTargetAudience?: string | null;
   readonly defaultHashtags?: string[];
+  readonly brandColors?: string[];
+  readonly visualStyle?: string | null;
 }
 
 export interface UpdateBrandData {
@@ -18,6 +20,8 @@ export interface UpdateBrandData {
   readonly aiBrandVoice?: string | null;
   readonly aiTargetAudience?: string | null;
   readonly defaultHashtags?: string[];
+  readonly brandColors?: string[];
+  readonly visualStyle?: string | null;
 }
 
 export interface BrandsRepository {

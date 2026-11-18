@@ -14,6 +14,8 @@ export interface CreateBrandInput {
   readonly aiBrandVoice?: string | null;
   readonly aiTargetAudience?: string | null;
   readonly defaultHashtags?: string[];
+  readonly brandColors?: string[];
+  readonly visualStyle?: string | null;
 }
 
 @Injectable()
@@ -34,6 +36,8 @@ export class CreateBrandUseCase {
       aiBrandVoice: input.aiBrandVoice,
       aiTargetAudience: input.aiTargetAudience,
       defaultHashtags: input.defaultHashtags,
+      brandColors: input.brandColors,
+      visualStyle: input.visualStyle,
     });
 
     // Las plantillas base son una comodidad: si fallara el seed, la marca ya

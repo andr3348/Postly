@@ -91,7 +91,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Dashboard home (Shell + Resumen)   | `/dashboard`                    | Completado    | `GET /analytics/summary` — KPIs y canales reales; `not-found.tsx` global para rutas sin vista |
 | Perfil de usuario                  | `/dashboard/profile`            | Completado    | `GET /auth/me` (nombre y rol) + `GET /auth/sessions`, `DELETE /auth/sessions/:id` y `POST /auth/sessions/revoke-others` |
 | Usuarios (solo ADMIN)              | `/dashboard/users`              | Completado    | `GET /users` + `POST /users` (alta con `name`, `email`, `password`, `role`; `brandId` solo para MARKETING) + `PATCH /users/:id` (edición de nombre/rol/marca/contraseña) + `POST /users/:id/deactivate` (motivo opcional) + `POST /users/:id/reactivate` + `GET /users/:id/audit`; filtros por marca/rol, menú de acciones y cuentas que se desactivan, nunca se borran |
-| Marcas                             | `/dashboard/brands`             | Completado    | `GET /brands` para ambos roles; crear/editar/eliminar y logo (`POST /uploads?kind=brand-logo` + `PATCH /brands/:id`) solo ADMIN. MARKETING ve las tarjetas en modo lectura + contexto global (`BrandProvider`) que consume el switcher |
+| Marcas                             | `/dashboard/brands`             | Completado    | `GET /brands` para ambos roles; crear/editar/eliminar, logo (`POST /uploads?kind=brand-logo` + `PATCH /brands/:id`), paleta de colores y estilo visual solo ADMIN. MARKETING ve las tarjetas en modo lectura + contexto global (`BrandProvider`) que consume el switcher |
 | Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
 | Crear publicación                  | `/dashboard/publications/new`   | Completado    | Flujo en 3 pasos: `/api/v1/generations/copy` (texto stateless) → `/api/v1/generations/media` (imagen/video fal + R2) → `POST /publications` (DRAFT de la marca activa con `modelText`/`modelMedia`). La media manual sigue usando `POST /uploads?kind=publication-media`; el Agente (`/api/v1/generations/agent`) queda como atajo API-only |
@@ -137,10 +137,13 @@ La creación (`/dashboard/publications/new`) usa tres pasos en la misma vista:
   una variante se prellena `title`, `copy`, `originalPrompt`, `modelText` y
   `promptTemplateId` del formulario sin crear nada.
 - **Paso 2 — `MediaGeneratorPanel`:** recibe el `mediaPrompt` sugerido
-  (editable), llama a `POST /api/v1/generations/media`, sube la imagen/video a
+  (editable y en inglés, porque lo consume fal.ai), llama a
+  `POST /api/v1/generations/media`, sube la imagen/video a
   R2 y actualiza la media del formulario con
   `PublicationFormHandle.setMedia` sin remontarlo. `REEL` fuerza video 9:16;
-  Feed usa 1:1.
+  Feed usa 1:1. El backend enriquece ese prompt con el tono, la audiencia, la
+  paleta (`brandColors`) y el estilo visual (`visualStyle`) de la marca activa,
+  así que el resultado no depende de una frase corta.
 - **Paso 3 — `PublicationForm`:** revisar/editar y `POST /publications` con
   `modelText` y `modelMedia`. La biblioteca lista solo publicaciones con
   `modelMedia`, es decir, media generada por IA.
@@ -160,6 +163,10 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
 - Las instrucciones del modelo se escriben en inglés, pero todo el contenido
   generado se devuelve en español neutro latinoamericano; la interfaz y los
   mensajes de error permanecen en español.
+- El formulario de marca (`BrandForm`) expone **Paleta de marca** (hasta 12
+  colores hex con selector visual) y **Estilo visual** (contexto libre para
+  fotografía, iluminación, texturas y qué evitar). Ambos se guardan en `Brand` y
+  los consume la generación de texto y media.
 - El formulario manual (`PublicationForm`) expone **Título (opcional)**,
   **Descripción** (el campo `copy`, que es la caption pública), **media como
   archivo local** (imagen hasta 25 MB o video hasta 100 MB) y tipo. Al guardar,
@@ -322,8 +329,9 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
   reciben 5 plantillas base al crearse.
 - En la creación de publicaciones, el selector de plantilla del paso 1 envía
   `templateId` a `/generations/copy` y usa el `mediaPrompt` de la plantilla como
-  respaldo del paso 2. El `promptTemplateId` se guarda en el DRAFT para
-  auditoría.
+  respaldo del paso 2. Las plantillas base traen un brief visual detallado
+  (composición, luz, paleta y espacio para copy). El `promptTemplateId` se guarda
+  en el DRAFT para auditoría.
 - Los cambios invalidan la caché de plantillas de la marca, así que el selector
   de creación ve la lista actualizada sin recargar la página.
 

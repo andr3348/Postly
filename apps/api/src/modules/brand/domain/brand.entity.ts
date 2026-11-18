@@ -12,6 +12,8 @@ export interface Brand {
   readonly aiBrandVoice: string | null;
   readonly aiTargetAudience: string | null;
   readonly defaultHashtags: string[];
+  readonly brandColors: string[];
+  readonly visualStyle: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }

@@ -40,6 +40,8 @@ export class PrismaBrandsRepository implements BrandsRepository {
         aiBrandVoice: data.aiBrandVoice,
         aiTargetAudience: data.aiTargetAudience,
         defaultHashtags: data.defaultHashtags ?? [],
+        brandColors: data.brandColors ?? [],
+        visualStyle: data.visualStyle,
       },
     });
     return toDomainBrand(row);
@@ -56,6 +58,8 @@ export class PrismaBrandsRepository implements BrandsRepository {
         aiBrandVoice: data.aiBrandVoice,
         aiTargetAudience: data.aiTargetAudience,
         defaultHashtags: data.defaultHashtags,
+        brandColors: data.brandColors,
+        visualStyle: data.visualStyle,
       },
     });
     return toDomainBrand(row);
@@ -77,6 +81,8 @@ interface BrandRow {
   readonly aiBrandVoice: string | null;
   readonly aiTargetAudience: string | null;
   readonly defaultHashtags: string[];
+  readonly brandColors: string[];
+  readonly visualStyle: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -91,6 +97,8 @@ function toDomainBrand(row: BrandRow): Brand {
     aiBrandVoice: row.aiBrandVoice,
     aiTargetAudience: row.aiTargetAudience,
     defaultHashtags: row.defaultHashtags,
+    brandColors: row.brandColors,
+    visualStyle: row.visualStyle,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

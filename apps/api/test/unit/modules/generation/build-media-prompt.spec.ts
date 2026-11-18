@@ -1,0 +1,56 @@
+import { buildMediaPrompt } from '../../../../src/modules/generation/application/build-media-prompt.js';
+import { BASE_BRAND } from './test-stubs.js';
+
+describe('buildMediaPrompt', () => {
+  it('compone una imagen con identidad visual de marca y el brief editable', () => {
+    const prompt = buildMediaPrompt({
+      brand: BASE_BRAND,
+      prompt: 'Product on a warm wooden table',
+      mediaType: 'IMAGE',
+      format: 'FEED',
+    });
+
+    expect(prompt).toContain('A social media photograph');
+    expect(prompt).toContain(BASE_BRAND.name);
+    expect(prompt).toContain(BASE_BRAND.brandColors[0]);
+    expect(prompt).toContain(BASE_BRAND.brandColors[1]);
+    expect(prompt).toContain(BASE_BRAND.visualStyle);
+    expect(prompt).toContain('Product on a warm wooden table');
+    expect(prompt).toContain('1:1 square');
+    expect(prompt).toContain('Do not render words');
+    expect(prompt).toContain('negative space');
+  });
+
+  it('compone un video vertical con direccion de camara y duracion', () => {
+    const prompt = buildMediaPrompt({
+      brand: BASE_BRAND,
+      prompt: 'Launch of the new collection',
+      mediaType: 'VIDEO',
+      format: 'REEL',
+    });
+
+    expect(prompt).toContain('A 5-second social media video');
+    expect(prompt).toContain('9:16 vertical');
+    expect(prompt).toContain('camera movement');
+    expect(prompt).toContain('opening hook');
+    expect(prompt).toContain('Launch of the new collection');
+  });
+
+  it('usa un fallback cuando la marca no tiene paleta ni estilo visual', () => {
+    const prompt = buildMediaPrompt({
+      brand: {
+        ...BASE_BRAND,
+        brandColors: [],
+        visualStyle: null,
+        aiBrandVoice: null,
+      },
+      prompt: 'Portrait of a returning customer',
+      mediaType: 'IMAGE',
+    });
+
+    expect(prompt).toContain('brand-consistent palette');
+    expect(prompt).toContain('Clean, modern, intentional');
+    expect(prompt).toContain(BASE_BRAND.name);
+    expect(prompt).toContain('Do not render words');
+  });
+});
