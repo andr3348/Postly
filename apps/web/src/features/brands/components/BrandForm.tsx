@@ -97,7 +97,7 @@ export function BrandForm({
         .map((tag) => tag.trim())
         .filter((tag) => tag !== ""),
       brandColors,
-      visualStyle: emptyToUndefined(visualStyle),
+      visualStyle: emptyToNull(visualStyle),
     };
     const preliminary = brandFormSchema.safeParse(base);
     if (!preliminary.success) {
@@ -278,6 +278,7 @@ export function BrandForm({
           onChange={(e) => setVisualStyle(e.target.value)}
           placeholder="Fotografía luminosa, tonos cálidos, composición minimalista…"
           rows={3}
+          maxLength={2000}
           className={areaClass}
         />
       </Field>
@@ -306,6 +307,11 @@ export function BrandForm({
 function emptyToUndefined(value: string): string | undefined {
   const trimmed = value.trim();
   return trimmed === "" ? undefined : trimmed;
+}
+
+function emptyToNull(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
 }
 
 function isHexColor(value: string): boolean {
