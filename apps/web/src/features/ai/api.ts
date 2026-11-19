@@ -22,14 +22,21 @@ export interface GeneratedVariant {
   readonly altText: string;
 }
 
+export interface GenerationHistoryItem {
+  readonly role: "user" | "assistant";
+  readonly content: string;
+}
+
 export interface GenerateTextPayload {
   readonly brandId: string;
-  readonly mode: "IDEAS";
+  readonly mode: "IDEAS" | "BRIEF";
   readonly prompt: string;
   readonly platform?: AiGenerationPlatform;
   readonly format?: AiGenerationFormat;
   readonly mediaType?: AiGenerationMediaType;
   readonly excludeIdeas?: string[];
+  readonly templateId?: string;
+  readonly history?: GenerationHistoryItem[];
 }
 
 export interface GenerateTextResponse {
@@ -37,6 +44,8 @@ export interface GenerateTextResponse {
   readonly tokensUsed: number | null;
   readonly ideas: GeneratedIdea[];
   readonly variants: GeneratedVariant[];
+  /** Solo presente en modo BRIEF: prompt de texto refinado para la idea elegida. */
+  readonly brief?: string;
 }
 
 export interface GenerateCopyPayload {
