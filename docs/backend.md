@@ -830,11 +830,11 @@ texto → media → almacenamiento propio → borrador persistido.
 POST /api/v1/generations/text
 body: {
   brandId,
-  mode: IDEAS,
+  mode: IDEAS | BRIEF,
   prompt, platform?, format?, mediaType?,
-  excludeIdeas?
+  excludeIdeas?, templateId?, history?
 }
-response: { model, tokensUsed, ideas[], variants[] }
+response: { model, tokensUsed, ideas[], variants[], brief? }
 
 POST /api/v1/generations/copy
 body: { brandId, prompt?, platform?, format?, mediaType?, templateId? }
@@ -846,6 +846,13 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 
 - `IDEAS`: 3 tarjetas con `title`, `angle`, `hook`, `whyItWorks` y
   `suggestedFormat`.
+- `BRIEF`: un estratega de marketing refina la idea elegida en un solo brief
+  de publicación en español (`{ brief }`, máx. 2000 caracteres: objetivo,
+  insight de audiencia, mensaje clave con ángulo/hook, 2-3 apoyos, tono, CTA
+  y notas de formato). Combina idea, historial del chat, plantilla y contexto
+  de marca sin copiar los textos de marca ni listar hashtags (eso lo aplica
+  solo el paso de copy). Lo usa el chat de Ideas (`/dashboard/ideas`) para
+  prellenar el Paso 1 de creación.
 - `COPY`: genera 3 variantes con `title`, `copy`, `hashtags`, `cta`,
   `mediaPrompt` y `altText`; es el paso 1 de la UI (`/copy`) y también lo
   reutiliza el Agente. El `title` (≤200) prellena el título del borrador.
