@@ -11,14 +11,21 @@ export const generationFormatSchema = z.enum(['FEED', 'REEL']);
 
 export const generationMediaTypeSchema = z.enum(['IMAGE', 'VIDEO']);
 
+export const generationHistoryItemSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().trim().min(1).max(2000),
+});
+
 export const generateTextSchema = z.object({
   brandId: z.string().min(1).max(100),
-  mode: z.literal('IDEAS'),
+  mode: z.enum(['IDEAS', 'BRIEF']),
   prompt: z.string().trim().min(1).max(10000),
   platform: generationPlatformSchema.optional(),
   format: generationFormatSchema.optional(),
   mediaType: generationMediaTypeSchema.optional(),
   excludeIdeas: z.array(z.string().trim().min(1).max(500)).max(30).optional(),
+  templateId: z.string().min(1).max(100).optional(),
+  history: z.array(generationHistoryItemSchema).max(20).optional(),
 });
 
 export type GenerateTextDto = z.infer<typeof generateTextSchema>;

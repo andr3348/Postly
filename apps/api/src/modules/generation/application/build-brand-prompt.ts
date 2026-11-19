@@ -13,6 +13,7 @@ export interface BrandPrompts {
 const MODE_LABEL: Record<GenerationMode, string> = {
   IDEAS: 'ideas',
   COPY: 'ready-to-publish copy',
+  BRIEF: 'refined publication brief',
 };
 
 const OUTPUT_LANGUAGE_RULE =
@@ -87,32 +88,59 @@ export function buildBrandPrompt(
     );
   }
 
-  if (input.format === 'REEL') {
+  if (input.history !== undefined && input.history.length > 0) {
     lines.push(
       '',
-      'The mediaPrompt must describe a 5-second vertical 9:16 video for a Reel.',
-      'Include a concrete visual sequence, camera movement, pacing, subject action, and the brand look.',
-      'Leave intentional negative space for the caption overlay; do not force rendered text or logos.',
-    );
-  } else if (input.format === 'FEED') {
-    lines.push(
+      'Conversation so far (oldest first, latest last):',
+      ...input.history.map((turn) =>
+        turn.role === 'user' ? `User: ${turn.content}` : `Assistant: ${turn.content}`,
+      ),
       '',
-      'The mediaPrompt must describe a feed image or video (1:1 or 4:5).',
-      'Include composition, framing, lighting, color palette, surface/material details, and intentional negative space.',
-      'Do not force rendered text or logos inside the artwork.',
+      'Continue the conversation: if the last user message is a correction or refinement, adjust the previous ideas accordingly instead of starting over; if it asks for more ideas, generate 3 new distinct ones.',
     );
-  } else {
-    lines.push(
-      '',
-      'The mediaPrompt must describe a concrete visual scene with composition, framing, lighting, color palette, and intentional negative space.',
-      'Do not force rendered text or logos inside the artwork.',
-    );
+  }
+
+  if (input.mode !== 'BRIEF') {
+    if (input.format === 'REEL') {
+      lines.push(
+        '',
+        'The mediaPrompt must describe a 5-second vertical 9:16 video for a Reel.',
+        'Include a concrete visual sequence, camera movement, pacing, subject action, and the brand look.',
+        'Leave intentional negative space for the caption overlay; do not force rendered text or logos.',
+      );
+    } else if (input.format === 'FEED') {
+      lines.push(
+        '',
+        'The mediaPrompt must describe a feed image or video (1:1 or 4:5).',
+        'Include composition, framing, lighting, color palette, surface/material details, and intentional negative space.',
+        'Do not force rendered words or logos inside the artwork.',
+      );
+    } else {
+      lines.push(
+        '',
+        'The mediaPrompt must describe a concrete visual scene with composition, framing, lighting, color palette, and intentional negative space.',
+        'Do not force rendered words or logos inside the artwork.',
+      );
+    }
   }
 
   return { systemPrompt, userPrompt: lines.join('\n') };
 }
 
 function outputInstructions(mode: GenerationMode): string {
+  if (mode === 'BRIEF') {
+    return [
+      'Act as a senior social media marketing strategist writing a creative brief for a copywriter.',
+      'Refine the chosen idea into a single production-ready publication brief in neutral Latin American Spanish (max ~1200 characters).',
+      'Return a JSON object with this exact shape:',
+      '{"brief":"..."}',
+      'Write the brief as original strategic thinking covering: campaign objective, audience insight (why this resonates with the brand audience), key message built on the chosen angle and hook, 2-3 supporting points or proof elements, recommended tone and style direction, CTA direction, and format/platform notes (caption structure, length, pacing).',
+      'Do not copy the brand data block verbatim into the brief (tone/voice/audience labels, base hashtags, colors, visual style, URLs): that context is applied automatically when the copy is generated, so repeating it only adds noise. Refer to it by substance, never by pasting it.',
+      'Do not list hashtags and do not write the final post copy: only the brief that will be used to generate it.',
+      'Do not invent prices, dates, promotions, testimonials, results, or guarantees.',
+    ].join('\n');
+  }
+
   if (mode === 'IDEAS') {
     return [
       'Generate exactly 3 new, distinct ideas.',

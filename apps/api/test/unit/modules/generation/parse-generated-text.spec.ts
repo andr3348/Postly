@@ -43,6 +43,20 @@ describe('parseGeneratedText', () => {
     });
   });
 
+  it('parsea el brief refinado en modo BRIEF', () => {
+    const result = parseGeneratedText(
+      'BRIEF',
+      JSON.stringify({
+        brief:
+          'Publicación en Facebook formato feed sobre el lanzamiento de Steam Deck para PC gamers: destacar portabilidad sin sacrificar potencia, tono cercano, CTA a comentar.',
+      }),
+    );
+
+    expect(result.brief).toContain('Steam Deck');
+    expect(result.ideas).toBeUndefined();
+    expect(result.variants).toBeUndefined();
+  });
+
   it('rechaza JSON inválido con un error reintentable', () => {
     expect(() =>
       parseGeneratedText('COPY', 'esto no es json', 'gemini-3.8-flash'),

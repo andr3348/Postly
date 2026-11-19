@@ -401,6 +401,16 @@ function buildResponseSchema(mode: LlmTextTask): Record<string, unknown> {
     };
   }
 
+  if (mode === 'BRIEF') {
+    return {
+      type: 'OBJECT',
+      properties: {
+        brief: { type: 'STRING' },
+      },
+      required: ['brief'],
+    };
+  }
+
   if (mode === 'IDEAS') {
     return {
       type: 'OBJECT',

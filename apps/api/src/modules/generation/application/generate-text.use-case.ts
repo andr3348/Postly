@@ -57,6 +57,7 @@ export class GenerateTextUseCase {
       tokensUsed: generated.tokensUsed,
       ideas: content.ideas ?? [],
       variants: content.variants ?? [],
+      ...(content.brief === undefined ? {} : { brief: content.brief }),
     };
   }
 

@@ -40,6 +40,24 @@ describe('GenerateTextUseCase', () => {
     expect(result.variants).toEqual([]);
   });
 
+  it('devuelve el brief refinado en modo BRIEF sin ideas ni variantes', async () => {
+    const useCase = new GenerateTextUseCase(
+      stubBrandsRepository(),
+      stubLlmTextGenerator(JSON.stringify({ brief: 'Brief refinado' })),
+      stubPromptTemplatesRepository(),
+    );
+
+    const result = await useCase.execute({
+      brandId: 'brand-1',
+      mode: 'BRIEF',
+      prompt: 'Idea elegida: Lanzamiento',
+    });
+
+    expect(result.brief).toBe('Brief refinado');
+    expect(result.ideas).toEqual([]);
+    expect(result.variants).toEqual([]);
+  });
+
   it('lanza BrandNotFoundError si la marca no existe', async () => {
     const useCase = new GenerateTextUseCase(
       stubBrandsRepository({ findById: async () => null }),

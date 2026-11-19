@@ -30,6 +30,10 @@ const variantsResponseSchema = z.object({
   variants: z.array(variantSchema).min(1).max(5),
 });
 
+const briefResponseSchema = z.object({
+  brief: z.string().trim().min(1).max(2000),
+});
+
 /** Parsea y valida el JSON que devuelve Gemini. */
 export function parseGeneratedText(
   mode: GenerationMode,
@@ -51,6 +55,14 @@ export function parseGeneratedText(
       throw invalidResponse('no contenía ideas válidas', model);
     }
     return { ideas: result.data.ideas };
+  }
+
+  if (mode === 'BRIEF') {
+    const result = briefResponseSchema.safeParse(parsed);
+    if (!result.success) {
+      throw invalidResponse('no contenía un brief válido', model);
+    }
+    return { brief: result.data.brief };
   }
 
   const result = variantsResponseSchema.safeParse(parsed);
