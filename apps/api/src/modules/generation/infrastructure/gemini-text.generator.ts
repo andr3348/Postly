@@ -415,6 +415,7 @@ function buildResponseSchema(mode: LlmTextTask): Record<string, unknown> {
     return {
       type: 'OBJECT',
       properties: {
+        reply: { type: 'STRING' },
         ideas: {
           type: 'ARRAY',
           items: {
@@ -422,15 +423,21 @@ function buildResponseSchema(mode: LlmTextTask): Record<string, unknown> {
             properties: {
               title: { type: 'STRING' },
               angle: { type: 'STRING' },
-              hook: { type: 'STRING' },
-              whyItWorks: { type: 'STRING' },
+              textPlan: { type: 'STRING' },
+              mediaPlan: { type: 'STRING' },
+              mediaSource: { type: 'STRING' },
+              mediaRationale: { type: 'STRING' },
+              objective: { type: 'STRING' },
               suggestedFormat: { type: 'STRING' },
             },
             required: [
               'title',
               'angle',
-              'hook',
-              'whyItWorks',
+              'textPlan',
+              'mediaPlan',
+              'mediaSource',
+              'mediaRationale',
+              'objective',
               'suggestedFormat',
             ],
           },

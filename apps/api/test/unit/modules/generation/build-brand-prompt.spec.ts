@@ -103,6 +103,22 @@ describe('buildBrandPrompt', () => {
     expect(prompts.systemPrompt).toContain('Do not list hashtags');
   });
 
+  it('describe el plan de publicación y la fuente de media en modo IDEAS', () => {
+    const prompts = buildBrandPrompt(BASE_BRAND, {
+      brandId: BASE_BRAND.id,
+      mode: 'IDEAS',
+      prompt: 'Ideas para gamers',
+      realAssetsCount: 3,
+    });
+
+    expect(prompts.systemPrompt).toContain('"textPlan"');
+    expect(prompts.systemPrompt).toContain('"mediaSource"');
+    expect(prompts.systemPrompt).not.toContain('"hook"');
+    expect(prompts.systemPrompt).toContain('"reply"');
+    expect(prompts.userPrompt).toContain('Real brand assets available');
+    expect(prompts.userPrompt).toContain('3');
+  });
+
   it('inyecta plantilla e historial en modo IDEAS para el chat', () => {
     const prompts = buildBrandPrompt(
       BASE_BRAND,

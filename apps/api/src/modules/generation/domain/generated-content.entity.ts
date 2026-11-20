@@ -8,11 +8,21 @@ export type GenerationFormat = 'FEED' | 'REEL';
 
 export type GenerationMediaType = 'IMAGE' | 'VIDEO';
 
+/** Fuente de media recomendada por el estratega: generada con IA o real (subida manual). */
+export type MediaSource = 'AI' | 'REAL';
+
 export interface GenerationIdea {
   readonly title: string;
   readonly angle: string;
-  readonly hook: string;
-  readonly whyItWorks: string;
+  /** Dirección del texto: mensaje, frase de apertura, estructura y CTA. */
+  readonly textPlan: string;
+  /** Concepto visual: qué se ve, composición y encuadre. */
+  readonly mediaPlan: string;
+  readonly mediaSource: MediaSource;
+  /** Por qué esa fuente para esta pieza. */
+  readonly mediaRationale: string;
+  /** Objetivo: qué se pretende lograr con la pieza. */
+  readonly objective: string;
   readonly suggestedFormat: string;
 }
 
@@ -30,6 +40,8 @@ export interface GeneratedContent {
   readonly ideas?: GenerationIdea[];
   readonly variants?: GenerationVariant[];
   readonly brief?: string;
+  /** Respuesta conversacional que acompaña a las ideas (modo IDEAS). */
+  readonly reply?: string;
 }
 
 /** Un turno previo del chat de ideas (memoria de sesión, no persistida). */
@@ -51,6 +63,8 @@ export interface GenerateTextInput {
   readonly templateId?: string;
   /** Historial del chat de ideas (volátil, lo envía el frontend). */
   readonly history?: readonly GenerationHistoryItem[];
+  /** Assets reales de la marca (subidas manuales); guía `mediaSource` en IDEAS. */
+  readonly realAssetsCount?: number;
 }
 
 /** Resultado ya validado que consume el controller. */
@@ -61,4 +75,6 @@ export interface GenerateTextResult {
   readonly variants: GenerationVariant[];
   /** Solo presente en modo BRIEF: prompt de texto refinado para la idea elegida. */
   readonly brief?: string;
+  /** Solo presente en modo IDEAS: respuesta conversacional que presenta las ideas. */
+  readonly reply?: string;
 }

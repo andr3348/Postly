@@ -68,6 +68,12 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
     };
   }
 
+  async countManualMedia(brandId: string): Promise<number> {
+    return this.prisma.client.publication.count({
+      where: { brandId, modelMedia: null },
+    });
+  }
+
   async create(data: CreatePublicationData): Promise<Publication> {
     const row = await this.prisma.client.publication.create({
       data: {
