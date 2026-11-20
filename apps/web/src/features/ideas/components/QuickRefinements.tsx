@@ -1,13 +1,13 @@
 import { chipClass } from "@/features/ideas/components/chat-styles";
 
-/** Refinamientos guiados de un clic (deterministas, sin clasificador de intención). */
+/** Guided one-click refinements (deterministic, no intent classifier). */
 export const QUICK_REFINEMENTS = [
   "Más atrevidas",
   "Más formales",
-  "Para LinkedIn",
-  "Para TikTok",
+  "Más cortas",
+  "Con tono cercano",
   "Solo con foto real",
-  "Enfocadas en precio",
+  "Enfocadas en comunidad",
 ] as const;
 
 interface QuickRefinementsProps {
