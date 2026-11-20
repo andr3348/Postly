@@ -1,4 +1,7 @@
-import { AiGenerationInvalidResponseError } from '../../../../src/shared/errors.js';
+import {
+  AiGenerationInvalidResponseError,
+  AiGenerationRejectedError,
+} from '../../../../src/shared/errors.js';
 import { parseGeneratedText } from '../../../../src/modules/generation/application/parse-generated-text.js';
 
 describe('parseGeneratedText', () => {
@@ -105,5 +108,27 @@ describe('parseGeneratedText', () => {
     expect(() => parseGeneratedText('COPY', '{"ideas":[]}')).toThrow(
       AiGenerationInvalidResponseError,
     );
+  });
+
+  it('convierte un refusal fuera de alcance en error visible no reintentable', () => {
+    const text = JSON.stringify({
+      refusal:
+        'Solo puedo ayudarte con contenido de marketing para Postly.',
+    });
+
+    for (const mode of ['IDEAS', 'COPY', 'BRIEF'] as const) {
+      try {
+        parseGeneratedText(mode, text, 'gemini-3.8-flash');
+      } catch (error) {
+        expect(error).toBeInstanceOf(AiGenerationRejectedError);
+        expect(error).toMatchObject({
+          code: 'GEMINI_SAFETY_BLOCKED',
+          retryable: false,
+          model: 'gemini-3.8-flash',
+        });
+        continue;
+      }
+      throw new Error(`Se esperaba un rechazo visible en modo ${mode}`);
+    }
   });
 });

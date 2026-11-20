@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { AiGenerationInvalidResponseError } from '../../../shared/errors.js';
+import {
+  AiGenerationInvalidResponseError,
+  AiGenerationRejectedError,
+} from '../../../shared/errors.js';
+import { OUT_OF_SCOPE_REFUSAL_ES } from '../../../shared/ai-prompt-guardrails.js';
 import type {
   GeneratedContent,
   GenerationMode,
@@ -30,6 +34,11 @@ const ideasResponseSchema = z.object({
   reply: z.string().trim().min(1).max(600).optional(),
 });
 
+const refusalSchema = z.object({
+  refusal: z.string().trim().min(1).max(600),
+});
+
+
 const variantsResponseSchema = z.object({
   variants: z.array(variantSchema).min(1).max(5),
 });
@@ -38,7 +47,7 @@ const briefResponseSchema = z.object({
   brief: z.string().trim().min(1).max(2000),
 });
 
-/** Parsea y valida el JSON que devuelve Gemini. */
+/** Parses and validates the JSON returned by Gemini. */
 export function parseGeneratedText(
   mode: GenerationMode,
   text: string,
@@ -51,6 +60,16 @@ export function parseGeneratedText(
     parsed = JSON.parse(json);
   } catch {
     throw invalidResponse('no era JSON válido', model);
+  }
+
+  const refusal = refusalSchema.safeParse(parsed);
+  if (refusal.success) {
+    throw new AiGenerationRejectedError({
+      code: 'GEMINI_SAFETY_BLOCKED',
+      message: refusal.data.refusal || OUT_OF_SCOPE_REFUSAL_ES,
+      retryable: false,
+      model,
+    });
   }
 
   if (mode === 'IDEAS') {
