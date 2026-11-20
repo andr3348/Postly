@@ -1,5 +1,6 @@
 import { BrandNotFoundError } from '../../../../src/shared/errors.js';
 import { GenerateTextUseCase } from '../../../../src/modules/generation/application/generate-text.use-case.js';
+import { stubPublicationsRepository } from '../publications/test-stubs.js';
 import {
   stubBrandsRepository,
   stubLlmTextGenerator,
@@ -7,12 +8,16 @@ import {
 } from './test-stubs.js';
 
 const IDEAS_JSON = JSON.stringify({
+  reply: 'Aquí van 3 ideas para gamers.',
   ideas: [
     {
       title: 'Idea',
       angle: 'Ángulo',
-      hook: 'Hook',
-      whyItWorks: 'Funciona',
+      textPlan: 'Mensaje y CTA',
+      mediaPlan: 'Foto del producto',
+      mediaSource: 'REAL',
+      mediaRationale: 'Autenticidad',
+      objective: 'Dar a conocer el curso',
       suggestedFormat: 'FEED',
     },
   ],
@@ -24,6 +29,7 @@ describe('GenerateTextUseCase', () => {
       stubBrandsRepository(),
       stubLlmTextGenerator(IDEAS_JSON),
       stubPromptTemplatesRepository(),
+      stubPublicationsRepository(),
     );
 
     const result = await useCase.execute({
@@ -37,6 +43,30 @@ describe('GenerateTextUseCase', () => {
       tokensUsed: 123,
     });
     expect(result.ideas).toHaveLength(1);
+    expect(result.ideas[0]).toMatchObject({
+      title: 'Idea',
+      mediaSource: 'REAL',
+    });
+    expect(result.reply).toBe('Aquí van 3 ideas para gamers.');
+    expect(result.variants).toEqual([]);
+  });
+
+  it('devuelve el brief refinado en modo BRIEF sin ideas ni variantes', async () => {
+    const useCase = new GenerateTextUseCase(
+      stubBrandsRepository(),
+      stubLlmTextGenerator(JSON.stringify({ brief: 'Brief refinado' })),
+      stubPromptTemplatesRepository(),
+      stubPublicationsRepository(),
+    );
+
+    const result = await useCase.execute({
+      brandId: 'brand-1',
+      mode: 'BRIEF',
+      prompt: 'Idea elegida: Lanzamiento',
+    });
+
+    expect(result.brief).toBe('Brief refinado');
+    expect(result.ideas).toEqual([]);
     expect(result.variants).toEqual([]);
   });
 
@@ -45,6 +75,7 @@ describe('GenerateTextUseCase', () => {
       stubBrandsRepository({ findById: async () => null }),
       stubLlmTextGenerator(IDEAS_JSON),
       stubPromptTemplatesRepository(),
+      stubPublicationsRepository(),
     );
 
     await expect(

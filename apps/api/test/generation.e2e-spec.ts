@@ -51,8 +51,11 @@ describe('Generation (e2e)', () => {
           {
             title: 'Idea de prueba',
             angle: 'Ángulo',
-            hook: 'Hook',
-            whyItWorks: 'Funciona',
+            textPlan: 'Mensaje y CTA',
+            mediaPlan: 'Foto del producto',
+            mediaSource: 'REAL',
+            mediaRationale: 'Autenticidad',
+            objective: 'Dar a conocer el curso',
             suggestedFormat: 'FEED',
           },
         ],

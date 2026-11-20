@@ -365,7 +365,7 @@ export function AiAssistantPanel({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:text-[#7dd3c7]">
-                  Idea {index + 1}
+                  Idea {index + 1} · {idea.mediaSource === "AI" ? "✨ IA" : "📷 Real"}
                 </span>
                 <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-[#2d374e] dark:text-gray-300">
                   {idea.suggestedFormat}
@@ -378,14 +378,18 @@ export function AiAssistantPanel({
                 {idea.angle}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                <span className="font-semibold text-[#151717] dark:text-gray-100">Hook: </span>
-                {idea.hook}
+                <span className="font-semibold text-[#151717] dark:text-gray-100">Texto: </span>
+                {idea.textPlan}
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                <span className="font-semibold text-[#151717] dark:text-gray-100">Media: </span>
+                {idea.mediaPlan}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
                 <span className="font-semibold text-gray-700 dark:text-gray-200">
-                  Por qué funciona:{" "}
+                  Objetivo:{" "}
                 </span>
-                {idea.whyItWorks}
+                {idea.objective}
               </p>
             </article>
           ))}

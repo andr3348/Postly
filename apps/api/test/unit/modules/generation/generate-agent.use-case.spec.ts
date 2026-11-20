@@ -33,6 +33,7 @@ function buildUseCase(variant = VARIANT) {
     stubGenerationBrands(),
     stubLlmTextGenerator(variantsText(variant)),
     stubPromptTemplatesRepository(),
+    stubPublicationsRepository(),
   );
   const generate = vi.fn().mockResolvedValue({
     url: 'https://fal.test/media.mp4',

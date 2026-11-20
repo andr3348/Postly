@@ -80,4 +80,67 @@ describe('buildBrandPrompt', () => {
     expect(prompts.systemPrompt).toContain('colors, visual style');
     expect(prompts.systemPrompt).toContain('Do not force rendered words');
   });
+
+  it('pide un brief refinado en modo BRIEF sin guía de mediaPrompt', () => {
+    const prompts = buildBrandPrompt(BASE_BRAND, {
+      brandId: BASE_BRAND.id,
+      mode: 'BRIEF',
+      prompt: 'Idea elegida: Lanzamiento Steam Deck',
+      platform: 'FACEBOOK',
+      format: 'FEED',
+      history: [{ role: 'user', content: 'Ideas para gamers' }],
+    });
+
+    expect(prompts.systemPrompt).toContain('refined publication brief');
+    expect(prompts.systemPrompt).toContain('{"brief":"..."}');
+    expect(prompts.systemPrompt).toContain('marketing strategist');
+    expect(prompts.userPrompt).toContain('Lanzamiento Steam Deck');
+    expect(prompts.userPrompt).toContain('FACEBOOK');
+    expect(prompts.userPrompt).not.toContain('mediaPrompt must describe');
+    expect(prompts.systemPrompt).toContain(
+      'Do not copy the brand data block verbatim',
+    );
+    expect(prompts.systemPrompt).toContain('Do not list hashtags');
+  });
+
+  it('describe el plan de publicación y la fuente de media en modo IDEAS', () => {
+    const prompts = buildBrandPrompt(BASE_BRAND, {
+      brandId: BASE_BRAND.id,
+      mode: 'IDEAS',
+      prompt: 'Ideas para gamers',
+      realAssetsCount: 3,
+    });
+
+    expect(prompts.systemPrompt).toContain('"textPlan"');
+    expect(prompts.systemPrompt).toContain('"mediaSource"');
+    expect(prompts.systemPrompt).not.toContain('"hook"');
+    expect(prompts.systemPrompt).toContain('"reply"');
+    expect(prompts.userPrompt).toContain('Real brand assets available');
+    expect(prompts.userPrompt).toContain('3');
+  });
+
+  it('inyecta plantilla e historial en modo IDEAS para el chat', () => {
+    const prompts = buildBrandPrompt(
+      BASE_BRAND,
+      {
+        brandId: BASE_BRAND.id,
+        mode: 'IDEAS',
+        prompt: 'Más corta y en tono serio',
+        templateId: BASE_PROMPT_TEMPLATE.id,
+        excludeIdeas: ['Idea anterior'],
+        history: [
+          { role: 'user', content: 'Ideas para el curso' },
+          { role: 'assistant', content: 'Ideas: Curso intensivo — Aprende…' },
+        ],
+      },
+      BASE_PROMPT_TEMPLATE,
+    );
+
+    expect(prompts.systemPrompt).toContain(BASE_PROMPT_TEMPLATE.name);
+    expect(prompts.userPrompt).toContain('Conversation so far');
+    expect(prompts.userPrompt).toContain('User: Ideas para el curso');
+    expect(prompts.userPrompt).toContain('Assistant: Ideas: Curso intensivo');
+    expect(prompts.userPrompt).toContain('Más corta y en tono serio');
+    expect(prompts.userPrompt).toContain('instead of starting over');
+  });
 });

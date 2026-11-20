@@ -5,11 +5,16 @@ export type AiGenerationPlatform = "FACEBOOK" | "INSTAGRAM" | "LINKEDIN" | "TIKT
 export type AiGenerationFormat = "FEED" | "REEL";
 export type AiGenerationMediaType = "IMAGE" | "VIDEO";
 
+export type MediaSource = "AI" | "REAL";
+
 export interface GeneratedIdea {
   readonly title: string;
   readonly angle: string;
-  readonly hook: string;
-  readonly whyItWorks: string;
+  readonly textPlan: string;
+  readonly mediaPlan: string;
+  readonly mediaSource: MediaSource;
+  readonly mediaRationale: string;
+  readonly objective: string;
   readonly suggestedFormat: string;
 }
 
@@ -22,14 +27,21 @@ export interface GeneratedVariant {
   readonly altText: string;
 }
 
+export interface GenerationHistoryItem {
+  readonly role: "user" | "assistant";
+  readonly content: string;
+}
+
 export interface GenerateTextPayload {
   readonly brandId: string;
-  readonly mode: "IDEAS";
+  readonly mode: "IDEAS" | "BRIEF";
   readonly prompt: string;
   readonly platform?: AiGenerationPlatform;
   readonly format?: AiGenerationFormat;
   readonly mediaType?: AiGenerationMediaType;
   readonly excludeIdeas?: string[];
+  readonly templateId?: string;
+  readonly history?: GenerationHistoryItem[];
 }
 
 export interface GenerateTextResponse {
@@ -37,6 +49,10 @@ export interface GenerateTextResponse {
   readonly tokensUsed: number | null;
   readonly ideas: GeneratedIdea[];
   readonly variants: GeneratedVariant[];
+  /** Solo presente en modo BRIEF: prompt de texto refinado para la idea elegida. */
+  readonly brief?: string;
+  /** Solo presente en modo IDEAS: respuesta conversacional que presenta las ideas. */
+  readonly reply?: string;
 }
 
 export interface GenerateCopyPayload {

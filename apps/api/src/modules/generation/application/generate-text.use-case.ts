@@ -12,6 +12,10 @@ import {
   type PromptTemplatesRepository,
 } from '../../prompt-templates/domain/ports/prompt-templates.repository.js';
 import type { PromptTemplate } from '../../prompt-templates/domain/prompt-template.entity.js';
+import {
+  PUBLICATIONS_REPOSITORY,
+  type PublicationsRepository,
+} from '../../publications/domain/ports/publications.repository.js';
 import { buildBrandPrompt } from './build-brand-prompt.js';
 import { parseGeneratedText } from './parse-generated-text.js';
 import type {
@@ -30,6 +34,8 @@ export class GenerateTextUseCase {
     @Inject(LLM_TEXT_GENERATOR) private readonly generator: LlmTextGenerator,
     @Inject(PROMPT_TEMPLATES_REPOSITORY)
     private readonly promptTemplates: PromptTemplatesRepository,
+    @Inject(PUBLICATIONS_REPOSITORY)
+    private readonly publications: PublicationsRepository,
   ) {}
 
   async execute(input: GenerateTextInput): Promise<GenerateTextResult> {
@@ -39,7 +45,17 @@ export class GenerateTextUseCase {
     }
 
     const template = await this.loadTemplate(input);
-    const prompts = buildBrandPrompt(brand, input, template);
+    // Solo IDEAS recomienda fuente de media: cuenta los assets reales
+    // (subidas manuales) para guiar `AI` vs `REAL`.
+    const realAssetsCount =
+      input.mode === 'IDEAS'
+        ? await this.publications.countManualMedia(input.brandId)
+        : undefined;
+    const prompts = buildBrandPrompt(
+      brand,
+      { ...input, realAssetsCount },
+      template,
+    );
     const generated = await this.generator.generate({
       brandId: input.brandId,
       systemPrompt: prompts.systemPrompt,
@@ -57,6 +73,8 @@ export class GenerateTextUseCase {
       tokensUsed: generated.tokensUsed,
       ideas: content.ideas ?? [],
       variants: content.variants ?? [],
+      ...(content.brief === undefined ? {} : { brief: content.brief }),
+      ...(content.reply === undefined ? {} : { reply: content.reply }),
     };
   }
 

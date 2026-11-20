@@ -830,11 +830,11 @@ texto → media → almacenamiento propio → borrador persistido.
 POST /api/v1/generations/text
 body: {
   brandId,
-  mode: IDEAS,
+  mode: IDEAS | BRIEF,
   prompt, platform?, format?, mediaType?,
-  excludeIdeas?
+  excludeIdeas?, templateId?, history?
 }
-response: { model, tokensUsed, ideas[], variants[] }
+response: { model, tokensUsed, ideas[], variants[], brief? }
 
 POST /api/v1/generations/copy
 body: { brandId, prompt?, platform?, format?, mediaType?, templateId? }
@@ -844,8 +844,20 @@ response: { model, tokensUsed, variants[] }
 Reglas de entrada: `prompt` es obligatorio; `excludeIdeas` (máximo 30) se usa
 para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 
-- `IDEAS`: 3 tarjetas con `title`, `angle`, `hook`, `whyItWorks` y
-  `suggestedFormat`.
+- `IDEAS`: 3 mini-planes de publicación con `title`, `angle`, `textPlan`
+  (dirección del texto), `mediaPlan` (concepto visual), `mediaSource`
+  (`AI` | `REAL`, recomendación experta), `mediaRationale`, `objective`
+  (qué se pretende lograr) y `suggestedFormat`, más un `reply` conversacional
+  (1-2 frases que presentan las ideas, misma llamada, sin costo extra).
+  En `IDEAS` el caso de uso cuenta las subidas manuales de la marca
+  (`modelMedia == null`) y las inyecta como contexto para guiar `AI` vs `REAL`.
+- `BRIEF`: un estratega de marketing refina la idea elegida en un solo brief
+  de publicación en español (`{ brief }`, máx. 2000 caracteres: objetivo,
+  insight de audiencia, mensaje clave con el ángulo y los planes de la idea,
+  2-3 apoyos, tono, CTA y notas de formato). Combina idea, historial del chat,
+  plantilla y contexto de marca sin copiar los textos de marca ni listar
+  hashtags (eso lo aplica solo el paso de copy). Lo usa el chat de Ideas
+  (`/dashboard/ideas`) para prellenar el Paso 1 de creación.
 - `COPY`: genera 3 variantes con `title`, `copy`, `hashtags`, `cta`,
   `mediaPrompt` y `altText`; es el paso 1 de la UI (`/copy`) y también lo
   reutiliza el Agente. El `title` (≤200) prellena el título del borrador.
