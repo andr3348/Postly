@@ -11,7 +11,7 @@ import { buildVariantCopy } from './build-variant-copy.js';
 import { GenerateMediaUseCase } from './generate-media.use-case.js';
 import { GenerateTextUseCase } from './generate-text.use-case.js';
 
-/** Entrada del modo agente: marca + brief + red y formato destino. */
+/** Agent mode input: brand + brief + destination platform and format. */
 export interface GenerateAgentInput {
   readonly requesterId: string;
   readonly brandId: string;
@@ -23,10 +23,10 @@ export interface GenerateAgentInput {
 }
 
 /**
- * Modo agente: orquesta texto → media → borrador persistido. Es el atajo
- * encadenado para integraciones/producción; la UI usa los pasos separados.
- * El DRAFT lo crea el backend dentro del mismo request para que un refresh
- * del cliente no pierda la media ya generada.
+ * Agent mode: orchestrates text -> media -> persisted draft. It is the chained
+ * shortcut for integrations/production; the UI uses the separate steps.
+ * The backend creates the DRAFT inside the same request so a client refresh
+ * does not lose the already generated media.
  */
 @Injectable()
 export class GenerateAgentUseCase {
@@ -37,7 +37,7 @@ export class GenerateAgentUseCase {
   ) {}
 
   async execute(input: GenerateAgentInput): Promise<Publication> {
-    // Preflight sin red: no gastar texto ni media si R2 está mal configurado.
+    // Preflight without network: do not spend text or media if R2 is misconfigured.
     await this.generateMedia.assertReady(input.brandId);
 
     const mediaType =

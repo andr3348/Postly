@@ -29,16 +29,16 @@ import {
 import { GetAnalyticsSummaryUseCase } from './get-analytics-summary.use-case.js';
 import { parseAnalyticsInsight } from './parse-analytics-insight.js';
 
-/** Un insight sin cambios se conserva hasta un día; luego se refresca. */
+/** An unchanged insight is kept for up to a day; then it refreshes. */
 export const INSIGHT_TTL_MS = 24 * 60 * 60_000;
 
 /**
- * Los datos solo cambian cuando corre `Collect Metrics` (cada 6 h). Aunque el
- * hash cambie, no regeneramos más seguido para no gastar cuota por ráfagas.
+ * Data only changes when `Collect Metrics` runs (every 6h). Even if the hash
+ * changes, we do not regenerate more often to avoid burst quota spend.
  */
 export const INSIGHT_MIN_REFRESH_MS = 6 * 60 * 60_000;
 
-/** El botón manual no puede quemar cuota con clics repetidos. */
+/** The manual button cannot burn quota with repeated clicks. */
 export const INSIGHT_FORCE_COOLDOWN_MS = 10 * 60_000;
 
 export interface GetAnalyticsInsightInput {
@@ -49,15 +49,15 @@ export interface GetAnalyticsInsightInput {
 }
 
 /**
- * Interpretación del resumen de Analytics con Gemini.
+ * Analytics summary interpretation with Gemini.
  *
- * Política de actualización (deliberadamente NO por visita):
- * - cache persistente por marca + hash del snapshot (marca + resumen);
- * - mismo hash y menos de 24 h → se devuelve el cache sin llamar a Gemini;
- * - datos nuevos pero cache de menos de 6 h → se devuelve marcado `stale`;
- * - `refresh: true` fuerza la regeneración salvo dentro de los 10 min.
+ * Refresh policy (deliberately NOT per visit):
+ * - persistent cache per brand + snapshot hash (brand + summary);
+ * - same hash and under 24h -> cache is returned without calling Gemini;
+ * - new data but cache under 6h -> returned marked `stale`;
+ * - `refresh: true` forces regeneration except within the 10 min cooldown.
  *
- * La generación es perezosa: solo ocurre cuando alguien abre la vista.
+ * Generation is lazy: it only runs when the view is opened.
  */
 @Injectable()
 export class GetAnalyticsInsightUseCase {
@@ -72,8 +72,8 @@ export class GetAnalyticsInsightUseCase {
   ) {}
 
   execute(input: GetAnalyticsInsightInput): Promise<AnalyticsInsightResult> {
-    // Single-flight por marca: dos pestañas con cache frío comparten la
-    // misma llamada a Gemini en esta instancia.
+    // Single-flight per brand: two tabs with a cold cache share the same
+    // Gemini call on this instance.
     const key = `${input.brandId}:${input.refresh === true ? 'refresh' : 'auto'}`;
     const running = this.inFlight.get(key);
     if (running !== undefined) {
@@ -94,7 +94,7 @@ export class GetAnalyticsInsightUseCase {
 
     const summary = await this.summary.execute({ brandId: brand.id });
     if (summary.byPlatform.length === 0) {
-      // Sin métricas no hay nada que interpretar: no gastamos una llamada.
+      // Without metrics there is nothing to interpret: skip a Gemini call.
       throw new AnalyticsInsightUnavailableError();
     }
 
@@ -140,9 +140,9 @@ export class GetAnalyticsInsightUseCase {
 }
 
 /**
- * Huella canónica del snapshot: incluye la versión del prompt y el contexto
- * de marca. Si Gemini cambia de modelo no invalida el cache; si cambian los
- * datos o el prompt, sí.
+ * Canonical snapshot fingerprint: includes the prompt version and the brand
+ * context. Switching the Gemini model does not invalidate the cache; changing
+ * the data or the prompt does.
  */
 function fingerprint(brand: Brand, summary: AnalyticsSummary): string {
   const snapshot = {
