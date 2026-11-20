@@ -15,33 +15,26 @@ import type { PromptTemplate } from "@/features/prompts/api";
 import { ApiError } from "@/lib/api";
 import { saveIdeaHandoff } from "@/features/ideas/handoff";
 import { logIdeaMetric } from "@/features/ideas/metrics";
+import type { ChatError, ChatMessage } from "@/features/ideas/types";
+import { BriefConfirmBanner } from "@/features/ideas/components/BriefConfirmBanner";
+import { ChatErrorAlert } from "@/features/ideas/components/ChatErrorAlert";
+import { ChatTranscript } from "@/features/ideas/components/ChatTranscript";
+import { IdeasComposer } from "@/features/ideas/components/IdeasComposer";
 
 interface IdeasChatProps {
   readonly brandId: string;
   readonly templates: readonly PromptTemplate[];
 }
 
-interface ChatMessage {
-  readonly key: string;
-  readonly role: "user" | "assistant";
-  readonly text: string;
-  readonly ideas?: readonly GeneratedIdea[];
-}
-
-interface ChatError {
-  readonly message: string;
-  readonly retryable: boolean;
-}
-
 const MAX_HISTORY_TURNS = 12;
 const MAX_HISTORY_CHARS = 2000;
 
 /**
- * Chat de ideación (solo `ideas[]`). La memoria es volátil: vive en el estado
- * local y se envía como `history` en cada request; nada se persiste en la DB.
- * Elegir una idea genera el brief con IA y pide confirmación antes de
- * redirigir a `/dashboard/publications/new` con handoff en `sessionStorage`
- * (autocompleta el Paso 1, sin copiar/pegar).
+ * Orquestador del chat de ideación (solo `ideas[]`). La memoria es volátil:
+ * vive en el estado local y se envía como `history` en cada request; nada se
+ * persiste en la DB. La presentación vive en los componentes hermanos
+ * (`IdeasComposer`, `ChatTranscript`, `IdeaCard`, ...): aquí solo hay estado,
+ * llamadas a la API y el handoff a Publicaciones.
  */
 export function IdeasChat({ brandId, templates }: IdeasChatProps) {
   const router = useRouter();
@@ -84,14 +77,10 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
 
   /** Milisegundos desde el primer envío del chat (0 si aún no empezó). */
   const elapsedSinceChatStart = (): number =>
-    // Solo se invoca desde handlers/efectos (contextos impuros).
-    // eslint-disable-next-line react-hooks/purity
     chatStartRef.current === 0 ? 0 : Date.now() - chatStartRef.current;
 
   const markChatStarted = (): void => {
     if (chatStartRef.current === 0) {
-      // Solo se invoca desde handlers (contexto impuro).
-      // eslint-disable-next-line react-hooks/purity
       chatStartRef.current = Date.now();
     }
   };
@@ -142,12 +131,9 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       });
       if (requestIdRef.current !== requestId) return;
       setModel(response.model);
-      const reply = response.reply?.trim() ?? "";
-      const fallback = response.ideas
-        .map((idea) => `${idea.title} — ${idea.objective}`)
-        .join(" | ");
+      const replyText = response.reply?.trim() ?? "";
       const assistantText =
-        reply !== "" ? reply : fallback === "" ? "Nuevas ideas generadas." : `Ideas: ${fallback}`;
+        replyText !== "" ? replyText : fallbackSummary(response.ideas);
       setMessages([
         ...baseMessages,
         {
@@ -225,7 +211,7 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     await sendIdeasRequest(prompt, "Dame más ideas.");
   };
 
-  /** Refinamientos guiados (chips): envían un ajuste fijo como mensaje. */
+  /** Refinamientos guiados de un clic (deterministas, sin clasificador). */
   const runQuickRefinement = (refinement: string): void => {
     if (busy) return;
     void sendIdeasRequest(refinement, refinement);
@@ -335,8 +321,6 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       format: pendingBrief.effectiveFormat,
       mediaType,
       chatStartedAt:
-        // Handler de confirmación (contexto impuro): instante del handoff.
-        // eslint-disable-next-line react-hooks/purity
         chatStartRef.current === 0 ? Date.now() : chatStartRef.current,
     });
     logIdeaMetric(
@@ -347,6 +331,11 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     );
     setPendingBrief(null);
     router.push("/dashboard/publications/new?idea=1");
+  };
+
+  const handleDismissBrief = (): void => {
+    if (busy) return;
+    setPendingBrief(null);
   };
 
   /**
@@ -447,6 +436,24 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     (message) => message.ideas !== undefined && message.ideas.length > 0,
   );
 
+  const canRetry =
+    retryPayload !== null || briefRetry !== null || varyRetry !== null;
+  const handleRetryClick = (): void => {
+    if (retryPayload !== null) {
+      handleRetry();
+    } else if (briefRetry !== null) {
+      handleBriefRetry();
+    } else if (varyRetry !== null) {
+      handleVaryRetry();
+    }
+  };
+  const retryLabel =
+    usingIdeaKey !== null || varyingKey !== null
+      ? "Generando…"
+      : loading
+        ? "Reintentando…"
+        : "Reintentar";
+
   return (
     <section className="rounded-[22px] border border-[#dce8e6] bg-[#f7fbfa] p-5 dark:border-[#2d374e] dark:bg-[#1d2433]">
       <div className="flex flex-col gap-1">
@@ -458,313 +465,65 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
             Gemini
           </span>
         </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Pide ideas con el tono de la marca, corrígelas en el chat y cuando
-            una te convenza úsala: la IA redacta el brief y, si lo confirmas,
-            se autocompleta en Nueva publicación. Nada se guarda hasta crear el
-            borrador.
-          </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Pide ideas con el tono de la marca, corrígelas en el chat y cuando
+          una te convenza úsala: la IA redacta el brief y, si lo confirmas,
+          se autocompleta en Nueva publicación. Nada se guarda hasta crear el
+          borrador.
+        </p>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
-            Plantilla de contenido (opcional)
-          </span>
-          <select
-            value={templateId}
-            onChange={(event) => handleTemplateChange(event.target.value)}
-            className={selectClass}
-          >
-            <option value="">Sin plantilla: brief libre</option>
-            {templates
-              .filter((template) => template.isActive)
-              .map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.category} · {template.name}
-                </option>
-              ))}
-          </select>
-        </label>
-
-        {selectedTemplate !== null && (
-          <div className="rounded-[12px] border border-[#dce8e6] bg-white px-3 py-2.5 text-xs dark:border-[#2d374e] dark:bg-[#232a3e]">
-            <p className="font-semibold text-[#0f766e] dark:text-[#7dd3c7]">
-              {selectedTemplate.name}
-            </p>
-            <p className="mt-1 leading-relaxed text-gray-600 dark:text-gray-300">
-              <span className="font-semibold">Texto: </span>
-              {selectedTemplate.textPrompt}
-            </p>
-            <p className="mt-1 leading-relaxed text-gray-600 dark:text-gray-300">
-              <span className="font-semibold">Media: </span>
-              {selectedTemplate.mediaPrompt}
-            </p>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <select
-            value={platform}
-            onChange={(event) =>
-              setPlatform(event.target.value as AiGenerationPlatform | "")
-            }
-            className={selectClass}
-            aria-label="Plataforma"
-          >
-            <option value="">Plataforma: general</option>
-            <option value="FACEBOOK">Facebook</option>
-            <option value="INSTAGRAM">Instagram</option>
-            <option value="LINKEDIN">LinkedIn</option>
-            <option value="TIKTOK">TikTok</option>
-          </select>
-          <select
-            value={format}
-            onChange={(event) =>
-              setFormat(event.target.value as AiGenerationFormat | "")
-            }
-            className={selectClass}
-            aria-label="Formato"
-          >
-            <option value="">Formato: general</option>
-            <option value="FEED">Feed</option>
-            <option value="REEL">Reel</option>
-          </select>
-          <select
-            value={format === "REEL" ? "VIDEO" : mediaType}
-            onChange={(event) =>
-              setMediaType(event.target.value as AiGenerationMediaType | "")
-            }
-            disabled={format === "REEL"}
-            className={selectClass}
-            aria-label="Tipo de media"
-          >
-            <option value="">Media: general</option>
-            <option value="IMAGE">Imagen</option>
-            <option value="VIDEO">Video</option>
-          </select>
-        </div>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
-            {messages.length === 0
-              ? "¿Sobre qué quieres ideas?"
-              : "Pide una corrección o más ideas"}
-          </span>
-          <textarea
-            value={brief}
-            onChange={(event) => setBrief(event.target.value)}
-            placeholder={
-              messages.length === 0
-                ? "Ej. Curso de marketing digital para pymes de Arequipa…"
-                : "Ej. Más corta y en tono serio para LinkedIn…"
-            }
-            rows={3}
-            maxLength={5000}
-            className={areaClass}
-          />
-        </label>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void runGeneration()}
-            disabled={busy}
-            className={primaryButtonClass}
-          >
-            {loading
-              ? "Generando…"
-              : messages.length === 0
-                ? "Generar ideas"
-                : "Enviar"}
-          </button>
-          {hasIdeas && (
-            <button
-              type="button"
-              onClick={() => void runMoreIdeas()}
-              disabled={busy}
-              className={secondaryButtonClass}
-            >
-              Más ideas
-            </button>
-          )}
-      {pendingBrief !== null && (
-        <div className="mt-4 rounded-[12px] border border-[#dce8e6] bg-[#eef8f5] px-3 py-2.5 text-xs text-[#083A3D] dark:border-[#2d374e] dark:bg-[#1d2433] dark:text-gray-200">
-          <p className="font-semibold">
-            Brief listo para “{pendingBrief.ideaTitle}”
-          </p>
-          <p className="mt-1 leading-relaxed text-gray-600 dark:text-gray-300">
-            {pendingBrief.brief}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleConfirmHandoff}
-              disabled={busy}
-              className={primaryButtonSmallClass}
-            >
-              Ir a Nueva publicación
-            </button>
-            <button
-              type="button"
-              onClick={() => setPendingBrief(null)}
-              disabled={busy}
-              className={secondaryButtonClass}
-            >
-              Seguir chateando
-            </button>
-          </div>
-        </div>
-      )}
-
-      {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={busy}
-              className={secondaryButtonClass}
-            >
-              Reiniciar chat
-            </button>
-          )}
-        </div>
-
-        {hasIdeas && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-              Ajuste rápido:
-            </span>
-            {QUICK_REFINEMENTS.map((refinement) => (
-              <button
-                key={refinement}
-                type="button"
-                onClick={() => runQuickRefinement(refinement)}
-                disabled={busy}
-                className="h-[30px] rounded-full border border-[#dce8e6] bg-white px-3 text-[11px] font-medium text-[#0f766e] transition-colors hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2d374e] dark:bg-[#232a3e] dark:text-[#7dd3c7] dark:hover:bg-[#2d374e]"
-              >
-                {refinement}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <IdeasComposer
+        brief={brief}
+        onBriefChange={setBrief}
+        templateId={templateId}
+        onTemplateChange={handleTemplateChange}
+        templates={templates}
+        selectedTemplate={selectedTemplate}
+        platform={platform}
+        onPlatformChange={setPlatform}
+        format={format}
+        onFormatChange={setFormat}
+        mediaType={mediaType}
+        onMediaTypeChange={setMediaType}
+        loading={loading}
+        busy={busy}
+        isFirstTurn={messages.length === 0}
+        hasIdeas={hasIdeas}
+        hasMessages={messages.length > 0}
+        onSend={() => void runGeneration()}
+        onMoreIdeas={() => void runMoreIdeas()}
+        onReset={handleReset}
+        onQuickRefinement={runQuickRefinement}
+      />
 
       {error !== null && (
-        <div
-          role="alert"
-          className="mt-4 rounded-[12px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
-        >
-          <p className="font-semibold">No se pudo generar el contenido</p>
-          <p className="mt-1 leading-relaxed">{error.message}</p>
-          {error.retryable &&
-            (retryPayload !== null ||
-              briefRetry !== null ||
-              varyRetry !== null) && (
-              <button
-                type="button"
-                onClick={
-                  retryPayload !== null
-                    ? handleRetry
-                    : briefRetry !== null
-                      ? handleBriefRetry
-                      : handleVaryRetry
-                }
-                disabled={busy}
-                className={`${primaryButtonSmallClass} mt-2`}
-              >
-                {usingIdeaKey !== null || varyingKey !== null
-                  ? "Generando…"
-                  : loading
-                    ? "Reintentando…"
-                    : "Reintentar"}
-              </button>
-            )}
-        </div>
+        <ChatErrorAlert
+          error={error}
+          canRetry={canRetry}
+          retryLabel={retryLabel}
+          busy={busy}
+          onRetry={handleRetryClick}
+        />
       )}
 
-      {messages.length > 0 && (
-        <div className="mt-5 flex flex-col gap-3">
-          {messages.map((message) =>
-            message.role === "user" ? (
-              <div key={message.key} className="flex justify-end">
-                <p className="max-w-[85%] rounded-[16px] bg-[#083A3D] px-4 py-2.5 text-xs leading-relaxed text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]">
-                  {message.text}
-                </p>
-              </div>
-            ) : (
-              <div key={message.key} className="flex flex-col gap-3">
-                {message.ideas?.map((idea, index) => (
-                  <article
-                    key={`${idea.title}-${index}`}
-                    className="flex flex-col rounded-[16px] border border-[#e3ecea] bg-white p-4 shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:text-[#7dd3c7]">
-                        Idea · {idea.mediaSource === "AI" ? "✨ IA" : "📷 Real"}
-                      </span>
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-[#2d374e] dark:text-gray-300">
-                        {idea.suggestedFormat}
-                      </span>
-                    </div>
-                    <h3 className="mt-2 text-sm font-semibold leading-snug text-[#151717] dark:text-white">
-                      {idea.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                      {idea.angle}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                      <span className="font-semibold text-[#151717] dark:text-gray-100">
-                        Texto:{" "}
-                      </span>
-                      {idea.textPlan}
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                      <span className="font-semibold text-[#151717] dark:text-gray-100">
-                        Media:{" "}
-                      </span>
-                      {idea.mediaPlan}
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                      <span className="font-semibold text-gray-700 dark:text-gray-200">
-                        Fuente ({idea.mediaSource === "AI" ? "generada con IA" : "real"}):{" "}
-                      </span>
-                      {idea.mediaRationale}
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                      <span className="font-semibold text-gray-700 dark:text-gray-200">
-                        Objetivo:{" "}
-                      </span>
-                      {idea.objective}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleUseIdea(idea)}
-                        disabled={busy}
-                        className={secondaryButtonClass}
-                      >
-                        {usingIdeaKey === idea.title
-                          ? "Generando prompt…"
-                          : "Usar esta idea"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleVaryIdea(idea, message.key, index)}
-                        disabled={busy}
-                        className={secondaryButtonClass}
-                      >
-                        {varyingKey === `${idea.title}-${index}`
-                          ? "Variando…"
-                          : "Variar"}
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ),
-          )}
-        </div>
+      {pendingBrief !== null && (
+        <BriefConfirmBanner
+          pendingBrief={pendingBrief}
+          busy={busy}
+          onConfirm={handleConfirmHandoff}
+          onDismiss={handleDismissBrief}
+        />
       )}
+
+      <ChatTranscript
+        messages={messages}
+        busy={busy}
+        usingIdeaKey={usingIdeaKey}
+        varyingKey={varyingKey}
+        onUseIdea={handleUseIdea}
+        onVaryIdea={handleVaryIdea}
+      />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e3ecea] pt-3 text-[11px] text-gray-500 dark:border-[#2d374e] dark:text-gray-400">
         <span>
@@ -774,6 +533,13 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       </div>
     </section>
   );
+}
+
+function fallbackSummary(ideas: readonly GeneratedIdea[]): string {
+  if (ideas.length === 0) {
+    return "Nuevas ideas generadas.";
+  }
+  return `Ideas: ${ideas.map((idea) => `${idea.title} — ${idea.objective}`).join(" | ")}`;
 }
 
 function toChatError(error: unknown): ChatError {
@@ -791,28 +557,3 @@ function toChatError(error: unknown): ChatError {
     retryable: false,
   };
 }
-
-const primaryButtonClass =
-  "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
-
-/** Refinamientos guiados de un clic (deterministas, sin clasificador). */
-const QUICK_REFINEMENTS = [
-  "Más atrevidas",
-  "Más formales",
-  "Para LinkedIn",
-  "Para TikTok",
-  "Solo con foto real",
-  "Enfocadas en precio",
-] as const;
-
-const primaryButtonSmallClass =
-  "h-[36px] rounded-[10px] bg-[#083A3D] px-4 text-xs font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
-
-const secondaryButtonClass =
-  "h-[36px] rounded-[10px] border border-[#dce8e6] bg-white px-4 text-xs font-medium text-[#0f766e] transition-colors hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2d374e] dark:bg-[#232a3e] dark:text-[#7dd3c7] dark:hover:bg-[#2d374e]";
-
-const selectClass =
-  "h-[40px] w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 text-xs text-[#151717] focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white";
-
-const areaClass =
-  "w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 py-2.5 text-sm text-[#151717] placeholder:text-gray-400 focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white dark:placeholder:text-slate-300/80";
