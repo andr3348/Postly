@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { AiGenerationInvalidResponseError } from '../../../shared/errors.js';
+import {
+  AiGenerationInvalidResponseError,
+  AiGenerationRejectedError,
+} from '../../../shared/errors.js';
+import { OUT_OF_SCOPE_REFUSAL_ES } from '../../../shared/ai-prompt-guardrails.js';
 import type { AnalyticsInsightContent } from '../domain/analytics-insight.entity.js';
 
 const analyticsInsightSchema = z.object({
@@ -8,7 +12,7 @@ const analyticsInsightSchema = z.object({
   recommendations: z.array(z.string().trim().min(1).max(400)).length(3),
 });
 
-/** Valida el JSON de Gemini antes de cachearlo o mostrarlo. */
+/** Validates the Gemini JSON before caching or displaying it. */
 export function parseAnalyticsInsight(
   text: string,
   model?: string,
@@ -20,6 +24,18 @@ export function parseAnalyticsInsight(
     parsed = JSON.parse(json);
   } catch {
     throw invalidResponse('no era JSON válido', model);
+  }
+
+  const refusal = z
+    .object({ refusal: z.string().trim().min(1).max(600) })
+    .safeParse(parsed);
+  if (refusal.success) {
+    throw new AiGenerationRejectedError({
+      code: 'GEMINI_SAFETY_BLOCKED',
+      message: refusal.data.refusal || OUT_OF_SCOPE_REFUSAL_ES,
+      retryable: false,
+      model,
+    });
   }
 
   const result = analyticsInsightSchema.safeParse(parsed);
