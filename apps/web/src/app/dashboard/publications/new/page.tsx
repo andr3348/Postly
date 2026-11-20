@@ -26,6 +26,7 @@ import {
   consumeIdeaHandoff,
   type IdeaHandoff,
 } from "@/features/ideas/handoff";
+import { logIdeaMetric } from "@/features/ideas/metrics";
 import {
   createPublication,
   invalidatePublications,
@@ -177,6 +178,14 @@ function PublicationWorkspace({
         activeText?.templateId === "" ? undefined : activeText?.templateId,
     });
     invalidatePublications();
+    if (handoff !== null) {
+      logIdeaMetric(
+        "draft_created",
+        brandId,
+        Date.now() - handoff.chatStartedAt,
+        created.id,
+      );
+    }
     router.replace(`/dashboard/publications/${created.id}`);
   };
 

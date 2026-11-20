@@ -14,6 +14,7 @@ import {
 import type { PromptTemplate } from "@/features/prompts/api";
 import { ApiError } from "@/lib/api";
 import { saveIdeaHandoff } from "@/features/ideas/handoff";
+import { logIdeaMetric } from "@/features/ideas/metrics";
 
 interface IdeasChatProps {
   readonly brandId: string;
@@ -38,8 +39,9 @@ const MAX_HISTORY_CHARS = 2000;
 /**
  * Chat de ideación (solo `ideas[]`). La memoria es volátil: vive en el estado
  * local y se envía como `history` en cada request; nada se persiste en la DB.
- * Elegir una idea redirige a `/dashboard/publications/new` con handoff en
- * `sessionStorage` (autocompleta el Paso 1, sin copiar/pegar).
+ * Elegir una idea genera el brief con IA y pide confirmación antes de
+ * redirigir a `/dashboard/publications/new` con handoff en `sessionStorage`
+ * (autocompleta el Paso 1, sin copiar/pegar).
  */
 export function IdeasChat({ brandId, templates }: IdeasChatProps) {
   const router = useRouter();
@@ -51,6 +53,12 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [usingIdeaKey, setUsingIdeaKey] = useState<string | null>(null);
+  const [varyingKey, setVaryingKey] = useState<string | null>(null);
+  const [pendingBrief, setPendingBrief] = useState<{
+    readonly brief: string;
+    readonly ideaTitle: string;
+    readonly effectiveFormat: AiGenerationFormat | "";
+  } | null>(null);
   const [error, setError] = useState<ChatError | null>(null);
   const [retryPayload, setRetryPayload] = useState<GenerateTextPayload | null>(
     null,
@@ -59,14 +67,37 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     readonly payload: GenerateTextPayload;
     readonly idea: GeneratedIdea;
   } | null>(null);
+  const [varyRetry, setVaryRetry] = useState<{
+    readonly payload: GenerateTextPayload;
+    readonly messageKey: string;
+    readonly index: number;
+  } | null>(null);
   const [model, setModel] = useState<string | null>(null);
   const messageIdRef = useRef(0);
   const requestIdRef = useRef(0);
+  const chatStartRef = useRef(0);
 
   const nextKey = (): string => {
     messageIdRef.current += 1;
     return `msg-${messageIdRef.current}`;
   };
+
+  /** Milisegundos desde el primer envío del chat (0 si aún no empezó). */
+  const elapsedSinceChatStart = (): number =>
+    // Solo se invoca desde handlers/efectos (contextos impuros).
+    // eslint-disable-next-line react-hooks/purity
+    chatStartRef.current === 0 ? 0 : Date.now() - chatStartRef.current;
+
+  const markChatStarted = (): void => {
+    if (chatStartRef.current === 0) {
+      // Solo se invoca desde handlers (contexto impuro).
+      // eslint-disable-next-line react-hooks/purity
+      chatStartRef.current = Date.now();
+    }
+  };
+
+  /** Alguna operación de IA en curso (generar, brief o variar). */
+  const busy = loading || usingIdeaKey !== null || varyingKey !== null;
 
   const allIdeaTitles = (list: readonly ChatMessage[]): string[] =>
     list.flatMap((message) =>
@@ -111,19 +142,22 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       });
       if (requestIdRef.current !== requestId) return;
       setModel(response.model);
-      const summary = response.ideas
-        .map((idea) => `${idea.title} — ${idea.hook}`)
+      const reply = response.reply?.trim() ?? "";
+      const fallback = response.ideas
+        .map((idea) => `${idea.title} — ${idea.objective}`)
         .join(" | ");
+      const assistantText =
+        reply !== "" ? reply : fallback === "" ? "Nuevas ideas generadas." : `Ideas: ${fallback}`;
       setMessages([
         ...baseMessages,
         {
           key: nextKey(),
           role: "assistant",
-          text:
-            summary === "" ? "Nuevas ideas generadas." : `Ideas: ${summary}`,
+          text: assistantText,
           ideas: response.ideas,
         },
       ]);
+      logIdeaMetric("ideas_generated", brandId, elapsedSinceChatStart());
     } catch (err: unknown) {
       if (requestIdRef.current !== requestId) return;
       const panelError = toChatError(err);
@@ -139,6 +173,38 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     }
   };
 
+  /** Error de formato (REEL fuera de Meta) o null si todo está bien. */
+  const reelError = (): string | null =>
+    format === "REEL" && platform !== "FACEBOOK" && platform !== "INSTAGRAM"
+      ? "Los reels solo aplican a Facebook e Instagram."
+      : null;
+
+  const buildIdeasPayload = (promptText: string): GenerateTextPayload => ({
+    brandId,
+    mode: "IDEAS",
+    prompt: promptText,
+    ...(platform === "" ? {} : { platform }),
+    ...(format === "" ? {} : { format }),
+    ...(mediaType === "" ? {} : { mediaType }),
+    ...(templateId === "" ? {} : { templateId }),
+    ...(allIdeaTitles(messages).length === 0
+      ? {}
+      : { excludeIdeas: allIdeaTitles(messages).slice(-30) }),
+  });
+
+  const sendIdeasRequest = async (
+    promptText: string,
+    userLabel: string,
+  ): Promise<void> => {
+    const formatError = reelError();
+    if (formatError !== null) {
+      setError({ message: formatError, retryable: false });
+      return;
+    }
+    markChatStarted();
+    await executeGeneration(buildIdeasPayload(promptText), userLabel);
+  };
+
   const runGeneration = async (): Promise<void> => {
     const prompt = brief.trim();
     if (prompt === "") {
@@ -148,31 +214,7 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       });
       return;
     }
-    if (format === "REEL" && platform !== "FACEBOOK" && platform !== "INSTAGRAM") {
-      setError({
-        message: "Los reels solo aplican a Facebook e Instagram.",
-        retryable: false,
-      });
-      return;
-    }
-
-    await executeGeneration(
-      {
-        brandId,
-        mode: "IDEAS",
-        prompt,
-        ...(platform === "" ? {} : { platform }),
-        ...(format === "" ? {} : { format }),
-        ...(mediaType === "" ? {} : { mediaType }),
-        ...(templateId === "" ? {} : { templateId }),
-        ...(allIdeaTitles(messages).length === 0
-          ? {}
-          : {
-              excludeIdeas: allIdeaTitles(messages).slice(-30),
-            }),
-      },
-      prompt,
-    );
+    await sendIdeasRequest(prompt, prompt);
   };
 
   const runMoreIdeas = async (): Promise<void> => {
@@ -180,27 +222,13 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       brief.trim() === ""
         ? "Genera más ideas distintas sobre lo anterior."
         : brief.trim();
-    if (format === "REEL" && platform !== "FACEBOOK" && platform !== "INSTAGRAM") {
-      setError({
-        message: "Los reels solo aplican a Facebook e Instagram.",
-        retryable: false,
-      });
-      return;
-    }
+    await sendIdeasRequest(prompt, "Dame más ideas.");
+  };
 
-    await executeGeneration(
-      {
-        brandId,
-        mode: "IDEAS",
-        prompt,
-        ...(platform === "" ? {} : { platform }),
-        ...(format === "" ? {} : { format }),
-        ...(mediaType === "" ? {} : { mediaType }),
-        ...(templateId === "" ? {} : { templateId }),
-        excludeIdeas: allIdeaTitles(messages).slice(-30),
-      },
-      "Dame más ideas.",
-    );
+  /** Refinamientos guiados (chips): envían un ajuste fijo como mensaje. */
+  const runQuickRefinement = (refinement: string): void => {
+    if (busy) return;
+    void sendIdeasRequest(refinement, refinement);
   };
 
   const handleRetry = (): void => {
@@ -214,7 +242,10 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     setError(null);
     setRetryPayload(null);
     setBriefRetry(null);
+    setVaryRetry(null);
+    setPendingBrief(null);
     setLoading(false);
+    chatStartRef.current = 0;
   };
 
   const handleTemplateChange = (nextId: string): void => {
@@ -230,8 +261,8 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
 
   /**
    * Genera con IA el prompt de texto de la idea elegida (a partir de la idea
-   * + lo pedido en el chat) y redirige a Nueva publicación con el brief
-   * prellenado. No se corta-pega la tarjeta.
+   * + lo pedido en el chat). Al terminar pide confirmación antes de redirigir
+   * a Nueva publicación con el brief prellenado. No se corta-pega la tarjeta.
    */
   const runBrief = async (
     payload: GenerateTextPayload,
@@ -251,15 +282,13 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
           : idea.suggestedFormat === "REEL" || idea.suggestedFormat === "FEED"
             ? idea.suggestedFormat
             : "";
-      saveIdeaHandoff({
+      setPendingBrief({ brief, ideaTitle: idea.title, effectiveFormat });
+      logIdeaMetric(
+        "brief_generated",
         brandId,
-        brief,
-        templateId,
-        platform,
-        format: effectiveFormat,
-        mediaType,
-      });
-      router.push("/dashboard/publications/new?idea=1");
+        elapsedSinceChatStart(),
+        idea.title,
+      );
     } catch (err: unknown) {
       const panelError = toChatError(err);
       setError(panelError);
@@ -272,17 +301,18 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
   };
 
   const handleBriefRetry = (): void => {
-    if (briefRetry === null || loading || usingIdeaKey !== null) return;
+    if (briefRetry === null || busy) return;
     void runBrief(briefRetry.payload, briefRetry.idea);
   };
 
   const handleUseIdea = (idea: GeneratedIdea): void => {
-    if (usingIdeaKey !== null || loading) return;
+    if (busy) return;
     setBriefRetry(null);
+    setPendingBrief(null);
     const payload: GenerateTextPayload = {
       brandId,
       mode: "BRIEF",
-      prompt: `Elabora el brief de publicación para la idea elegida: "${idea.title}". Ángulo: ${idea.angle}. Hook: ${idea.hook}. Por qué funciona: ${idea.whyItWorks}.`,
+      prompt: `Elabora el brief de publicación para la idea elegida: "${idea.title}". Ángulo: ${idea.angle}. Plan de texto: ${idea.textPlan}. Plan de media (${idea.mediaSource === "AI" ? "generada con IA" : "foto/video real"}): ${idea.mediaPlan}. Motivo de la fuente: ${idea.mediaRationale}. Objetivo: ${idea.objective}.`,
       ...(platform === "" ? {} : { platform }),
       ...(format === "" ? {} : { format }),
       ...(mediaType === "" ? {} : { mediaType }),
@@ -292,6 +322,123 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
         : { history: buildHistory(messages) }),
     };
     void runBrief(payload, idea);
+  };
+
+  /** Confirma el brief generado y salta a Nueva publicación con el handoff. */
+  const handleConfirmHandoff = (): void => {
+    if (pendingBrief === null || busy) return;
+    saveIdeaHandoff({
+      brandId,
+      brief: pendingBrief.brief,
+      templateId,
+      platform,
+      format: pendingBrief.effectiveFormat,
+      mediaType,
+      chatStartedAt:
+        // Handler de confirmación (contexto impuro): instante del handoff.
+        // eslint-disable-next-line react-hooks/purity
+        chatStartRef.current === 0 ? Date.now() : chatStartRef.current,
+    });
+    logIdeaMetric(
+      "handoff_accepted",
+      brandId,
+      elapsedSinceChatStart(),
+      pendingBrief.ideaTitle,
+    );
+    setPendingBrief(null);
+    router.push("/dashboard/publications/new?idea=1");
+  };
+
+  /**
+   * Regenera solo una tarjeta ("Variar esta idea") manteniendo las demás.
+   * Pide una alternativa distinta con el historial como contexto y reemplaza
+   * la tarjeta en su mensaje original.
+   */
+  const runVary = async (
+    payload: GenerateTextPayload,
+    messageKey: string,
+    index: number,
+    ideaTitle: string,
+  ): Promise<void> => {
+    const cardKey = `${ideaTitle}-${index}`;
+    setVaryingKey(cardKey);
+    setError(null);
+    try {
+      const response = await generateText({
+        ...payload,
+        history: buildHistory(messages),
+      });
+      const replacement = response.ideas[0];
+      if (replacement === undefined) {
+        throw new Error("La IA no devolvió una alternativa. Vuelve a intentarlo.");
+      }
+      setMessages((prev) =>
+        prev.map((message) => {
+          if (message.key !== messageKey || message.ideas === undefined) {
+            return message;
+          }
+          return {
+            ...message,
+            ideas: message.ideas.map((item, i) =>
+              i === index ? replacement : item,
+            ),
+          };
+        }),
+      );
+      logIdeaMetric("ideas_generated", brandId, elapsedSinceChatStart());
+    } catch (err: unknown) {
+      const panelError = toChatError(err);
+      setError(panelError);
+      if (panelError.retryable) {
+        setVaryRetry({ payload, messageKey, index });
+      }
+    } finally {
+      setVaryingKey(null);
+    }
+  };
+
+  const handleVaryRetry = (): void => {
+    if (varyRetry === null || busy) return;
+    const target = messages
+      .find((message) => message.key === varyRetry.messageKey)
+      ?.ideas?.at(varyRetry.index);
+    if (target === undefined) {
+      setVaryRetry(null);
+      return;
+    }
+    void runVary(varyRetry.payload, varyRetry.messageKey, varyRetry.index, target.title);
+  };
+
+  const handleVaryIdea = (
+    idea: GeneratedIdea,
+    messageKey: string,
+    index: number,
+  ): void => {
+    if (busy) return;
+    setVaryRetry(null);
+    const formatError = reelError();
+    if (formatError !== null) {
+      setError({ message: formatError, retryable: false });
+      return;
+    }
+    markChatStarted();
+    void runVary(
+      {
+        brandId,
+        mode: "IDEAS",
+        prompt: `Propón una alternativa distinta a esta idea manteniendo el tema general: "${idea.title}". Ángulo original: ${idea.angle}. Objetivo original: ${idea.objective}. La alternativa debe conservar el formato ${idea.suggestedFormat} salvo que otro convenga mejor.`,
+        ...(platform === "" ? {} : { platform }),
+        ...(format === "" ? {} : { format }),
+        ...(mediaType === "" ? {} : { mediaType }),
+        ...(templateId === "" ? {} : { templateId }),
+        ...(allIdeaTitles(messages).length === 0
+          ? {}
+          : { excludeIdeas: allIdeaTitles(messages).slice(-30) }),
+      },
+      messageKey,
+      index,
+      idea.title,
+    );
   };
 
   const selectedTemplate =
@@ -313,8 +460,9 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
         </div>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Pide ideas con el tono de la marca, corrígelas en el chat y cuando
-            una te convenza úsala: la IA redacta el brief y se autocompleta en
-            Nueva publicación. Nada se guarda hasta crear el borrador.
+            una te convenza úsala: la IA redacta el brief y, si lo confirmas,
+            se autocompleta en Nueva publicación. Nada se guarda hasta crear el
+            borrador.
           </p>
       </div>
 
@@ -421,7 +569,7 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
           <button
             type="button"
             onClick={() => void runGeneration()}
-            disabled={loading}
+            disabled={busy}
             className={primaryButtonClass}
           >
             {loading
@@ -434,23 +582,71 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
             <button
               type="button"
               onClick={() => void runMoreIdeas()}
-              disabled={loading}
+              disabled={busy}
               className={secondaryButtonClass}
             >
               Más ideas
             </button>
           )}
-          {messages.length > 0 && (
+      {pendingBrief !== null && (
+        <div className="mt-4 rounded-[12px] border border-[#dce8e6] bg-[#eef8f5] px-3 py-2.5 text-xs text-[#083A3D] dark:border-[#2d374e] dark:bg-[#1d2433] dark:text-gray-200">
+          <p className="font-semibold">
+            Brief listo para “{pendingBrief.ideaTitle}”
+          </p>
+          <p className="mt-1 leading-relaxed text-gray-600 dark:text-gray-300">
+            {pendingBrief.brief}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleConfirmHandoff}
+              disabled={busy}
+              className={primaryButtonSmallClass}
+            >
+              Ir a Nueva publicación
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingBrief(null)}
+              disabled={busy}
+              className={secondaryButtonClass}
+            >
+              Seguir chateando
+            </button>
+          </div>
+        </div>
+      )}
+
+      {messages.length > 0 && (
             <button
               type="button"
               onClick={handleReset}
-              disabled={loading}
+              disabled={busy}
               className={secondaryButtonClass}
             >
               Reiniciar chat
             </button>
           )}
         </div>
+
+        {hasIdeas && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+              Ajuste rápido:
+            </span>
+            {QUICK_REFINEMENTS.map((refinement) => (
+              <button
+                key={refinement}
+                type="button"
+                onClick={() => runQuickRefinement(refinement)}
+                disabled={busy}
+                className="h-[30px] rounded-full border border-[#dce8e6] bg-white px-3 text-[11px] font-medium text-[#0f766e] transition-colors hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2d374e] dark:bg-[#232a3e] dark:text-[#7dd3c7] dark:hover:bg-[#2d374e]"
+              >
+                {refinement}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {error !== null && (
@@ -460,20 +656,29 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
         >
           <p className="font-semibold">No se pudo generar el contenido</p>
           <p className="mt-1 leading-relaxed">{error.message}</p>
-          {error.retryable && (retryPayload !== null || briefRetry !== null) && (
-            <button
-              type="button"
-              onClick={retryPayload !== null ? handleRetry : handleBriefRetry}
-              disabled={loading || usingIdeaKey !== null}
-              className={`${primaryButtonSmallClass} mt-2`}
-            >
-              {usingIdeaKey !== null
-                ? "Generando prompt…"
-                : loading
-                  ? "Reintentando…"
-                  : "Reintentar"}
-            </button>
-          )}
+          {error.retryable &&
+            (retryPayload !== null ||
+              briefRetry !== null ||
+              varyRetry !== null) && (
+              <button
+                type="button"
+                onClick={
+                  retryPayload !== null
+                    ? handleRetry
+                    : briefRetry !== null
+                      ? handleBriefRetry
+                      : handleVaryRetry
+                }
+                disabled={busy}
+                className={`${primaryButtonSmallClass} mt-2`}
+              >
+                {usingIdeaKey !== null || varyingKey !== null
+                  ? "Generando…"
+                  : loading
+                    ? "Reintentando…"
+                    : "Reintentar"}
+              </button>
+            )}
         </div>
       )}
 
@@ -495,7 +700,7 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:text-[#7dd3c7]">
-                        Idea
+                        Idea · {idea.mediaSource === "AI" ? "✨ IA" : "📷 Real"}
                       </span>
                       <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-[#2d374e] dark:text-gray-300">
                         {idea.suggestedFormat}
@@ -509,26 +714,48 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
                     </p>
                     <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
                       <span className="font-semibold text-[#151717] dark:text-gray-100">
-                        Hook:{" "}
+                        Texto:{" "}
                       </span>
-                      {idea.hook}
+                      {idea.textPlan}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                      <span className="font-semibold text-[#151717] dark:text-gray-100">
+                        Media:{" "}
+                      </span>
+                      {idea.mediaPlan}
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
                       <span className="font-semibold text-gray-700 dark:text-gray-200">
-                        Por qué funciona:{" "}
+                        Fuente ({idea.mediaSource === "AI" ? "generada con IA" : "real"}):{" "}
                       </span>
-                      {idea.whyItWorks}
+                      {idea.mediaRationale}
                     </p>
-                    <div className="mt-3">
+                    <p className="mt-1.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                      <span className="font-semibold text-gray-700 dark:text-gray-200">
+                        Objetivo:{" "}
+                      </span>
+                      {idea.objective}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => handleUseIdea(idea)}
-                        disabled={usingIdeaKey !== null || loading}
+                        disabled={busy}
                         className={secondaryButtonClass}
                       >
                         {usingIdeaKey === idea.title
                           ? "Generando prompt…"
                           : "Usar esta idea"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVaryIdea(idea, message.key, index)}
+                        disabled={busy}
+                        className={secondaryButtonClass}
+                      >
+                        {varyingKey === `${idea.title}-${index}`
+                          ? "Variando…"
+                          : "Variar"}
                       </button>
                     </div>
                   </article>
@@ -567,6 +794,16 @@ function toChatError(error: unknown): ChatError {
 
 const primaryButtonClass =
   "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+
+/** Refinamientos guiados de un clic (deterministas, sin clasificador). */
+const QUICK_REFINEMENTS = [
+  "Más atrevidas",
+  "Más formales",
+  "Para LinkedIn",
+  "Para TikTok",
+  "Solo con foto real",
+  "Enfocadas en precio",
+] as const;
 
 const primaryButtonSmallClass =
   "h-[36px] rounded-[10px] bg-[#083A3D] px-4 text-xs font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";

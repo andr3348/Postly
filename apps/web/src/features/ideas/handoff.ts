@@ -13,12 +13,14 @@ import type {
  */
 export interface IdeaHandoff {
   readonly brandId: string;
-  /** Brief ya compuesto desde la idea elegida (título + ángulo + hook). */
+  /** Brief refinado por la IA para la idea elegida. */
   readonly brief: string;
   readonly templateId: string;
   readonly platform: AiGenerationPlatform | "";
   readonly format: AiGenerationFormat | "";
   readonly mediaType: AiGenerationMediaType | "";
+  /** Instante (ms) en que empezó el chat, para medir idea → borrador. */
+  readonly chatStartedAt: number;
 }
 
 const STORAGE_KEY = "postly:idea-handoff";
@@ -78,5 +80,10 @@ export function consumeIdeaHandoff(): IdeaHandoff | null {
     platform: isPlatform(record.platform) ? record.platform : "",
     format: isFormat(record.format) ? record.format : "",
     mediaType: isMediaType(record.mediaType) ? record.mediaType : "",
+    chatStartedAt:
+      typeof record.chatStartedAt === "number" &&
+      Number.isFinite(record.chatStartedAt)
+        ? record.chatStartedAt
+        : Date.now(),
   };
 }
