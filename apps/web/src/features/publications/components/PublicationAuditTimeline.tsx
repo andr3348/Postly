@@ -56,7 +56,9 @@ export function PublicationAuditTimeline({
   if (events.length === 0) {
     return (
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        Todavía no hay eventos registrados para esta publicación.
+        {showPublication
+          ? "Todavía no hay eventos registrados."
+          : "Todavía no hay eventos registrados para esta publicación."}
       </p>
     );
   }
@@ -90,12 +92,18 @@ export function PublicationAuditTimeline({
             </p>
             {(event.fromStatus !== null || event.toStatus !== null) && (
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                {event.fromStatus !== null && (
-                  <PublicationStatusBadge status={event.fromStatus} />
-                )}
-                {event.fromStatus !== null && event.toStatus !== null && (
-                  <span className="text-[11px] text-gray-400 dark:text-gray-500">→</span>
-                )}
+                {event.fromStatus !== null &&
+                  (event.toStatus === null ||
+                    event.fromStatus !== event.toStatus) && (
+                    <PublicationStatusBadge status={event.fromStatus} />
+                  )}
+                {event.fromStatus !== null &&
+                  event.toStatus !== null &&
+                  event.fromStatus !== event.toStatus && (
+                    <span className="text-[11px] text-gray-400 dark:text-gray-500">
+                      →
+                    </span>
+                  )}
                 {event.toStatus !== null && (
                   <PublicationStatusBadge status={event.toStatus} />
                 )}

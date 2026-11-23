@@ -228,6 +228,9 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261117120000_brand_visual_identity/` (`Brand.brandColors`
   como `TEXT[]` y `Brand.visualStyle` como `TEXT`; SQL manual para mantener el
   default de array vacío).
++ `prisma/migrations/20261123162038_publication_audit_events/`
+  (`PublicationAuditEvent` + enum de acciones, FKs `Publication CASCADE` y
+  `User SET NULL`, índices por publicación/actor; generada con `migrate dev`).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: bootstrap
 inicial; después un ADMIN crea más cuentas con `POST /users`) + 1 marca + 1 usuario
 marketing asignado a la marca demo (hash real desde
