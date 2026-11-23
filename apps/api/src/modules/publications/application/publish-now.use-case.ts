@@ -26,6 +26,7 @@ export class PublishNowUseCase {
     const publication = await this.approve.execute({
       ...input,
       scheduledAt: new Date(),
+      reason: 'Publicación inmediata aprobada por ADMIN',
     });
 
     try {

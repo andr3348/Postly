@@ -43,11 +43,11 @@ function submitWithTargets(
 
 describe('SubmitPublicationUseCase', () => {
   it('moves DRAFT to PENDING_APPROVAL for the owner', async () => {
-    const updated: string[] = [];
+    const updated: Array<{ status?: string; audit?: unknown }> = [];
     const publications = stubPublicationsRepository({
       findById: async () => BASE_PUBLICATION,
       update: async (id, data) => {
-        updated.push(JSON.stringify(data));
+        updated.push(data);
         return { ...BASE_PUBLICATION, id, ...data };
       },
     });
@@ -59,6 +59,10 @@ describe('SubmitPublicationUseCase', () => {
 
     expect(publication.status).toBe('PENDING_APPROVAL');
     expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({
+      status: 'PENDING_APPROVAL',
+      audit: { actorUserId: MARKETING.id, action: 'SUBMITTED' },
+    });
   });
 
   it('forbids a non-owner non-admin', async () => {

@@ -17,6 +17,8 @@ import { loadForUpdate, type FlowInput } from './flow-helpers.js';
 
 export interface ApprovePublicationInput extends FlowInput {
   readonly scheduledAt: Date;
+  /** Motivo visible en la bitácora (p. ej. publicación inmediata). */
+  readonly reason?: string;
 }
 
 /**
@@ -50,6 +52,13 @@ export class ApprovePublicationUseCase {
       scheduledAt: input.scheduledAt,
       approvedById: input.requester.id,
       approvedAt: new Date(),
+      audit: {
+        actorUserId: input.requester.id,
+        action: 'APPROVED',
+        reason:
+          input.reason ??
+          `Aprobada y programada para ${input.scheduledAt.toISOString()}`,
+      },
     });
   }
 }

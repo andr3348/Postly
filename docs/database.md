@@ -64,6 +64,13 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   `action` (`CREATED` | `DEACTIVATED` | `REACTIVATED`), `reason` opcional,
   `metadata` JSONB y `createdAt`. Índices `[targetUserId, createdAt]` y
   `[actorUserId, createdAt]`.
+- `PublicationAuditEvent` — bitácora inmutable de publicaciones:
+  `publicationId` (FK `Cascade`), `actorUserId` (FK `SET NULL`; `null` =
+  n8n/lease; el nombre se resuelve del usuario actual), `action` (`CREATED` | `SUBMITTED` | `APPROVED` | `REJECTED` |
+  `RETRIED` | `DISPATCHED` | `REPORTED` | `EXPIRED`), `fromStatus`/`toStatus`
+  opcionales, `reason` y `createdAt`. Sin `updatedAt`; la aplicación solo
+  inserta y consulta. Índices `[publicationId, createdAt]` y
+  `[actorUserId, createdAt]`.
 - `AuthSession` — una fila por login/dispositivo (multisesión): `userId`,
   `persistent` (eligió “Mantener sesión activa”), `userAgent`/`ip` acotados,
   `expiresAt`, `lastUsedAt`, `revokedAt` (NULL = activa), `createdAt`/`updatedAt`.
@@ -155,7 +162,7 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   devuelven por HTTP.
 
 **Reglas de integridad:** cascadas `Brand → Publication → PublicationTarget →
-TargetMetric`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
+TargetMetric` y `Publication → PublicationAuditEvent`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
 `Brand → BrandAiSettings`,
 `User → AuthSession → RefreshToken` y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra
@@ -221,6 +228,9 @@ a NOT NULL, SQL manual de 2 líneas; requirió backfill de la fila DRAFT seed y
 + `prisma/migrations/20261117120000_brand_visual_identity/` (`Brand.brandColors`
   como `TEXT[]` y `Brand.visualStyle` como `TEXT`; SQL manual para mantener el
   default de array vacío).
++ `prisma/migrations/20261123162038_publication_audit_events/`
+  (`PublicationAuditEvent` + enum de acciones, FKs `Publication CASCADE` y
+  `User SET NULL`, índices por publicación/actor; generada con `migrate dev`).
 El seed deja 1 admin (hash argon2id real desde `SEED_ADMIN_*`: bootstrap
 inicial; después un ADMIN crea más cuentas con `POST /users`) + 1 marca + 1 usuario
 marketing asignado a la marca demo (hash real desde

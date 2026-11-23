@@ -140,6 +140,25 @@ describe('Dispatch (e2e)', () => {
     expect(reported.body).toMatchObject({ terminal: true });
     expect(reported.body.publication).toMatchObject({ status: 'PUBLISHED' });
 
+    const auditRows = await prisma.client.publicationAuditEvent.findMany({
+      where: { publicationId },
+      orderBy: { createdAt: 'asc' },
+      select: { action: true, actorUserId: true, fromStatus: true, toStatus: true },
+    });
+    expect(auditRows.map((row) => row.action)).toEqual([
+      'CREATED',
+      'SUBMITTED',
+      'APPROVED',
+      'DISPATCHED',
+      'REPORTED',
+      'REPORTED',
+    ]);
+    expect(auditRows[3]).toMatchObject({
+      actorUserId: null,
+      fromStatus: 'SCHEDULED',
+      toStatus: 'PROCESSING',
+    });
+
     const history = await agent
       .get(`/api/publications/${publicationId}/targets/LINKEDIN/metrics`)
       .expect(200);

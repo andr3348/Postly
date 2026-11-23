@@ -99,6 +99,10 @@ describe('RetryPublicationUseCase', () => {
       retryCount: 0,
     });
     expect(notified()).toBe(1);
+    expect(state.publicationUpdates.at(-1)?.audit).toMatchObject({
+      actorUserId: ADMIN.id,
+      action: 'RETRIED',
+    });
   });
 
   it('does not retry successful targets', async () => {

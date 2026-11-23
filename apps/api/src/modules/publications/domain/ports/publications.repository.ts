@@ -1,4 +1,5 @@
 import type { PublicationMediaPage } from '../publication-media.entity.js';
+import type { PublicationAuditContext } from '../publication-audit.entity.js';
 import type {
   Publication,
   PublicationMediaType,
@@ -46,6 +47,11 @@ export interface UpdatePublicationData {
   readonly approvedAt?: Date | null;
   readonly dispatchedAt?: Date | null;
   readonly dispatchAttemptId?: string | null;
+  /**
+   * Si el `status` cambia, la implementación de persistencia escribe el
+   * evento de bitácora en la misma transacción.
+   */
+  readonly audit?: PublicationAuditContext;
 }
 
 /**

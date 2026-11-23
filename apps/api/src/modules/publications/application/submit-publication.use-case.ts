@@ -42,6 +42,13 @@ export class SubmitPublicationUseCase {
         );
       }
     }
-    return this.publications.update(input.id, { status: 'PENDING_APPROVAL' });
+    return this.publications.update(input.id, {
+      status: 'PENDING_APPROVAL',
+      audit: {
+        actorUserId: input.requester.id,
+        action: 'SUBMITTED',
+        reason: 'Enviada a aprobación',
+      },
+    });
   }
 }

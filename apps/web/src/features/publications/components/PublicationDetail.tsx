@@ -26,6 +26,7 @@ import {
   TargetStatusBadge,
 } from "@/features/publications/components/StatusBadges";
 import { PublicationFailures } from "@/features/publications/components/PublicationFailures";
+import { PublicationAuditSection } from "@/features/publications/components/PublicationAuditSection";
 import {
   publicationFormatSchema,
   recordMetricFormSchema,
@@ -313,6 +314,9 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
 
       {/* Métricas */}
       <MetricsSection id={id} version={version} canRecord={isOwner || isAdminUser} onChanged={onChanged} />
+
+      {/* Bitácora inmutable (solo ADMIN) */}
+      {isAdminUser && <PublicationAuditSection id={id} version={version} />}
 
       {/* Modal aprobar (agendar) */}
       <ApproveModal
