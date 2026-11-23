@@ -64,6 +64,13 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   `action` (`CREATED` | `DEACTIVATED` | `REACTIVATED`), `reason` opcional,
   `metadata` JSONB y `createdAt`. Índices `[targetUserId, createdAt]` y
   `[actorUserId, createdAt]`.
+- `PublicationAuditEvent` — bitácora inmutable de publicaciones:
+  `publicationId` (FK `Cascade`), `actorUserId` (FK `SET NULL`; `null` =
+  n8n/lease), `action` (`CREATED` | `SUBMITTED` | `APPROVED` | `REJECTED` |
+  `RETRIED` | `DISPATCHED` | `REPORTED` | `EXPIRED`), `fromStatus`/`toStatus`
+  opcionales, `reason` y `createdAt`. Sin `updatedAt`; la aplicación solo
+  inserta y consulta. Índices `[publicationId, createdAt]` y
+  `[actorUserId, createdAt]`.
 - `AuthSession` — una fila por login/dispositivo (multisesión): `userId`,
   `persistent` (eligió “Mantener sesión activa”), `userAgent`/`ip` acotados,
   `expiresAt`, `lastUsedAt`, `revokedAt` (NULL = activa), `createdAt`/`updatedAt`.
@@ -155,7 +162,7 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   devuelven por HTTP.
 
 **Reglas de integridad:** cascadas `Brand → Publication → PublicationTarget →
-TargetMetric`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
+TargetMetric` y `Publication → PublicationAuditEvent`, `Brand → ConnectedAccount`, `Brand → AnalyticsInsight`,
 `Brand → BrandAiSettings`,
 `User → AuthSession → RefreshToken` y `User → Publication` (creador)
 (`onDelete: Cascade`); aprobación con `SET NULL` (borrar un usuario no borra

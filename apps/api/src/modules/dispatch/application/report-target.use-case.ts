@@ -106,14 +106,34 @@ export class ReportTargetUseCase {
         await tx.recordMetric(target.id, input.metrics);
       }
 
+      await tx.recordAuditEvent({
+        publicationId: publication.id,
+        fromStatus: 'PROCESSING',
+        toStatus: 'PROCESSING',
+        audit: {
+          actorUserId: null,
+          action: 'REPORTED',
+          reason:
+            input.status === 'SUCCESS'
+              ? `${target.platform}: publicación confirmada`
+              : `${target.platform}: fallo (${failure?.kind ?? 'UNKNOWN'})`,
+        },
+      });
+
       const siblings = await tx.findTargets(publication.id);
       const statuses = siblings.map((sibling) => sibling.status);
       if (statuses.some((status) => status === 'PENDING')) {
         return { publication, terminal: false };
       }
 
+      const terminalStatus = resolveTerminalStatus(statuses);
       const updated = await tx.updatePublication(publication.id, {
-        status: resolveTerminalStatus(statuses),
+        status: terminalStatus,
+        audit: {
+          actorUserId: null,
+          action: 'REPORTED',
+          reason: `Cierre de publicación: ${terminalStatus}`,
+        },
       });
       return { publication: updated, terminal: true };
     });

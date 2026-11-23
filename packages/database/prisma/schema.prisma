@@ -44,6 +44,18 @@ enum PublicationStatus {
   FAILED // Rechazado en todas las redes
 }
 
+/// Acción registrada en la bitácora inmutable de publicaciones.
+enum PublicationAuditAction {
+  CREATED // Alta del borrador (null → DRAFT)
+  SUBMITTED // DRAFT → PENDING_APPROVAL
+  APPROVED // PENDING_APPROVAL → SCHEDULED
+  REJECTED // PENDING_APPROVAL → DRAFT
+  RETRIED // PARTIAL/FAILED → SCHEDULED (reintento manual)
+  DISPATCHED // SCHEDULED → PROCESSING (reclamo de n8n)
+  REPORTED // Reporte de n8n por destino / cierre terminal
+  EXPIRED // Lease vencido: PROCESSING → SCHEDULED o terminal
+}
+
 enum Platform {
   FACEBOOK
   INSTAGRAM
@@ -121,6 +133,9 @@ model User {
   // Historial de acciones (quién creó/desactivó/reactivó esta cuenta).
   auditReceived  UserAuditLog[] @relation("UserAuditTarget")
   auditPerformed UserAuditLog[] @relation("UserAuditActor")
+
+  // Eventos de la bitácora de publicaciones ejecutados por esta cuenta.
+  publicationAuditEvents PublicationAuditEvent[] @relation("PublicationAuditActor")
 
   // Sesiones de login (multi-dispositivo). El refresh opaco vive hasheado.
   authSessions AuthSession[]
@@ -405,6 +420,9 @@ model Publication {
   // Redes seleccionadas y estados de publicación
   targets PublicationTarget[]
 
+  // Bitácora inmutable de transiciones, aprobaciones e incidencias.
+  auditEvents PublicationAuditEvent[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -413,6 +431,28 @@ model Publication {
   @@index([userId, status])
   @@index([scheduledAt])
   @@index([promptTemplateId])
+}
+
+/// Evento inmutable de la bitácora de publicaciones. La aplicación solo
+/// inserta y consulta: no expone update/delete. Se conserva con la publicación.
+model PublicationAuditEvent {
+  id            String      @id @default(cuid())
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  // Actor humano; `null` = proceso automático (n8n / barrido de leases).
+  actorUserId String?
+  actorUser   User?   @relation("PublicationAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  action     PublicationAuditAction
+  fromStatus PublicationStatus?
+  toStatus   PublicationStatus?
+  reason     String?             @db.Text
+
+  createdAt DateTime @default(now())
+
+  @@index([publicationId, createdAt])
+  @@index([actorUserId, createdAt])
 }
 
 model PublicationTarget {

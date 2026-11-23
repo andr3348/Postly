@@ -11,8 +11,13 @@ const PENDING = { ...BASE_PUBLICATION, status: 'PENDING_APPROVAL' as const };
 
 describe('RejectPublicationUseCase', () => {
   it('returns PENDING_APPROVAL to DRAFT as admin', async () => {
+    const updates: Array<{ audit?: unknown }> = [];
     const publications = stubPublicationsRepository({
       findById: async () => PENDING,
+      update: async (id, data) => {
+        updates.push(data);
+        return { ...PENDING, id, ...data };
+      },
     });
 
     const publication = await new RejectPublicationUseCase(publications).execute({
@@ -21,6 +26,10 @@ describe('RejectPublicationUseCase', () => {
     });
 
     expect(publication.status).toBe('DRAFT');
+    expect(updates[0]?.audit).toMatchObject({
+      actorUserId: ADMIN.id,
+      action: 'REJECTED',
+    });
   });
 
   it('forbids marketing from rejecting', async () => {

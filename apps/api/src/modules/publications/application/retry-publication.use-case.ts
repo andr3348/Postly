@@ -115,6 +115,11 @@ export class RetryPublicationUseCase {
         scheduledAt: now,
         dispatchedAt: null,
         dispatchAttemptId: null,
+        audit: {
+          actorUserId: input.requester.id,
+          action: 'RETRIED',
+          reason: `Reintento manual de ${platforms.join(', ')}`,
+        },
       });
     });
 

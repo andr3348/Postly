@@ -225,6 +225,15 @@ export function UserManagementIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function AuditIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 3 19 6v5c0 4.4-2.9 8.1-7 10-4.1-1.9-7-5.6-7-10V6l7-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
 export function TiktokIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 96 96" {...props}>

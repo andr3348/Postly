@@ -26,6 +26,8 @@ import { PublishNowUseCase } from '../application/publish-now.use-case.js';
 import { RejectPublicationUseCase } from '../application/reject-publication.use-case.js';
 import { RetryPublicationUseCase } from '../application/retry-publication.use-case.js';
 import { GetPublicationUseCase } from '../application/get-publication.use-case.js';
+import { ListPublicationAuditUseCase } from '../application/list-publication-audit.use-case.js';
+import { ListRecentAuditUseCase } from '../application/list-recent-audit.use-case.js';
 import { ListPublicationsUseCase } from '../application/list-publications.use-case.js';
 import { ListMediaLibraryUseCase } from '../application/list-media-library.use-case.js';
 import { AddTargetUseCase } from '../application/add-target.use-case.js';
@@ -44,6 +46,10 @@ import {
   type CreatePublicationDto,
   listPublicationsSchema,
   type ListPublicationsDto,
+  listAuditSchema,
+  type ListAuditDto,
+  listPublicationAuditSchema,
+  type ListPublicationAuditDto,
   listMediaLibrarySchema,
   type ListMediaLibraryDto,
   recordMetricSchema,
@@ -69,6 +75,8 @@ export class PublicationsController {
   constructor(
     private readonly createPublication: CreatePublicationUseCase,
     private readonly getPublication: GetPublicationUseCase,
+    private readonly listPublicationAudit: ListPublicationAuditUseCase,
+    private readonly listRecentAudit: ListRecentAuditUseCase,
     private readonly listPublications: ListPublicationsUseCase,
     private readonly listMediaLibrary: ListMediaLibraryUseCase,
     private readonly updateDraftUseCase: UpdateDraftUseCase,
@@ -125,9 +133,47 @@ export class PublicationsController {
     return this.listMediaLibrary.execute(query);
   }
 
+  // También antes de `:id`: "audit" es una ruta estática.
+  @Get('audit')
+  listAudit(
+    @Query({ schema: listAuditSchema }) query: ListAuditDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.listRecentAudit.execute({
+      limit: query.limit,
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
+    });
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.getPublication.execute(id);
+  }
+
+  @Get(':id/audit')
+  findAudit(
+    @Param('id') id: string,
+    @Query({ schema: listPublicationAuditSchema })
+    query: ListPublicationAuditDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.listPublicationAudit.execute({
+      publicationId: id,
+      requester: {
+        id: user.userId,
+        role: user.role,
+        brandId: user.brandId,
+      },
+      filters: {
+        action: query.action,
+        actorUserId: query.actorUserId,
+        status: query.status,
+      },
+    });
   }
 
   @Patch(':id')

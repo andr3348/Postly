@@ -25,6 +25,7 @@ import {
   UsersIcon,
   UserManagementIcon,
   AiSettingsIcon,
+  AuditIcon,
 } from "@/shared/components/icons/DashboardIcons";
 
 interface DashboardSidebarProps {
@@ -68,6 +69,12 @@ const navItems: NavItem[] = [
     name: "Usuarios",
     href: "/dashboard/users",
     icon: UserManagementIcon,
+    adminOnly: true,
+  },
+  {
+    name: "Auditoría",
+    href: "/dashboard/audit",
+    icon: AuditIcon,
     adminOnly: true,
   },
   { name: "Informes", href: "/dashboard/analytics", icon: ReportsIcon },

@@ -1,5 +1,7 @@
 import type { Brand } from '../../../../src/modules/brand/domain/brand.entity.js';
 import type { BrandsRepository } from '../../../../src/modules/brand/domain/ports/brands.repository.js';
+import type { PublicationAuditEvent } from '../../../../src/modules/publications/domain/publication-audit.entity.js';
+import type { PublicationAuditRepository } from '../../../../src/modules/publications/domain/ports/publication-audit.repository.js';
 import type { Publication } from '../../../../src/modules/publications/domain/publication.entity.js';
 import type { PublicationTarget } from '../../../../src/modules/publications/domain/target.entity.js';
 import type { PublicationsRepository } from '../../../../src/modules/publications/domain/ports/publications.repository.js';
@@ -66,6 +68,29 @@ export const BASE_TARGET: PublicationTarget = {
 export const MARKETING = { id: 'user-1', role: 'MARKETING' };
 export const OTHER_MARKETING = { id: 'user-2', role: 'MARKETING' };
 export const ADMIN = { id: 'admin-1', role: 'ADMIN' };
+
+export const BASE_AUDIT_EVENT: PublicationAuditEvent = {
+  id: 'audit-1',
+  publicationId: BASE_PUBLICATION.id,
+  publicationTitle: BASE_PUBLICATION.title,
+  actorUserId: ADMIN.id,
+  actorName: 'Admin',
+  action: 'APPROVED',
+  fromStatus: 'PENDING_APPROVAL',
+  toStatus: 'SCHEDULED',
+  reason: 'Aprobada',
+  createdAt: new Date('2026-01-02T00:00:00Z'),
+};
+
+export function stubPublicationAuditRepository(
+  overrides: Partial<PublicationAuditRepository> = {},
+): PublicationAuditRepository {
+  return {
+    listByPublication: async () => [BASE_AUDIT_EVENT],
+    listRecent: async () => [BASE_AUDIT_EVENT],
+    ...overrides,
+  };
+}
 
 export function stubBrandsRepository(
   overrides: Partial<BrandsRepository> = {},

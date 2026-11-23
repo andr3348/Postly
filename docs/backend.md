@@ -233,7 +233,16 @@ POST   /publications/:id/publish-now → PENDING_APPROVAL → SCHEDULED con
 POST   /publications/:id/retry → PARTIAL/FAILED → SCHEDULED solo con los
                                    targets fallidos elegidos (202; solo ADMIN)
 POST   /publications/:id/reject → PENDING_APPROVAL → DRAFT, solo ADMIN
+GET    /publications/:id/audit  → bitácora inmutable de la publicación, solo ADMIN
+GET    /publications/audit?limit=50 → últimos eventos (solo ADMIN; un ADMIN
+                                   scopeado solo ve su marca)
 ```
+
+Cada transición de estado escribe un `PublicationAuditEvent` en la misma
+transacción que el cambio (`create`, `update` con `audit`, `markProcessing` y
+el unit of work de dispatch). Los procesos de n8n y el barrido de leases
+registran `actorUserId = null`; la UI muestra «Sistema». La bitácora no expone
+endpoints de actualización ni borrado.
 
 Autorización en los casos de uso (no en guards): el `requester` (`id` + `rol`
 del `@CurrentUser()`) viaja al caso de uso; dueño-or-admin para editar/enviar,

@@ -92,6 +92,30 @@ export interface TargetMetric {
   readonly capturedAt: string;
 }
 
+export type PublicationAuditAction =
+  | "CREATED"
+  | "SUBMITTED"
+  | "APPROVED"
+  | "REJECTED"
+  | "RETRIED"
+  | "DISPATCHED"
+  | "REPORTED"
+  | "EXPIRED";
+
+/** Evento inmutable de la bitácora (actor nulo = proceso automático). */
+export interface PublicationAuditEvent {
+  readonly id: string;
+  readonly publicationId: string;
+  readonly publicationTitle: string | null;
+  readonly actorUserId: string | null;
+  readonly actorName: string | null;
+  readonly action: PublicationAuditAction;
+  readonly fromStatus: PublicationStatus | null;
+  readonly toStatus: PublicationStatus | null;
+  readonly reason: string | null;
+  readonly createdAt: string;
+}
+
 export interface CreatePublicationPayload {
   readonly brandId: string;
   readonly originalPrompt?: string;
@@ -192,6 +216,24 @@ export async function listTargets(id: string): Promise<PublicationTarget[]> {
   return apiJson<PublicationTarget[]>(`/publications/${id}/targets`);
 }
 
+/** Bitácora de una publicación (solo ADMIN). */
+export async function listPublicationAudit(
+  id: string,
+): Promise<PublicationAuditEvent[]> {
+  return apiJson<PublicationAuditEvent[]>(
+    `/publications/${encodeURIComponent(id)}/audit`,
+  );
+}
+
+/** Últimos eventos de la marca para `/dashboard/audit` (solo ADMIN). */
+export async function listRecentAudit(
+  limit = 50,
+): Promise<PublicationAuditEvent[]> {
+  return apiJson<PublicationAuditEvent[]>("/publications/audit", {
+    params: { limit },
+  });
+}
+
 export async function addTarget(
   id: string,
   platform: PublicationPlatform,
@@ -254,6 +296,7 @@ const listCache = new Map<string, CachedRead<Publication[]>>();
 const publicationCache = new Map<string, CachedRead<Publication>>();
 const targetsCache = new Map<string, CachedRead<PublicationTarget[]>>();
 const metricsCache = new Map<string, CachedRead<TargetMetric[]>>();
+const auditCache = new Map<string, CachedRead<PublicationAuditEvent[]>>();
 
 /** Bandeja por marca + estado (estado vacío = todas). */
 export function getPublicationsCached(
@@ -315,10 +358,24 @@ export function getTargetMetricsCached(
   return promise;
 }
 
+export function getPublicationAuditCached(
+  id: string,
+  version: number,
+): Promise<PublicationAuditEvent[]> {
+  const hit = auditCache.get(id);
+  if (hit !== undefined && hit.version === version) {
+    return hit.promise;
+  }
+  const promise = listPublicationAudit(id);
+  auditCache.set(id, { version, promise });
+  return promise;
+}
+
 /** Invalida toda la lectura del feature (tras cualquier mutación). */
 export function invalidatePublications(): void {
   listCache.clear();
   publicationCache.clear();
   targetsCache.clear();
   metricsCache.clear();
+  auditCache.clear();
 }

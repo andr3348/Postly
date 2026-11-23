@@ -4,6 +4,7 @@ import type {
   PublicationTransaction,
   PublicationUnitOfWork,
 } from '../domain/ports/publication-unit-of-work.port.js';
+import { writeAuditEvent } from './prisma-publication-audit.writer.js';
 import {
   toDomainMetric,
   toDomainPublication,
@@ -60,6 +61,13 @@ export class PrismaPublicationUnitOfWork implements PublicationUnitOfWork {
             return toDomainTarget(row);
           },
           updatePublication: async (id, data) => {
+            const before =
+              data.audit === undefined
+                ? null
+                : await tx.publication.findUnique({
+                    where: { id },
+                    select: { status: true },
+                  });
             const row = await tx.publication.update({
               where: { id },
               data: {
@@ -71,7 +79,22 @@ export class PrismaPublicationUnitOfWork implements PublicationUnitOfWork {
                 dispatchAttemptId: data.dispatchAttemptId,
               },
             });
+            if (
+              data.audit !== undefined &&
+              before !== null &&
+              before.status !== row.status
+            ) {
+              await writeAuditEvent(tx, {
+                publicationId: id,
+                fromStatus: before.status,
+                toStatus: row.status,
+                audit: data.audit,
+              });
+            }
             return toDomainPublication(row);
+          },
+          recordAuditEvent: async (data) => {
+            await writeAuditEvent(tx, data);
           },
           recordMetric: async (targetId, snapshot) => {
             const row = await tx.targetMetric.create({
