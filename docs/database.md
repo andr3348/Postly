@@ -66,7 +66,7 @@ User  1 ──N AuthSession 1 ──N RefreshToken
   `[actorUserId, createdAt]`.
 - `PublicationAuditEvent` — bitácora inmutable de publicaciones:
   `publicationId` (FK `Cascade`), `actorUserId` (FK `SET NULL`; `null` =
-  n8n/lease), `action` (`CREATED` | `SUBMITTED` | `APPROVED` | `REJECTED` |
+  n8n/lease; el nombre se resuelve del usuario actual), `action` (`CREATED` | `SUBMITTED` | `APPROVED` | `REJECTED` |
   `RETRIED` | `DISPATCHED` | `REPORTED` | `EXPIRED`), `fromStatus`/`toStatus`
   opcionales, `reason` y `createdAt`. Sin `updatedAt`; la aplicación solo
   inserta y consulta. Índices `[publicationId, createdAt]` y

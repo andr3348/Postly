@@ -73,6 +73,7 @@ export const BASE_AUDIT_EVENT: PublicationAuditEvent = {
   id: 'audit-1',
   publicationId: BASE_PUBLICATION.id,
   publicationTitle: BASE_PUBLICATION.title,
+  brandName: BASE_BRAND.name,
   actorUserId: ADMIN.id,
   actorName: 'Admin',
   action: 'APPROVED',

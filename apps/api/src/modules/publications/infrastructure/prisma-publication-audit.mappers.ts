@@ -15,7 +15,10 @@ export interface PublicationAuditEventRow {
   readonly reason: string | null;
   readonly createdAt: Date;
   readonly actorUser: { readonly name: string } | null;
-  readonly publication?: { readonly title: string | null } | null;
+  readonly publication?: {
+    readonly title: string | null;
+    readonly brand?: { readonly name: string } | null;
+  } | null;
 }
 
 function toDomainAction(value: string): PublicationAuditAction {
@@ -45,6 +48,7 @@ export function toDomainAuditEvent(
     id: row.id,
     publicationId: row.publicationId,
     publicationTitle: row.publication?.title ?? null,
+    brandName: row.publication?.brand?.name ?? null,
     actorUserId: row.actorUserId,
     actorName: row.actorUser?.name ?? null,
     action: toDomainAction(row.action),

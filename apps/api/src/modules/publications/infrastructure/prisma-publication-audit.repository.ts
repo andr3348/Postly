@@ -37,7 +37,15 @@ export class PrismaPublicationAuditRepository implements PublicationAuditReposit
             }),
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      include: { actorUser: actorSelect },
+      include: {
+        actorUser: actorSelect,
+        publication: {
+          select: {
+            title: true,
+            brand: { select: { name: true } },
+          },
+        },
+      },
     });
     return rows.map(toDomainAuditEvent);
   }
@@ -52,7 +60,12 @@ export class PrismaPublicationAuditRepository implements PublicationAuditReposit
       take: filters.limit,
       include: {
         actorUser: actorSelect,
-        publication: { select: { title: true } },
+        publication: {
+          select: {
+            title: true,
+            brand: { select: { name: true } },
+          },
+        },
       },
     });
     return rows.map(toDomainAuditEvent);

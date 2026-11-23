@@ -107,6 +107,7 @@ export interface PublicationAuditEvent {
   readonly id: string;
   readonly publicationId: string;
   readonly publicationTitle: string | null;
+  readonly brandName: string | null;
   readonly actorUserId: string | null;
   readonly actorName: string | null;
   readonly action: PublicationAuditAction;
@@ -296,7 +297,6 @@ const listCache = new Map<string, CachedRead<Publication[]>>();
 const publicationCache = new Map<string, CachedRead<Publication>>();
 const targetsCache = new Map<string, CachedRead<PublicationTarget[]>>();
 const metricsCache = new Map<string, CachedRead<TargetMetric[]>>();
-const auditCache = new Map<string, CachedRead<PublicationAuditEvent[]>>();
 
 /** Bandeja por marca + estado (estado vacío = todas). */
 export function getPublicationsCached(
@@ -358,18 +358,6 @@ export function getTargetMetricsCached(
   return promise;
 }
 
-export function getPublicationAuditCached(
-  id: string,
-  version: number,
-): Promise<PublicationAuditEvent[]> {
-  const hit = auditCache.get(id);
-  if (hit !== undefined && hit.version === version) {
-    return hit.promise;
-  }
-  const promise = listPublicationAudit(id);
-  auditCache.set(id, { version, promise });
-  return promise;
-}
 
 /** Invalida toda la lectura del feature (tras cualquier mutación). */
 export function invalidatePublications(): void {
@@ -377,5 +365,4 @@ export function invalidatePublications(): void {
   publicationCache.clear();
   targetsCache.clear();
   metricsCache.clear();
-  auditCache.clear();
 }

@@ -144,7 +144,7 @@ export function DashboardSidebar({
         }`}
       >
         {/* Parte Superior: Logo & Línea Separadora */}
-        <div className="flex flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           {isCollapsed ? (
             <div className="flex flex-col items-center pt-1 pb-3">
               <SidebarBrandLogo collapsed />
@@ -158,7 +158,7 @@ export function DashboardSidebar({
           )}
 
           {/* Menú de Navegación */}
-          <nav className="flex flex-col gap-1.5 mt-2">
+          <nav className="mt-2 flex min-h-0 flex-col gap-1.5 overflow-y-auto pr-1">
             {navItems.map((item) => {
               if (item.adminOnly === true && user?.role !== "ADMIN") {
                 return null;

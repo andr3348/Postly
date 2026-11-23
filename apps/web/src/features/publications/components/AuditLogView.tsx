@@ -82,17 +82,19 @@ export function AuditLogView() {
             Auditoría de publicaciones
           </h1>
           <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-            Eventos inmutables de estado, aprobación, despacho y cierre. Solo ADMIN.
+            Eventos inmutables de estado, aprobación, despacho y cierre. Solo
+            ADMIN · {user.brandId === null ? "todas las marcas" : "tu marca"}.
           </p>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs text-gray-500 dark:text-gray-400">
-            {events.length} evento(s)
+            Mostrando {events.length} evento(s)
           </span>
           <button
             type="button"
             onClick={() => {
               setLoading(true);
+              setError("");
               void fetchEvents();
             }}
             disabled={loading}
@@ -103,16 +105,20 @@ export function AuditLogView() {
         </div>
       </div>
 
-      {error !== "" && <p className="text-sm text-red-500 font-medium">{error}</p>}
+      {error !== "" && (
+        <p role="alert" className="text-sm text-red-500 font-medium">
+          {error}
+        </p>
+      )}
 
-      {loading ? (
+      {loading && events.length === 0 ? (
         <div className="flex flex-col gap-2">
           <div className="h-16 rounded-xl bg-gray-50 dark:bg-slate-800/60 animate-pulse" />
           <div className="h-16 rounded-xl bg-gray-50 dark:bg-slate-800/60 animate-pulse" />
         </div>
-      ) : (
+      ) : error === "" || events.length > 0 ? (
         <PublicationAuditTimeline events={events} showPublication />
-      )}
+      ) : null}
     </section>
   );
 }

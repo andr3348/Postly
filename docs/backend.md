@@ -233,16 +233,20 @@ POST   /publications/:id/publish-now → PENDING_APPROVAL → SCHEDULED con
 POST   /publications/:id/retry → PARTIAL/FAILED → SCHEDULED solo con los
                                    targets fallidos elegidos (202; solo ADMIN)
 POST   /publications/:id/reject → PENDING_APPROVAL → DRAFT, solo ADMIN
-GET    /publications/:id/audit  → bitácora inmutable de la publicación, solo ADMIN
-GET    /publications/audit?limit=50 → últimos eventos (solo ADMIN; un ADMIN
-                                   scopeado solo ve su marca)
+GET    /publications/:id/audit?action=&actorUserId=&status=
+                                   → bitácora inmutable de la publicación, solo ADMIN
+GET    /publications/audit?limit=50 → últimos eventos (solo ADMIN; límite 1–100;
+                                   un ADMIN scopeado solo ve su marca)
 ```
 
 Cada transición de estado escribe un `PublicationAuditEvent` en la misma
 transacción que el cambio (`create`, `update` con `audit`, `markProcessing` y
-el unit of work de dispatch). Los procesos de n8n y el barrido de leases
-registran `actorUserId = null`; la UI muestra «Sistema». La bitácora no expone
-endpoints de actualización ni borrado.
+el unit of work de dispatch); los reportes por destino también generan eventos
+sin cambio de estado (`PROCESSING → PROCESSING`). Los procesos de n8n y el
+barrido de leases registran `actorUserId = null`; la UI muestra «Sistema». La
+bitácora no expone endpoints de actualización ni borrado. La FK de publicación
+usa `ON DELETE CASCADE`: borrar una marca/publicación elimina sus eventos; no
+hay retención histórica independiente.
 
 Autorización en los casos de uso (no en guards): el `requester` (`id` + `rol`
 del `@CurrentUser()`) viaja al caso de uso; dueño-or-admin para editar/enviar,
@@ -880,7 +884,7 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   consume fal.ai. El resto de valores visibles para el usuario (`title`, `copy`,
   `hashtags`, `cta`, `altText`) se redactan en español neutro latinoamericano;
   las claves JSON permanecen en inglés.
-- `mediaPrompt` tiene un contrato de calidad obligatorio: 80–150 words en inglés
+- `mediaPrompt` tiene un contrato de calidad obligatorio: 80–150 palabras en inglés
   con sujeto/acción, entorno, composición, encuadre, iluminación, paleta, cámara
   o movimiento, materiales y espacio negativo. Para `REEL` exige una secuencia de
   5 s; nunca fuerza texto, logos ni marcas de agua dentro de la pieza. Zod acepta

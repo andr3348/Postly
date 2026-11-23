@@ -30,11 +30,11 @@ const ACTION_META: Readonly<
     className: "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-400",
   },
   REPORTED: {
-    label: "Reportada",
+    label: "Reporte",
     className: "bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-400",
   },
   EXPIRED: {
-    label: "Lease vencido",
+    label: "Procesamiento expirado",
     className: "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300",
   },
 };
@@ -66,7 +66,10 @@ export function PublicationAuditTimeline({
   return (
     <ol className="flex flex-col gap-2">
       {events.map((event) => {
-        const meta = ACTION_META[event.action];
+        const meta = ACTION_META[event.action] ?? {
+          label: event.action,
+          className: "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300",
+        };
         return (
           <li
             key={event.id}
@@ -82,9 +85,11 @@ export function PublicationAuditTimeline({
                 {formatDateTime(event.createdAt)}
               </span>
             </div>
-            {showPublication && event.publicationTitle !== null && (
+            {showPublication && (
               <p className="text-xs font-medium text-[#083A3D] dark:text-white mt-1.5">
-                {event.publicationTitle}
+                {[event.brandName, event.publicationTitle ?? event.publicationId]
+                  .filter((value): value is string => value !== null && value !== "")
+                  .join(" · ")}
               </p>
             )}
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">

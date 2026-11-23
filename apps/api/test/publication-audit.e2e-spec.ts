@@ -86,6 +86,8 @@ describe('Publication audit (e2e)', () => {
     ]);
     expect(beforeApprove.body[0]).toMatchObject({
       publicationId,
+      publicationTitle: 'Título auditado',
+      brandName: 'Marca Auditoría',
       action: 'CREATED',
       fromStatus: null,
       toStatus: 'DRAFT',

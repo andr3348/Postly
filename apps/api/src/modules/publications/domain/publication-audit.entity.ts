@@ -23,6 +23,7 @@ export interface PublicationAuditEvent {
   readonly id: string;
   readonly publicationId: string;
   readonly publicationTitle: string | null;
+  readonly brandName: string | null;
   readonly actorUserId: string | null;
   readonly actorName: string | null;
   readonly action: PublicationAuditAction;
