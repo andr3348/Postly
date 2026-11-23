@@ -121,6 +121,7 @@ export function stubPublicationsRepository(
     findDueDispatch: async () => [],
     markProcessing: async () => true,
     findStaleProcessing: async () => [],
+    countManualMedia: async () => 0,
     ...overrides,
   };
 }

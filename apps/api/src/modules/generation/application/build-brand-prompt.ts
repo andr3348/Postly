@@ -13,6 +13,7 @@ export interface BrandPrompts {
 const MODE_LABEL: Record<GenerationMode, string> = {
   IDEAS: 'ideas',
   COPY: 'ready-to-publish copy',
+  BRIEF: 'refined publication brief',
 };
 
 const OUTPUT_LANGUAGE_RULE =
@@ -79,6 +80,16 @@ export function buildBrandPrompt(
     'Output language: neutral Latin American Spanish for user-facing fields; mediaPrompt must be in English.',
   ];
 
+  if (
+    input.mode === 'IDEAS' &&
+    input.realAssetsCount !== undefined
+  ) {
+    lines.push(
+      '',
+      `Real brand assets available (manual uploads usable as REAL media): ${input.realAssetsCount}. Recommend "REAL" only when this count allows it and the piece calls for authenticity; otherwise recommend "AI" and design the visual concept for image/video generation.`,
+    );
+  }
+
   if (input.excludeIdeas !== undefined && input.excludeIdeas.length > 0) {
     lines.push(
       '',
@@ -87,38 +98,69 @@ export function buildBrandPrompt(
     );
   }
 
-  if (input.format === 'REEL') {
+  if (input.history !== undefined && input.history.length > 0) {
     lines.push(
       '',
-      'The mediaPrompt must describe a 5-second vertical 9:16 video for a Reel.',
-      'Include a concrete visual sequence, camera movement, pacing, subject action, and the brand look.',
-      'Leave intentional negative space for the caption overlay; do not force rendered text or logos.',
-    );
-  } else if (input.format === 'FEED') {
-    lines.push(
+      'Conversation so far (oldest first, latest last):',
+      ...input.history.map((turn) =>
+        turn.role === 'user' ? `User: ${turn.content}` : `Assistant: ${turn.content}`,
+      ),
       '',
-      'The mediaPrompt must describe a feed image or video (1:1 or 4:5).',
-      'Include composition, framing, lighting, color palette, surface/material details, and intentional negative space.',
-      'Do not force rendered text or logos inside the artwork.',
+      'Continue the conversation: if the last user message is a correction or refinement, adjust the previous ideas accordingly instead of starting over; if it asks for more ideas, generate 3 new distinct ones.',
     );
-  } else {
-    lines.push(
-      '',
-      'The mediaPrompt must describe a concrete visual scene with composition, framing, lighting, color palette, and intentional negative space.',
-      'Do not force rendered text or logos inside the artwork.',
-    );
+  }
+
+  if (input.mode !== 'BRIEF') {
+    if (input.format === 'REEL') {
+      lines.push(
+        '',
+        'The mediaPrompt must describe a 5-second vertical 9:16 video for a Reel.',
+        'Include a concrete visual sequence, camera movement, pacing, subject action, and the brand look.',
+        'Leave intentional negative space for the caption overlay; do not force rendered text or logos.',
+      );
+    } else if (input.format === 'FEED') {
+      lines.push(
+        '',
+        'The mediaPrompt must describe a feed image or video (1:1 or 4:5).',
+        'Include composition, framing, lighting, color palette, surface/material details, and intentional negative space.',
+        'Do not force rendered words or logos inside the artwork.',
+      );
+    } else {
+      lines.push(
+        '',
+        'The mediaPrompt must describe a concrete visual scene with composition, framing, lighting, color palette, and intentional negative space.',
+        'Do not force rendered words or logos inside the artwork.',
+      );
+    }
   }
 
   return { systemPrompt, userPrompt: lines.join('\n') };
 }
 
 function outputInstructions(mode: GenerationMode): string {
+  if (mode === 'BRIEF') {
+    return [
+      'Act as a senior social media marketing strategist writing a creative brief for a copywriter.',
+      'Refine the chosen idea into a single production-ready publication brief in neutral Latin American Spanish (max ~1200 characters).',
+      'Return a JSON object with this exact shape:',
+      '{"brief":"..."}',
+      'Write the brief as original strategic thinking covering: campaign objective, audience insight (why this resonates with the brand audience), key message built on the chosen angle, text plan and media plan, 2-3 supporting points or proof elements, recommended tone and style direction, CTA direction, and format/platform notes (caption structure, length, pacing).',
+      'Do not copy the brand data block verbatim into the brief (tone/voice/audience labels, base hashtags, colors, visual style, URLs): that context is applied automatically when the copy is generated, so repeating it only adds noise. Refer to it by substance, never by pasting it.',
+      'Do not list hashtags and do not write the final post copy: only the brief that will be used to generate it.',
+      'Do not invent prices, dates, promotions, testimonials, results, or guarantees.',
+    ].join('\n');
+  }
+
   if (mode === 'IDEAS') {
     return [
-      'Generate exactly 3 new, distinct ideas.',
+      'Act as a senior social media marketing strategist. Generate exactly 3 new, distinct publication ideas.',
       'Return a JSON object with this exact shape:',
-      '{"ideas":[{"title":"...","angle":"...","hook":"...","whyItWorks":"...","suggestedFormat":"FEED"}]}',
-      'Write all idea fields in neutral Latin American Spanish. Each idea must have a concrete angle, a compelling hook, and a clear rationale.',
+      '{"ideas":[{"title":"...","angle":"...","textPlan":"...","mediaPlan":"...","mediaSource":"AI","mediaRationale":"...","objective":"...","suggestedFormat":"FEED"}],"reply":"..."}',
+      'Write all idea fields in neutral Latin American Spanish.',
+      'Each idea is a mini publication plan: "title" names it, "angle" frames it strategically, "textPlan" directs the copy (message, opening line, caption structure, CTA), "mediaPlan" describes the visual concept (what is shown, composition, framing), "objective" states what the piece aims to achieve, and "suggestedFormat" is FEED or REEL.',
+      '"mediaSource" must be exactly "AI" or "REAL": recommend AI-generated media for conceptual, impossible or brand-styled scenes and when there are no usable real assets; recommend REAL (authentic photography/video) for testimonials, real product, people and human connection when the brand has usable assets. "mediaRationale" explains that choice for this specific piece.',
+      '"reply" is a short conversational message (1-2 sentences, neutral Latin American Spanish) presenting the ideas: what they focus on and how they connect to the brief or the ongoing conversation. Do not repeat the ideas verbatim and do not include markdown.',
+      'Do not invent prices, dates, promotions, testimonials, results, or guarantees.',
     ].join('\n');
   }
 

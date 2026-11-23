@@ -241,8 +241,11 @@ describe('AI settings per brand (e2e)', () => {
     const idea = {
       title: 'Idea de marca',
       angle: 'Ángulo',
-      hook: 'Hook',
-      whyItWorks: 'Funciona',
+      textPlan: 'Mensaje y CTA',
+      mediaPlan: 'Foto del producto',
+      mediaSource: 'REAL',
+      mediaRationale: 'Autenticidad',
+      objective: 'Dar a conocer la marca',
       suggestedFormat: 'FEED',
     };
     const fetchMock = vi.fn().mockResolvedValue(

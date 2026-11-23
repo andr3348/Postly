@@ -63,6 +63,11 @@ export interface PublicationsRepository {
   findMany(filters: PublicationFilters): Promise<Publication[]>;
   /** Galería de medios fal: filas con `modelMedia`, más recientes primero. */
   findMediaLibrary(query: PublicationMediaQuery): Promise<PublicationMediaPage>;
+  /**
+   * Assets reales de la marca: publicaciones con media manual
+   * (`modelMedia` nulo). Guía la recomendación `AI` vs `REAL` de las ideas.
+   */
+  countManualMedia(brandId: string): Promise<number>;
   create(data: CreatePublicationData): Promise<Publication>;
   update(id: string, data: UpdatePublicationData): Promise<Publication>;
   /** Próximas vencidas para despacho (SCHEDULED + scheduledAt pasado). */

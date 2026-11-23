@@ -5,7 +5,7 @@ describe('parseGeneratedText', () => {
   it('parsea ideas aunque vengan envueltas en un bloque markdown', () => {
     const text = [
       '```json',
-      '{"ideas":[{"title":"Título","angle":"Ángulo","hook":"Hook","whyItWorks":"Funciona","suggestedFormat":"REEL"}]}',
+      '{"ideas":[{"title":"Título","angle":"Ángulo","textPlan":"Mensaje y CTA","mediaPlan":"Foto del producto","mediaSource":"REAL","mediaRationale":"Autenticidad","objective":"Dar a conocer el curso","suggestedFormat":"REEL"}]}',
       '```',
     ].join('\n');
 
@@ -14,6 +14,8 @@ describe('parseGeneratedText', () => {
     expect(result.ideas).toHaveLength(1);
     expect(result.ideas?.[0]).toMatchObject({
       title: 'Título',
+      mediaSource: 'REAL',
+      objective: 'Dar a conocer el curso',
       suggestedFormat: 'REEL',
     });
   });
@@ -41,6 +43,44 @@ describe('parseGeneratedText', () => {
       copy: 'Copy listo',
       cta: 'Agenda tu llamada',
     });
+  });
+
+  it('parsea el brief refinado en modo BRIEF', () => {
+    const result = parseGeneratedText(
+      'BRIEF',
+      JSON.stringify({
+        brief:
+          'Publicación en Facebook formato feed sobre el lanzamiento de Steam Deck para PC gamers: destacar portabilidad sin sacrificar potencia, tono cercano, CTA a comentar.',
+      }),
+    );
+
+    expect(result.brief).toContain('Steam Deck');
+    expect(result.ideas).toBeUndefined();
+    expect(result.variants).toBeUndefined();
+  });
+
+  it('parsea el reply conversacional junto a las ideas', () => {
+    const result = parseGeneratedText(
+      'IDEAS',
+      JSON.stringify({
+        reply: 'Aquí van 3 ideas enfocadas en gamers.',
+        ideas: [
+          {
+            title: 'Título',
+            angle: 'Ángulo',
+            textPlan: 'Mensaje y CTA',
+            mediaPlan: 'Foto del producto',
+            mediaSource: 'REAL',
+            mediaRationale: 'Autenticidad',
+            objective: 'Dar a conocer el curso',
+            suggestedFormat: 'REEL',
+          },
+        ],
+      }),
+    );
+
+    expect(result.reply).toBe('Aquí van 3 ideas enfocadas en gamers.');
+    expect(result.ideas).toHaveLength(1);
   });
 
   it('rechaza JSON inválido con un error reintentable', () => {

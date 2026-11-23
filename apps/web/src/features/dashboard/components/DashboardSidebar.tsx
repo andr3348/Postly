@@ -26,6 +26,7 @@ import {
   UserManagementIcon,
   AiSettingsIcon,
   AuditIcon,
+  LightbulbIcon,
 } from "@/shared/components/icons/DashboardIcons";
 
 interface DashboardSidebarProps {
@@ -56,6 +57,7 @@ const navItems: NavItem[] = [
     href: "/dashboard/publications",
     icon: PlanningIcon,
   },
+  { name: "Ideas", href: "/dashboard/ideas", icon: LightbulbIcon },
   { name: "Biblioteca", href: "/dashboard/library", icon: LibraryIcon },
   { name: "Plantillas IA", href: "/dashboard/prompts", icon: SparklesIcon },
   { name: "Cuentas", href: "/dashboard/accounts", icon: UsersIcon },

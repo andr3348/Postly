@@ -26,6 +26,12 @@ interface CopyGeneratorPanelProps {
   readonly brandId: string | null;
   readonly templates: readonly PromptTemplate[];
   readonly onSelect: (selection: CopySelection) => void;
+  /** Prefill de un solo uso desde el handoff de `/dashboard/ideas`. */
+  readonly initialBrief?: string;
+  readonly initialTemplateId?: string;
+  readonly initialPlatform?: AiGenerationPlatform | "";
+  readonly initialFormat?: AiGenerationFormat | "";
+  readonly initialMediaType?: AiGenerationMediaType | "";
 }
 
 /**
@@ -36,12 +42,31 @@ export function CopyGeneratorPanel({
   brandId,
   templates,
   onSelect,
+  initialBrief = "",
+  initialTemplateId = "",
+  initialPlatform = "",
+  initialFormat = "",
+  initialMediaType = "",
 }: CopyGeneratorPanelProps) {
-  const [brief, setBrief] = useState("");
-  const [templateId, setTemplateId] = useState("");
-  const [platform, setPlatform] = useState<AiGenerationPlatform | "">("");
-  const [format, setFormat] = useState<AiGenerationFormat | "">("");
-  const [mediaType, setMediaType] = useState<AiGenerationMediaType | "">("");
+  const getInitialTemplate = (): PromptTemplate | undefined =>
+    initialTemplateId === ""
+      ? undefined
+      : templates.find((entry) => entry.id === initialTemplateId);
+
+  const [brief, setBrief] = useState(initialBrief);
+  const [templateId, setTemplateId] = useState(initialTemplateId);
+  const [platform, setPlatform] = useState<AiGenerationPlatform | "">(() => {
+    if (initialPlatform !== "") return initialPlatform;
+    return getInitialTemplate()?.defaultPlatform ?? "";
+  });
+  const [format, setFormat] = useState<AiGenerationFormat | "">(() => {
+    if (initialFormat !== "") return initialFormat;
+    return getInitialTemplate()?.defaultFormat ?? "";
+  });
+  const [mediaType, setMediaType] = useState<AiGenerationMediaType | "">(() => {
+    if (initialMediaType !== "") return initialMediaType;
+    return getInitialTemplate()?.defaultMediaType ?? "";
+  });
   const [variants, setVariants] = useState<GeneratedVariant[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [model, setModel] = useState("");

@@ -8,8 +8,11 @@ import type {
 const ideaSchema = z.object({
   title: z.string().trim().min(1).max(200),
   angle: z.string().trim().min(1).max(600),
-  hook: z.string().trim().min(1).max(600),
-  whyItWorks: z.string().trim().min(1).max(800),
+  textPlan: z.string().trim().min(1).max(800),
+  mediaPlan: z.string().trim().min(1).max(800),
+  mediaSource: z.enum(['AI', 'REAL']),
+  mediaRationale: z.string().trim().min(1).max(500),
+  objective: z.string().trim().min(1).max(600),
   suggestedFormat: z.string().trim().max(50).default('FEED'),
 });
 
@@ -24,10 +27,15 @@ const variantSchema = z.object({
 
 const ideasResponseSchema = z.object({
   ideas: z.array(ideaSchema).min(1).max(5),
+  reply: z.string().trim().min(1).max(600).optional(),
 });
 
 const variantsResponseSchema = z.object({
   variants: z.array(variantSchema).min(1).max(5),
+});
+
+const briefResponseSchema = z.object({
+  brief: z.string().trim().min(1).max(2000),
 });
 
 /** Parsea y valida el JSON que devuelve Gemini. */
@@ -50,7 +58,18 @@ export function parseGeneratedText(
     if (!result.success) {
       throw invalidResponse('no contenía ideas válidas', model);
     }
-    return { ideas: result.data.ideas };
+    return {
+      ideas: result.data.ideas,
+      ...(result.data.reply === undefined ? {} : { reply: result.data.reply }),
+    };
+  }
+
+  if (mode === 'BRIEF') {
+    const result = briefResponseSchema.safeParse(parsed);
+    if (!result.success) {
+      throw invalidResponse('no contenía un brief válido', model);
+    }
+    return { brief: result.data.brief };
   }
 
   const result = variantsResponseSchema.safeParse(parsed);
