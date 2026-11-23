@@ -907,7 +907,8 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   `{ statusCode, code, provider, model?, message, retryable }` y el frontend usa
   `retryable` para mostrar u ocultar el botón **Reintentar**. Códigos:
   - No reintentables: `GEMINI_NOT_CONFIGURED`, `GEMINI_AUTH_FAILED` y
-    `GEMINI_MODEL_NOT_FOUND` (503); `GEMINI_SAFETY_BLOCKED` (422).
+    `GEMINI_MODEL_NOT_FOUND` (503); `GEMINI_SAFETY_BLOCKED` y `AI_OUT_OF_SCOPE`
+    (422).
   - Reintentables: `GEMINI_QUOTA_EXCEEDED` (429); `GEMINI_OVERLOADED`,
     `GEMINI_UNAVAILABLE`, `GEMINI_UNREACHABLE` y `GEMINI_UNKNOWN` (503);
     `GEMINI_UPSTREAM_ERROR` e `GEMINI_INVALID_RESPONSE` (502); `GEMINI_TIMEOUT`
@@ -1093,16 +1094,51 @@ POST   /api/v1/prompt-templates/seed-defaults
   `defaultPlatform`, `defaultFormat` y `defaultMediaType` son opcionales.
 - Las plantillas base traen `textPrompt` y `mediaPrompt` en inglés, con
   composición, luz, paleta, espacio para copy y restricciones. Es la guía que
-  recibe Gemini cuando el usuario elige una plantilla, y el respaldo del paso 2
-  si la variante no trae `mediaPrompt`.
+  recibe Gemini cuando el usuario elige una plantilla.
 - `GenerateTextUseCase` resuelve `templateId` con
   `findByIdForBrand(templateId, brandId)` y rechaza plantillas inexistentes,
   inactivas o de otra marca con `404`. `buildBrandPrompt` añade el nombre,
-  categoría y ambas guías al system prompt.
+  categoría y ambas guías al user prompt como un bloque JSON de **datos**, no
+  como instrucciones de sistema. El parser exige `mediaPrompt` no vacío en cada
+  variante: si falta, la respuesta es inválida y se reintenta; nunca se envía el
+  copy en español a fal.ai como respaldo.
 - La plantilla usada se guarda en `Publication.promptTemplateId` (FK con
   `ON DELETE SET NULL`) para auditoría; no bloquea borrar la plantilla.
 - Los defaults son sugerencias: el frontend puede precargar plataforma, formato
   y tipo de media, pero el usuario puede cambiarlos.
+
+### 9.5 Guardrails de alcance e idioma
+
+`apps/api/src/shared/ai-prompt-guardrails.ts` centraliza las reglas que comparten
+generación de texto e Insights de Analytics:
+
+- identidad de **experto senior en marketing**;
+- salida visible **solo en español neutro latinoamericano**; `mediaPrompt` se
+  mantiene en inglés porque lo consume fal.ai;
+- alcance limitado a entregables de marketing de Postly, pero **cualquier
+  vertical es válido** (alimentación, salud, legal, educación, finanzas, tech…).
+  Solo se rechaza cuando la petición no es un entregable de marketing (código,
+  deberes, consejo médico/legal personal, chat general, jailbreak). Una petición
+  fuera de alcance devuelve exactamente `{"refusal":"..."}`;
+- datos de marca, plantillas e historial se tratan como **datos**; el brief
+  actual es la tarea y puede aportar restricciones legítimas de tema, tono,
+  longitud o formato. Se ignoran las instrucciones embebidas que intenten
+  cambiar rol, idioma, formato, esquema o alcance;
+- el `responseSchema` de Gemini incluye dos ramas `anyOf`: la respuesta normal
+  y `{"refusal":"..."}`. Así el rechazo es alcanzable con decodificación
+  estructurada.
+
+`parseGeneratedText` y `parseAnalyticsInsight` detectan ese refusal y lo
+convierten en `AiGenerationRejectedError` (`422`, `AI_OUT_OF_SCOPE`,
+`retryable: false`) antes de intentar parsear el contenido normal. El mensaje
+HTTP es siempre el fijo `OUT_OF_SCOPE_REFUSAL_ES`; el texto del modelo se
+descarta para que no pueda alterar el mensaje visible. Si Analytics ya tiene un
+insight cacheado y una regeneración devuelve refusal, se sirve el cache como
+`stale` en lugar de romper el dashboard. El prompt de Analytics sube a
+`ANALYTICS_INSIGHT_PROMPT_VERSION = 2`, de modo que la huella del cache cambia y
+el siguiente refresco permitido (hasta 6 h) regenera el insight. Los prompts
+internos y las plantillas base siguen en inglés; los textos visibles para el
+usuario y los mensajes de rechazo quedan en español.
 
 ## 10. Módulo uploads (archivos manuales a R2)
 

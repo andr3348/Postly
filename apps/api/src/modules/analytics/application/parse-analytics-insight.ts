@@ -1,9 +1,6 @@
 import { z } from 'zod';
-import {
-  AiGenerationInvalidResponseError,
-  AiGenerationRejectedError,
-} from '../../../shared/errors.js';
-import { OUT_OF_SCOPE_REFUSAL_ES } from '../../../shared/ai-prompt-guardrails.js';
+import { AiGenerationInvalidResponseError } from '../../../shared/errors.js';
+import { rejectOutOfScope } from '../../../shared/ai-refusal.js';
 import type { AnalyticsInsightContent } from '../domain/analytics-insight.entity.js';
 
 const analyticsInsightSchema = z.object({
@@ -26,17 +23,7 @@ export function parseAnalyticsInsight(
     throw invalidResponse('no era JSON válido', model);
   }
 
-  const refusal = z
-    .object({ refusal: z.string().trim().min(1).max(600) })
-    .safeParse(parsed);
-  if (refusal.success) {
-    throw new AiGenerationRejectedError({
-      code: 'GEMINI_SAFETY_BLOCKED',
-      message: refusal.data.refusal || OUT_OF_SCOPE_REFUSAL_ES,
-      retryable: false,
-      model,
-    });
-  }
+  rejectOutOfScope(parsed, model);
 
   const result = analyticsInsightSchema.safeParse(parsed);
   if (!result.success) {

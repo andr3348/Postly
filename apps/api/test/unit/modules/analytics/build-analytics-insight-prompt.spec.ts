@@ -1,5 +1,7 @@
-import { buildAnalyticsInsightPrompt } from '../../../../src/modules/analytics/application/build-analytics-insight-prompt.js';
-import { ANALYTICS_INSIGHT_PROMPT_VERSION } from '../../../../src/modules/analytics/application/build-analytics-insight-prompt.js';
+import {
+  ANALYTICS_INSIGHT_PROMPT_VERSION,
+  buildAnalyticsInsightPrompt,
+} from '../../../../src/modules/analytics/application/build-analytics-insight-prompt.js';
 import type { AnalyticsSummary } from '../../../../src/modules/analytics/domain/analytics-summary.entity.js';
 import { BASE_BRAND } from '../brand/test-stubs.js';
 

@@ -103,26 +103,28 @@ describe('GenerateAgentUseCase', () => {
     });
   });
 
-  it('en FEED usa imagen 1:1 y cae al copy si falta mediaPrompt', async () => {
-    const { useCase, generate } = buildUseCase({
+  it('rechaza una variante sin mediaPrompt en vez de enviar copy español a fal', async () => {
+    const { useCase, generate, uploadFromUrl, assertConfigured } = buildUseCase({
       ...VARIANT,
       mediaPrompt: '',
     });
 
-    await useCase.execute({
-      requesterId: 'user-1',
-      brandId: 'brand-1',
-      prompt: 'Post de feed',
-      platform: 'LINKEDIN',
-      format: 'FEED',
+    await expect(
+      useCase.execute({
+        requesterId: 'user-1',
+        brandId: 'brand-1',
+        prompt: 'Post de feed',
+        platform: 'LINKEDIN',
+        format: 'FEED',
+      }),
+    ).rejects.toMatchObject({
+      code: 'GEMINI_INVALID_RESPONSE',
+      retryable: true,
     });
 
-    expect(generate).toHaveBeenCalledWith({
-      brandId: 'brand-1',
-      prompt: expect.stringContaining('Copy del lanzamiento'),
-      mediaType: 'IMAGE',
-      aspectRatio: '1:1',
-    });
+    expect(assertConfigured).toHaveBeenCalledWith('brand-1');
+    expect(generate).not.toHaveBeenCalled();
+    expect(uploadFromUrl).not.toHaveBeenCalled();
   });
 
   it('respeta un mediaType explícito (VIDEO en FEED)', async () => {

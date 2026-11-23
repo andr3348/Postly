@@ -7,7 +7,8 @@ import {
 } from '../../../shared/ai-prompt-guardrails.js';
 import type { AnalyticsSummary } from '../domain/analytics-summary.entity.js';
 
-// Bump when prompt rules change: invalidates the existing cache.
+// Bump when prompt rules change: the cache fingerprint changes, so the next
+// allowed refresh regenerates the insight (up to INSIGHT_MIN_REFRESH_MS).
 export const ANALYTICS_INSIGHT_PROMPT_VERSION = 2;
 
 export interface AnalyticsInsightPrompts {

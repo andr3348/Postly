@@ -66,8 +66,9 @@ export class GenerateAgentUseCase {
 
     const media = await this.generateMedia.generate({
       brandId: input.brandId,
-      prompt:
-        variant.mediaPrompt.trim() === '' ? variant.copy : variant.mediaPrompt,
+      // The parser rejects an empty mediaPrompt, so we never feed Spanish copy
+      // to the image/video model as a fallback.
+      prompt: variant.mediaPrompt,
       mediaType,
       format: input.format,
     });

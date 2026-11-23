@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  AiGenerationRejectedError,
   AnalyticsInsightUnavailableError,
   BrandNotFoundError,
 } from '../../../shared/errors.js';
@@ -12,12 +13,14 @@ import {
 import {
   LLM_TEXT_GENERATOR,
   type LlmTextGenerator,
+  type LlmTextGeneratorResult,
 } from '../../generation/domain/ports/llm-text-generator.port.js';
 import {
   ANALYTICS_INSIGHT_REPOSITORY,
   type AnalyticsInsightRepository,
 } from '../domain/ports/analytics-insight.repository.js';
 import type {
+  AnalyticsInsightContent,
   AnalyticsInsightResult,
   StoredAnalyticsInsight,
 } from '../domain/analytics-insight.entity.js';
@@ -119,13 +122,25 @@ export class GetAnalyticsInsightUseCase {
     }
 
     const prompts = buildAnalyticsInsightPrompt(brand, summary);
-    const generated = await this.generator.generate({
-      brandId: brand.id,
-      systemPrompt: prompts.systemPrompt,
-      userPrompt: prompts.userPrompt,
-      mode: 'INSIGHTS',
-    });
-    const content = parseAnalyticsInsight(generated.text, generated.model);
+    let generated: LlmTextGeneratorResult;
+    let content: AnalyticsInsightContent;
+    try {
+      generated = await this.generator.generate({
+        brandId: brand.id,
+        systemPrompt: prompts.systemPrompt,
+        userPrompt: prompts.userPrompt,
+        mode: 'INSIGHTS',
+      });
+      content = parseAnalyticsInsight(generated.text, generated.model);
+    } catch (error) {
+      // Analytics has no user prompt: a refusal here means the model rejected
+      // the brand context, so keeping the previous insight is safer than
+      // failing the dashboard. Without a cache the refusal still surfaces.
+      if (cached !== null && error instanceof AiGenerationRejectedError) {
+        return toResult(cached, true, true);
+      }
+      throw error;
+    }
     const stored = await this.insights.save({
       brandId: brand.id,
       content,

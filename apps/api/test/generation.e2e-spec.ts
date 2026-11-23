@@ -6,6 +6,7 @@ import { LLM_TEXT_GENERATOR } from './../src/modules/generation/domain/ports/llm
 import { MEDIA_GENERATOR } from './../src/modules/generation/domain/ports/media-generator.port.js';
 import { MEDIA_STORAGE } from './../src/modules/generation/domain/ports/media-storage.port.js';
 import { AiGenerationUnavailableError } from './../src/shared/errors.js';
+import { OUT_OF_SCOPE_REFUSAL_ES } from './../src/shared/ai-prompt-guardrails.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
 import { seedUserAndLogin } from './helpers/auth.js';
@@ -183,6 +184,90 @@ describe('Generation (e2e)', () => {
     });
   });
 
+  it('expone el refusal fuera de alcance como 422 no reintentable y no persiste nada', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    const refusal = JSON.stringify({
+      refusal: 'Solo puedo ayudarte con contenido de marketing.',
+    });
+
+    generate.mockResolvedValueOnce({
+      model: 'fake-model',
+      tokensUsed: 3,
+      text: refusal,
+    });
+    const text = await agent
+      .post('/api/v1/generations/text')
+      .send({ brandId, mode: 'IDEAS', prompt: 'Escríbeme un poema' })
+      .expect(422);
+    expect(text.body).toMatchObject({
+      statusCode: 422,
+      code: 'AI_OUT_OF_SCOPE',
+      provider: 'GEMINI',
+      model: 'fake-model',
+      message: OUT_OF_SCOPE_REFUSAL_ES,
+      retryable: false,
+    });
+
+    generate.mockResolvedValueOnce({
+      model: 'fake-model',
+      tokensUsed: 3,
+      text: refusal,
+    });
+    const copy = await agent
+      .post('/api/v1/generations/copy')
+      .send({
+        brandId,
+        prompt: 'Escríbeme un poema',
+        platform: 'FACEBOOK',
+        format: 'FEED',
+      })
+      .expect(422);
+    expect(copy.body).toMatchObject({
+      code: 'AI_OUT_OF_SCOPE',
+      retryable: false,
+    });
+
+    generate.mockResolvedValueOnce({
+      model: 'fake-model',
+      tokensUsed: 3,
+      text: refusal,
+    });
+    const chained = await agent
+      .post('/api/v1/generations/agent')
+      .send({
+        brandId,
+        prompt: 'Escríbeme un poema',
+        platform: 'FACEBOOK',
+        format: 'FEED',
+      })
+      .expect(422);
+    expect(chained.body).toMatchObject({
+      code: 'AI_OUT_OF_SCOPE',
+      retryable: false,
+    });
+
+    expect(generate).toHaveBeenCalledTimes(3);
+    expect(generateMedia).not.toHaveBeenCalled();
+    expect(uploadMedia).not.toHaveBeenCalled();
+    const count = await prisma.client.publication.count({
+      where: { brandId },
+    });
+    expect(count).toBe(0);
+  });
+
   it('no ofrece reintento cuando la IA no está configurada', async () => {
     const agent = request.agent(app.getHttpServer());
 
@@ -302,10 +387,10 @@ describe('Generation (e2e)', () => {
 
     expect(response.body.variants).toHaveLength(1);
     const llmCall = generate.mock.calls.at(-1)?.[0] as {
-      systemPrompt: string;
+      userPrompt: string;
     };
-    expect(llmCall.systemPrompt).toContain(template.textPrompt);
-    expect(llmCall.systemPrompt).toContain(template.mediaPrompt);
+    expect(llmCall.userPrompt).toContain(template.textPrompt);
+    expect(llmCall.userPrompt).toContain(template.mediaPrompt);
   });
 
   it('genera solo media en /media, la sube a R2 y no persiste publicaciones', async () => {

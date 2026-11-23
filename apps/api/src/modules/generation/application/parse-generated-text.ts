@@ -1,9 +1,6 @@
 import { z } from 'zod';
-import {
-  AiGenerationInvalidResponseError,
-  AiGenerationRejectedError,
-} from '../../../shared/errors.js';
-import { OUT_OF_SCOPE_REFUSAL_ES } from '../../../shared/ai-prompt-guardrails.js';
+import { AiGenerationInvalidResponseError } from '../../../shared/errors.js';
+import { rejectOutOfScope } from '../../../shared/ai-refusal.js';
 import type {
   GeneratedContent,
   GenerationMode,
@@ -25,7 +22,7 @@ const variantSchema = z.object({
   copy: z.string().trim().min(1).max(10000),
   hashtags: z.array(z.string().trim().max(100)).max(30).default([]),
   cta: z.string().trim().max(800).default(''),
-  mediaPrompt: z.string().trim().max(4000).default(''),
+  mediaPrompt: z.string().trim().min(1).max(4000),
   altText: z.string().trim().max(1000).default(''),
 });
 
@@ -33,11 +30,6 @@ const ideasResponseSchema = z.object({
   ideas: z.array(ideaSchema).min(1).max(5),
   reply: z.string().trim().min(1).max(600).optional(),
 });
-
-const refusalSchema = z.object({
-  refusal: z.string().trim().min(1).max(600),
-});
-
 
 const variantsResponseSchema = z.object({
   variants: z.array(variantSchema).min(1).max(5),
@@ -62,15 +54,7 @@ export function parseGeneratedText(
     throw invalidResponse('no era JSON válido', model);
   }
 
-  const refusal = refusalSchema.safeParse(parsed);
-  if (refusal.success) {
-    throw new AiGenerationRejectedError({
-      code: 'GEMINI_SAFETY_BLOCKED',
-      message: refusal.data.refusal || OUT_OF_SCOPE_REFUSAL_ES,
-      retryable: false,
-      model,
-    });
-  }
+  rejectOutOfScope(parsed, model);
 
   if (mode === 'IDEAS') {
     const result = ideasResponseSchema.safeParse(parsed);

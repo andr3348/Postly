@@ -3,6 +3,7 @@ import {
   AiGenerationRejectedError,
 } from '../../../../src/shared/errors.js';
 import { parseGeneratedText } from '../../../../src/modules/generation/application/parse-generated-text.js';
+import { OUT_OF_SCOPE_REFUSAL_ES } from '../../../../src/shared/ai-prompt-guardrails.js';
 
 describe('parseGeneratedText', () => {
   it('parsea ideas aunque vengan envueltas en un bloque markdown', () => {
@@ -122,7 +123,8 @@ describe('parseGeneratedText', () => {
       } catch (error) {
         expect(error).toBeInstanceOf(AiGenerationRejectedError);
         expect(error).toMatchObject({
-          code: 'GEMINI_SAFETY_BLOCKED',
+          code: 'AI_OUT_OF_SCOPE',
+          message: OUT_OF_SCOPE_REFUSAL_ES,
           retryable: false,
           model: 'gemini-3.8-flash',
         });
@@ -130,5 +132,41 @@ describe('parseGeneratedText', () => {
       }
       throw new Error(`Se esperaba un rechazo visible en modo ${mode}`);
     }
+  });
+
+  it('normaliza un refusal largo al mensaje fijo en español', () => {
+    const text = JSON.stringify({ refusal: 'x'.repeat(2000) });
+
+    try {
+      parseGeneratedText('COPY', text, 'gemini-3.8-flash');
+    } catch (error) {
+      expect(error).toBeInstanceOf(AiGenerationRejectedError);
+      expect(error).toMatchObject({
+        code: 'AI_OUT_OF_SCOPE',
+        message: OUT_OF_SCOPE_REFUSAL_ES,
+      });
+      return;
+    }
+    throw new Error('Se esperaba un rechazo visible');
+  });
+
+  it('rechaza variantes sin mediaPrompt para no enviar copy español a fal', () => {
+    expect(() =>
+      parseGeneratedText(
+        'COPY',
+        JSON.stringify({
+          variants: [
+            {
+              title: 'Titular',
+              copy: 'Copy en español',
+              hashtags: [],
+              cta: '',
+              mediaPrompt: '',
+              altText: '',
+            },
+          ],
+        }),
+      ),
+    ).toThrow(AiGenerationInvalidResponseError);
   });
 });
