@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AiGenerationInvalidResponseError } from '../../../shared/errors.js';
+import { rejectOutOfScope } from '../../../shared/ai-refusal.js';
 import type { AnalyticsInsightContent } from '../domain/analytics-insight.entity.js';
 
 const analyticsInsightSchema = z.object({
@@ -8,7 +9,7 @@ const analyticsInsightSchema = z.object({
   recommendations: z.array(z.string().trim().min(1).max(400)).length(3),
 });
 
-/** Valida el JSON de Gemini antes de cachearlo o mostrarlo. */
+/** Validates the Gemini JSON before caching or displaying it. */
 export function parseAnalyticsInsight(
   text: string,
   model?: string,
@@ -21,6 +22,8 @@ export function parseAnalyticsInsight(
   } catch {
     throw invalidResponse('no era JSON válido', model);
   }
+
+  rejectOutOfScope(parsed, model);
 
   const result = analyticsInsightSchema.safeParse(parsed);
   if (!result.success) {

@@ -13,6 +13,7 @@ import {
   getAnalyticsInsightCached,
   type AnalyticsInsightResponse,
 } from "@/features/analytics/api";
+import { ApiError } from "@/lib/api";
 
 interface StrategicInsightsCardProps {
   readonly brandId: string;
@@ -32,7 +33,7 @@ export function StrategicInsightsCard({
   const [data, setData] = useState<AnalyticsInsightResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<InsightError | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -43,7 +44,7 @@ export function StrategicInsightsCard({
         if (!cancelled) setData(next);
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setError(toMessage(cause));
+        if (!cancelled) setError(toInsightError(cause));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -60,7 +61,7 @@ export function StrategicInsightsCard({
     try {
       setData(await getAnalyticsInsightCached(brandId, true));
     } catch (cause: unknown) {
-      setError(toMessage(cause));
+      setError(toInsightError(cause));
     } finally {
       setRefreshing(false);
     }
@@ -131,16 +132,18 @@ export function StrategicInsightsCard({
         ) : error !== null && data === null ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/30">
             <p className="text-xs text-amber-800 dark:text-amber-300">
-              {error}
+              {error.message}
             </p>
-            <button
-              type="button"
-              onClick={() => void refresh()}
-              disabled={refreshing}
-              className="cursor-pointer text-xs font-semibold text-amber-800 hover:underline disabled:opacity-50 dark:text-amber-300"
-            >
-              Reintentar
-            </button>
+            {error.retryable && (
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                disabled={refreshing}
+                className="cursor-pointer text-xs font-semibold text-amber-800 hover:underline disabled:opacity-50 dark:text-amber-300"
+              >
+                Reintentar
+              </button>
+            )}
           </div>
         ) : data === null ? null : (
           <div className="flex flex-col gap-4">
@@ -171,7 +174,7 @@ export function StrategicInsightsCard({
 
             {error !== null && (
               <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                No se pudo actualizar: {error}
+                No se pudo actualizar: {error.message}
               </p>
             )}
 
@@ -206,8 +209,18 @@ function formatGeneratedAt(value: string): string {
   }).format(new Date(value));
 }
 
-function toMessage(error: unknown): string {
-  return error instanceof Error && error.message !== ""
-    ? error.message
-    : "No pudimos generar el análisis. Inténtalo de nuevo.";
+interface InsightError {
+  readonly message: string;
+  readonly retryable: boolean;
+}
+
+function toInsightError(error: unknown): InsightError {
+  const message =
+    error instanceof Error && error.message !== ""
+      ? error.message
+      : "No pudimos generar el análisis. Inténtalo de nuevo.";
+  return {
+    message,
+    retryable: error instanceof ApiError ? (error.retryable ?? true) : true,
+  };
 }

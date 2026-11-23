@@ -5,6 +5,7 @@ import { AppModule } from './../src/app.module.js';
 import { LLM_TEXT_GENERATOR } from './../src/modules/generation/domain/ports/llm-text-generator.port.js';
 import { PrismaService } from './../src/shared/prisma/prisma.service.js';
 import { setupApp } from './../src/setup-app.js';
+import { OUT_OF_SCOPE_REFUSAL_ES } from './../src/shared/ai-prompt-guardrails.js';
 import { seedUserAndLogin } from './helpers/auth.js';
 
 const INSIGHT = {
@@ -186,6 +187,72 @@ describe('Analytics (e2e)', () => {
       .expect(200);
     expect(regenerated.body).toMatchObject({ cached: false, stale: false });
     expect(generateInsight).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns an out-of-scope refusal as 422 and does not cache it', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Insights Refusal',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Insights Refusal' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    const created = await agent
+      .post('/api/publications')
+      .send({
+        brandId,
+        copy: 'Copy insights refusal',
+        mediaUrl: 'https://postly.test/refusal.jpg',
+      })
+      .expect(201);
+    publicationId = created.body.id as string;
+
+    await agent
+      .post(`/api/publications/${publicationId}/targets`)
+      .send({ platform: 'LINKEDIN' })
+      .expect(201);
+    await prisma.client.publicationTarget.updateMany({
+      where: { publicationId },
+      data: { status: 'SUCCESS' },
+    });
+    await agent
+      .post(`/api/publications/${publicationId}/targets/LINKEDIN/metrics`)
+      .send({ impressions: 100, likes: 5 })
+      .expect(201);
+
+    generateInsight.mockResolvedValueOnce({
+      model: 'stub-model',
+      tokensUsed: 1,
+      text: JSON.stringify({
+        refusal: 'Solo puedo ayudarte con contenido de marketing.',
+      }),
+    });
+
+    const response = await agent
+      .post('/api/analytics/insights')
+      .send({ brandId })
+      .expect(422);
+
+    expect(response.body).toMatchObject({
+      statusCode: 422,
+      code: 'AI_OUT_OF_SCOPE',
+      provider: 'GEMINI',
+      model: 'stub-model',
+      message: OUT_OF_SCOPE_REFUSAL_ES,
+      retryable: false,
+    });
+
+    const stored = await prisma.client.analyticsInsight.findUnique({
+      where: { brandId },
+    });
+    expect(stored).toBeNull();
   });
 
   it('requires a session and rejects brands without metrics', async () => {

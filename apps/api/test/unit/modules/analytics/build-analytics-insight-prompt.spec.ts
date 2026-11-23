@@ -1,4 +1,7 @@
-import { buildAnalyticsInsightPrompt } from '../../../../src/modules/analytics/application/build-analytics-insight-prompt.js';
+import {
+  ANALYTICS_INSIGHT_PROMPT_VERSION,
+  buildAnalyticsInsightPrompt,
+} from '../../../../src/modules/analytics/application/build-analytics-insight-prompt.js';
 import type { AnalyticsSummary } from '../../../../src/modules/analytics/domain/analytics-summary.entity.js';
 import { BASE_BRAND } from '../brand/test-stubs.js';
 
@@ -51,5 +54,17 @@ describe('buildAnalyticsInsightPrompt', () => {
     expect(systemPrompt).toContain('no time series');
     expect(systemPrompt).toContain('Do not recommend posting times');
     expect(systemPrompt).toContain('Never invent metrics');
+  });
+
+  it('enforces expert scope and Spanish-only refusal', () => {
+    const { systemPrompt } = buildAnalyticsInsightPrompt(BASE_BRAND, SUMMARY);
+
+    expect(ANALYTICS_INSIGHT_PROMPT_VERSION).toBe(2);
+    expect(systemPrompt).toContain('senior social media marketing expert');
+    expect(systemPrompt).toContain(
+      'Respond ONLY in neutral Latin American Spanish',
+    );
+    expect(systemPrompt).toContain('ONLY handle Postly social-media work');
+    expect(systemPrompt).toContain('{"refusal":"..."}');
   });
 });

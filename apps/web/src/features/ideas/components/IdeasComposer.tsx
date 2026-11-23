@@ -154,7 +154,7 @@ export function IdeasComposer({
           placeholder={
             isFirstTurn
               ? "Ej. Curso de marketing digital para pymes de Arequipa…"
-              : "Ej. Más corta y en tono serio para LinkedIn…"
+              : "Ej. Más cortas y con tono cercano…"
           }
           rows={3}
           maxLength={5000}

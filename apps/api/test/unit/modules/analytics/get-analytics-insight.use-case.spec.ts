@@ -248,6 +248,43 @@ describe('GetAnalyticsInsightUseCase', () => {
     ).rejects.toBeInstanceOf(BrandNotFoundError);
   });
 
+  it('serves the cached insight when a refresh returns an out-of-scope refusal', async () => {
+    let saved: StoredAnalyticsInsight | null = null;
+    const save = vi.fn(async (input) => {
+      saved = storedInsight(input);
+      return saved;
+    });
+    const generate = generator();
+    const useCase = new GetAnalyticsInsightUseCase(
+      stubBrandsRepository({ findById: async () => BASE_BRAND }),
+      stubAnalyticsInsightRepository({
+        findByBrand: async () => saved,
+        save,
+      }),
+      generate,
+      summaryUseCase(() => BASE_SUMMARY),
+    );
+
+    await useCase.execute({ brandId: BASE_BRAND.id, now: NOW });
+    generate.generate.mockResolvedValueOnce({
+      model: 'gemini-test',
+      text: JSON.stringify({
+        refusal: 'Solo puedo ayudarte con contenido de marketing.',
+      }),
+      tokensUsed: 1,
+    });
+
+    const result = await useCase.execute({
+      brandId: BASE_BRAND.id,
+      refresh: true,
+      now: new Date(NOW.getTime() + INSIGHT_FORCE_COOLDOWN_MS + 1),
+    });
+
+    expect(result).toMatchObject({ cached: true, stale: true });
+    expect(result.insight).toEqual(BASE_INSIGHT);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects an invalid Gemini response without caching it', async () => {
     const save = vi.fn();
     const useCase = new GetAnalyticsInsightUseCase(

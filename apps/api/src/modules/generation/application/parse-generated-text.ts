@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AiGenerationInvalidResponseError } from '../../../shared/errors.js';
+import { rejectOutOfScope } from '../../../shared/ai-refusal.js';
 import type {
   GeneratedContent,
   GenerationMode,
@@ -21,7 +22,7 @@ const variantSchema = z.object({
   copy: z.string().trim().min(1).max(10000),
   hashtags: z.array(z.string().trim().max(100)).max(30).default([]),
   cta: z.string().trim().max(800).default(''),
-  mediaPrompt: z.string().trim().max(4000).default(''),
+  mediaPrompt: z.string().trim().min(1).max(4000),
   altText: z.string().trim().max(1000).default(''),
 });
 
@@ -38,7 +39,7 @@ const briefResponseSchema = z.object({
   brief: z.string().trim().min(1).max(2000),
 });
 
-/** Parsea y valida el JSON que devuelve Gemini. */
+/** Parses and validates the JSON returned by Gemini. */
 export function parseGeneratedText(
   mode: GenerationMode,
   text: string,
@@ -52,6 +53,8 @@ export function parseGeneratedText(
   } catch {
     throw invalidResponse('no era JSON válido', model);
   }
+
+  rejectOutOfScope(parsed, model);
 
   if (mode === 'IDEAS') {
     const result = ideasResponseSchema.safeParse(parsed);

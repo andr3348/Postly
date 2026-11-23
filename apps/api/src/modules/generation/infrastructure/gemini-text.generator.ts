@@ -385,7 +385,33 @@ function toDomainError(error: unknown, model: string): Error {
   });
 }
 
+const REFUSAL_RESPONSE_SCHEMA: Record<string, unknown> = {
+  type: 'OBJECT',
+  properties: {
+    refusal: {
+      type: 'STRING',
+      description:
+        'Short polite refusal in neutral Latin American Spanish when the request is outside Postly social-media marketing work.',
+    },
+  },
+  required: ['refusal'],
+};
+
+/**
+ * The schema has two branches: the normal structured response and the
+ * out-of-scope refusal shape. Without the refusal branch, Gemini constrained
+ * decoding cannot return `{"refusal":"..."}` and the parser's 422 is
+ * unreachable.
+ */
 function buildResponseSchema(mode: LlmTextTask): Record<string, unknown> {
+  return {
+    anyOf: [buildContentResponseSchema(mode), REFUSAL_RESPONSE_SCHEMA],
+  };
+}
+
+function buildContentResponseSchema(
+  mode: LlmTextTask,
+): Record<string, unknown> {
   if (mode === 'INSIGHTS') {
     return {
       type: 'OBJECT',

@@ -340,19 +340,59 @@ describe('GeminiTextGenerator', () => {
       generationConfig: {
         temperature: number;
         responseSchema: {
-          required: string[];
-          properties: Record<string, unknown>;
+          anyOf: Array<{
+            required: string[];
+            properties: Record<string, unknown>;
+          }>;
         };
       };
     };
     expect(body.generationConfig.temperature).toBe(0.4);
-    expect(body.generationConfig.responseSchema.required).toEqual([
+    const contentSchema = body.generationConfig.responseSchema.anyOf[0];
+    expect(contentSchema?.required).toEqual([
       'headline',
       'summary',
       'recommendations',
     ]);
-    expect(body.generationConfig.responseSchema.properties).toHaveProperty(
-      'recommendations',
+    expect(contentSchema?.properties).toHaveProperty('recommendations');
+  });
+
+  it('incluye la rama de refusal en el esquema de todos los modos', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      response({
+        candidates: [{ content: { parts: [{ text: GENERATED_TEXT }] } }],
+      }),
     );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const generator = new GeminiTextGenerator(
+      config({
+        GEMINI_API_KEY: 'test-key',
+        GEMINI_TEXT_MODEL: 'gemini-3.8-flash',
+        GEMINI_TEXT_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
+      }),
+    );
+
+    for (const mode of ['IDEAS', 'COPY', 'BRIEF', 'INSIGHTS'] as const) {
+      fetchMock.mockClear();
+      await generator.generate({ systemPrompt: 's', userPrompt: 'u', mode });
+
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const body = JSON.parse(String(init.body)) as {
+        generationConfig: {
+          responseSchema: {
+            anyOf: Array<{
+              required: string[];
+              properties: Record<string, unknown>;
+            }>;
+          };
+        };
+      };
+
+      const [content, refusal] = body.generationConfig.responseSchema.anyOf;
+      expect(refusal?.required).toEqual(['refusal']);
+      expect(refusal?.properties).toHaveProperty('refusal');
+      expect(content?.required?.length).toBeGreaterThan(0);
+    }
   });
 });

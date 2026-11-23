@@ -45,8 +45,8 @@ export class GenerateTextUseCase {
     }
 
     const template = await this.loadTemplate(input);
-    // Solo IDEAS recomienda fuente de media: cuenta los assets reales
-    // (subidas manuales) para guiar `AI` vs `REAL`.
+    // Only IDEAS recommends a media source: count real assets (manual
+    // uploads) to guide `AI` vs `REAL`.
     const realAssetsCount =
       input.mode === 'IDEAS'
         ? await this.publications.countManualMedia(input.brandId)

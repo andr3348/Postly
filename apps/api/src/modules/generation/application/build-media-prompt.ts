@@ -12,9 +12,9 @@ export interface BuildMediaPromptInput {
 }
 
 /**
- * Compone el prompt final que recibe fal.ai. El brief editable se conserva,
- * pero se rodea de identidad visual de marca y reglas técnicas concretas para
- * que la pieza no dependa de una frase corta o genérica.
+ * Builds the final prompt received by fal.ai. The editable brief is preserved
+ * but wrapped with brand visual identity and concrete technical rules so the
+ * piece does not depend on a short or generic sentence.
  */
 export function buildMediaPrompt(input: BuildMediaPromptInput): string {
   const { brand, mediaType, format } = input;

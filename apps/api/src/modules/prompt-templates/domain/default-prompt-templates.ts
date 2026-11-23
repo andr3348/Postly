@@ -6,8 +6,10 @@ export type DefaultPromptTemplate = Omit<
 >;
 
 /**
- * Plantillas base que recibe cada marca nueva. Son editables y sirven como
- * punto de partida para los tipos de contenido más comunes.
+ * Base templates assigned to every new brand. They are editable and serve as
+ * a starting point for the most common content types.
+ * User-facing name/description stay in Spanish; textPrompt/mediaPrompt
+ * instructions stay in English for the model.
  */
 export const DEFAULT_PROMPT_TEMPLATES: readonly DefaultPromptTemplate[] = [
   {
