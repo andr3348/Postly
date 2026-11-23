@@ -5,8 +5,8 @@ export const QUICK_REFINEMENTS = [
   "Más atrevidas",
   "Más formales",
   "Más cortas",
-  "Con tono cercano",
-  "Solo con foto real",
+  "Más cercanas",
+  "Con material real disponible",
   "Enfocadas en comunidad",
 ] as const;
 
@@ -17,8 +17,15 @@ interface QuickRefinementsProps {
 
 export function QuickRefinements({ disabled, onSelect }: QuickRefinementsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+    <div
+      role="group"
+      aria-labelledby="quick-refinements-label"
+      className="flex flex-wrap items-center gap-2"
+    >
+      <span
+        id="quick-refinements-label"
+        className="text-[11px] font-medium text-gray-500 dark:text-gray-400"
+      >
         Ajuste rápido:
       </span>
       {QUICK_REFINEMENTS.map((refinement) => (

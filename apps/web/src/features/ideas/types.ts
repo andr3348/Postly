@@ -15,6 +15,8 @@ export interface ChatMessage {
 export interface ChatError {
   readonly message: string;
   readonly retryable: boolean;
+  /** Refusal determinista por alcance, no un fallo técnico. */
+  readonly outOfScope?: boolean;
 }
 
 /** Brief generado pendiente de confirmación antes de saltar a Publicaciones. */

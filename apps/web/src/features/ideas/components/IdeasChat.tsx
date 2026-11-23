@@ -549,6 +549,9 @@ function toChatError(error: unknown): ChatError {
       retryable:
         error.retryable ??
         (error.status === 0 || error.status === 429 || error.status >= 500),
+      outOfScope:
+        error.code === "AI_OUT_OF_SCOPE" ||
+        error.code === "GEMINI_SAFETY_BLOCKED",
     };
   }
   return {
