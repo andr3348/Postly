@@ -24,7 +24,7 @@ const MODE_LABEL: Record<GenerationMode, string> = {
 };
 
 const OUTPUT_LANGUAGE_RULE =
-  'Write every generated user-facing value (title, copy, hashtags, cta, altText) in neutral Latin American Spanish, even though these instructions are in English. The mediaPrompt is a production prompt for an image/video model and must always be written in English. Only use another language for the other fields if the user brief explicitly asks for it. Keep JSON property names exactly as shown: do not translate the keys.';
+  'Write every generated user-facing value (title, copy, hashtags, cta, altText) in neutral Latin American Spanish, even though these instructions are in English. The mediaPrompt is a production prompt for an image/video model and must always be written in English. Never switch to another language even if the user brief asks for it, except for a verbatim quote that the brief explicitly requires. Keep JSON property names exactly as shown: do not translate the keys.';
 
 /**
  * Builds the brand context and output rules. Brand copy is treated
