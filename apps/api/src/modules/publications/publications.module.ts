@@ -10,6 +10,8 @@ import { PublishNowUseCase } from './application/publish-now.use-case.js';
 import { RejectPublicationUseCase } from './application/reject-publication.use-case.js';
 import { RetryPublicationUseCase } from './application/retry-publication.use-case.js';
 import { GetPublicationUseCase } from './application/get-publication.use-case.js';
+import { ListPublicationAuditUseCase } from './application/list-publication-audit.use-case.js';
+import { ListRecentAuditUseCase } from './application/list-recent-audit.use-case.js';
 import { ListPublicationsUseCase } from './application/list-publications.use-case.js';
 import { ListMediaLibraryUseCase } from './application/list-media-library.use-case.js';
 import { AddTargetUseCase } from './application/add-target.use-case.js';
@@ -19,11 +21,13 @@ import { UpdateTargetFormatUseCase } from './application/update-target-format.us
 import { RecordMetricUseCase } from './application/record-metric.use-case.js';
 import { ListMetricsUseCase } from './application/list-metrics.use-case.js';
 import { DISPATCH_NOTIFIER } from './domain/ports/dispatch-notifier.port.js';
+import { PUBLICATION_AUDIT_REPOSITORY } from './domain/ports/publication-audit.repository.js';
 import { PUBLICATIONS_REPOSITORY } from './domain/ports/publications.repository.js';
 import { PUBLICATION_METRICS_REPOSITORY } from './domain/ports/publication-metrics.repository.js';
 import { PUBLICATION_TARGETS_REPOSITORY } from './domain/ports/publication-targets.repository.js';
 import { PUBLICATION_UNIT_OF_WORK } from './domain/ports/publication-unit-of-work.port.js';
 import { N8nDispatchWebhookNotifier } from './infrastructure/n8n-dispatch-webhook.notifier.js';
+import { PrismaPublicationAuditRepository } from './infrastructure/prisma-publication-audit.repository.js';
 import { PrismaPublicationsRepository } from './infrastructure/prisma-publications.repository.js';
 import { PrismaPublicationMetricsRepository } from './infrastructure/prisma-publication-metrics.repository.js';
 import { PrismaPublicationTargetsRepository } from './infrastructure/prisma-publication-targets.repository.js';
@@ -43,6 +47,8 @@ import { PublicationBrandGuard } from './infrastructure/publication-brand.guard.
     PublicationBrandGuard,
     CreatePublicationUseCase,
     GetPublicationUseCase,
+    ListPublicationAuditUseCase,
+    ListRecentAuditUseCase,
     ListPublicationsUseCase,
     ListMediaLibraryUseCase,
     UpdateDraftUseCase,
@@ -59,6 +65,7 @@ import { PublicationBrandGuard } from './infrastructure/publication-brand.guard.
     ListMetricsUseCase,
     { provide: DISPATCH_NOTIFIER, useClass: N8nDispatchWebhookNotifier },
     { provide: PUBLICATIONS_REPOSITORY, useClass: PrismaPublicationsRepository },
+    { provide: PUBLICATION_AUDIT_REPOSITORY, useClass: PrismaPublicationAuditRepository },
     { provide: PUBLICATION_TARGETS_REPOSITORY, useClass: PrismaPublicationTargetsRepository },
     { provide: PUBLICATION_METRICS_REPOSITORY, useClass: PrismaPublicationMetricsRepository },
     { provide: PUBLICATION_UNIT_OF_WORK, useClass: PrismaPublicationUnitOfWork },

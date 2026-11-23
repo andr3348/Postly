@@ -31,10 +31,13 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `components/UserForm.tsx` y `UsersManager.tsx`: alta y **edición** de cuentas. El selector de **marca** solo aparece para MARKETING (ADMIN es global); el listado incluye filtros por marca y rol, estado Activo/Inactivo, menú de acciones de tres puntos (Editar, Historial, Desactivar/Reactivar), desactivación con motivo, reactivación e historial (`GET /users/:id/audit`). La vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`; no existe acción de borrado.
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
-  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. Los items “Configuración IA” y
-  “Usuarios” solo aparecen con rol `ADMIN`.
+  - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. Los items “Configuración IA”, “Usuarios” y
+  “Auditoría” solo aparecen con rol `ADMIN`.
   - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`). El backend filtra la lista: un usuario con marca solo ve la suya y el switcher la selecciona automáticamente.
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.
+- **`src/features/publications`:**
+  - `api.ts`: contrato de publicaciones, targets, métricas y bitácora (`GET /publications/:id/audit` y `GET /publications/audit`), con caché invalidable.
+  - `components/AuditLogView.tsx`, `PublicationAuditSection.tsx` y `PublicationAuditTimeline.tsx`: vista ADMIN global, historial embebido en el detalle y línea de tiempo reutilizable; acciones, actor, estado origen/destino y motivo.
 - **`src/features/ai`:**
   - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (solo `IDEAS`), `/copy` (variantes de texto), `/media` (imagen/video fal + R2) y `/agent` (atajo encadenado API-only).
   - `components/CopyGeneratorPanel.tsx`: paso 1 de creación; genera variantes y prellena el formulario sin persistir.
@@ -98,6 +101,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Ideas (chat)                       | `/dashboard/ideas`              | Completado    | Chat de ideación con `POST /api/v1/generations/text` (`IDEAS`: plan de texto + plan de media + fuente `AI`/`REAL` según assets reales de la marca + objetivo + `reply` conversacional; `history` de sesión, `excludeIdeas` para “Más ideas”, chips de refinamiento deterministas y “Variar” por tarjeta); “Usar esta idea” genera el brief con `mode: BRIEF` y pide confirmación antes de redirigir a `/dashboard/publications/new?idea=1` con handoff en `sessionStorage` (sin cortar-pegar, sin persistir nada). Métricas de tiempos (`ideas_generated → brief_generated → handoff_accepted → draft_created`) en `localStorage postly:idea-metrics` para la medición de tesis. |
 | Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
+| Auditoría (solo ADMIN)             | `/dashboard/audit`              | Completado    | `GET /publications/audit?limit=100` (ADMIN global ve todas las marcas; ADMIN scopeado solo la suya) + `GET /publications/:id/audit` (filtros `action`, `actorUserId` y `status` disponibles en la API); timeline inmutable de eventos y acceso desde el detalle |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | `GET /brands/:id/accounts` para ambos roles; conectar/renovar/desvincular (OAuth de Meta y LinkedIn, CRUD anidado, `POST /verify` manual) solo ADMIN. MARKETING ve el estado y los badges `EXPIRED` en modo lectura |
 | Plantillas IA                     | `/dashboard/prompts`            | Completado    | `GET /v1/prompt-templates?brandId=` + `POST`/`PATCH`/`DELETE` de plantillas por marca + `POST /v1/prompt-templates/seed-defaults`; defaults opcionales de plataforma/formato/media |
 | Configuración de IA (solo ADMIN)   | `/dashboard/ai-settings`        | Completado    | `GET /brands/:id/ai-settings` + `PUT` (claves/modelos de Gemini, fal.ai y R2 por marca) + `POST .../verify` por proveedor. Secretos cifrados y nunca devueltos; MARKETING no ve la vista |
@@ -335,6 +339,19 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
   en el DRAFT para auditoría.
 - Los cambios invalidan la caché de plantillas de la marca, así que el selector
   de creación ve la lista actualizada sin recargar la página.
+
+### 4.8 Auditoría de publicaciones (`/dashboard/audit`)
+
+- Vista exclusiva de **ADMIN**. El ADMIN bootstrap global (`brandId = null`) ve
+  eventos de todas las marcas; un ADMIN con marca solo ve la suya. El backend
+  vuelve a validar rol y marca en cada consulta.
+- `PublicationAuditTimeline` muestra acción (`CREATED`, `SUBMITTED`, `APPROVED`,
+  `REJECTED`, `RETRIED`, `DISPATCHED`, `REPORTED`, `EXPIRED`), fecha, actor
+  humano o «Sistema» para procesos de n8n/lease, transición de estado y motivo.
+- El detalle de una publicación incluye `PublicationAuditSection` con su
+  historial cronológico; la vista global usa `GET /publications/audit`.
+- La bitácora es inmutable desde la aplicación: no hay endpoints de edición ni
+  borrado; se escribe en la misma transacción que cada transición.
 
 ## 5. Analytics e Insights por IA (requisito de tesis)
 

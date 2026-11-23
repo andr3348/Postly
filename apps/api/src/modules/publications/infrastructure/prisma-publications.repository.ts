@@ -9,6 +9,7 @@ import type {
   PublicationsRepository,
   UpdatePublicationData,
 } from '../domain/ports/publications.repository.js';
+import { writeAuditEvent } from './prisma-publication-audit.writer.js';
 import { toDomainMediaItem, toDomainPublication } from './prisma-publication-mappers.js';
 
 /**
@@ -75,41 +76,80 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
   }
 
   async create(data: CreatePublicationData): Promise<Publication> {
-    const row = await this.prisma.client.publication.create({
-      data: {
-        brandId: data.brandId,
-        userId: data.userId,
-        originalPrompt: data.originalPrompt,
-        title: data.title,
-        copy: data.copy,
-        mediaUrl: data.mediaUrl,
-        mediaType: data.mediaType ?? 'IMAGE',
-        modelText: data.modelText,
-        modelMedia: data.modelMedia,
-        tokensUsed: data.tokensUsed,
-        promptTemplateId: data.promptTemplateId,
-      },
+    return this.prisma.client.$transaction(async (tx) => {
+      const row = await tx.publication.create({
+        data: {
+          brandId: data.brandId,
+          userId: data.userId,
+          originalPrompt: data.originalPrompt,
+          title: data.title,
+          copy: data.copy,
+          mediaUrl: data.mediaUrl,
+          mediaType: data.mediaType ?? 'IMAGE',
+          modelText: data.modelText,
+          modelMedia: data.modelMedia,
+          tokensUsed: data.tokensUsed,
+          promptTemplateId: data.promptTemplateId,
+        },
+      });
+      await writeAuditEvent(tx, {
+        publicationId: row.id,
+        fromStatus: null,
+        toStatus: row.status,
+        audit: {
+          actorUserId: data.userId,
+          action: 'CREATED',
+          reason: 'Borrador creado',
+        },
+      });
+      return toDomainPublication(row);
     });
-    return toDomainPublication(row);
   }
 
   async update(id: string, data: UpdatePublicationData): Promise<Publication> {
-    const row = await this.prisma.client.publication.update({
-      where: { id },
-      data: {
-        originalPrompt: data.originalPrompt,
-        title: data.title,
-        copy: data.copy,
-        mediaUrl: data.mediaUrl,
-        mediaType: data.mediaType,
-        modelMedia: data.modelMedia,
-        status: data.status,
-        scheduledAt: data.scheduledAt,
-        approvedById: data.approvedById,
-        approvedAt: data.approvedAt,
-        dispatchedAt: data.dispatchedAt,
-        dispatchAttemptId: data.dispatchAttemptId,
-      },
+    const updateData = {
+      originalPrompt: data.originalPrompt,
+      title: data.title,
+      copy: data.copy,
+      mediaUrl: data.mediaUrl,
+      mediaType: data.mediaType,
+      modelMedia: data.modelMedia,
+      status: data.status,
+      scheduledAt: data.scheduledAt,
+      approvedById: data.approvedById,
+      approvedAt: data.approvedAt,
+      dispatchedAt: data.dispatchedAt,
+      dispatchAttemptId: data.dispatchAttemptId,
+    };
+
+    if (data.audit === undefined) {
+      const row = await this.prisma.client.publication.update({
+        where: { id },
+        data: updateData,
+      });
+      return toDomainPublication(row);
+    }
+
+    const audit = data.audit;
+    const row = await this.prisma.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Publication" WHERE "id" = ${id} FOR UPDATE`;
+      const before = await tx.publication.findUnique({
+        where: { id },
+        select: { status: true },
+      });
+      const updated = await tx.publication.update({
+        where: { id },
+        data: updateData,
+      });
+      if (before !== null && before.status !== updated.status) {
+        await writeAuditEvent(tx, {
+          publicationId: id,
+          fromStatus: before.status,
+          toStatus: updated.status,
+          audit,
+        });
+      }
+      return updated;
     });
     return toDomainPublication(row);
   }
@@ -124,15 +164,30 @@ export class PrismaPublicationsRepository implements PublicationsRepository {
   }
 
   async markProcessing(id: string, dispatchAttemptId: string, now: Date): Promise<boolean> {
-    const claimed = await this.prisma.client.publication.updateMany({
-      where: { id, status: 'SCHEDULED' },
-      data: {
-        status: 'PROCESSING',
-        dispatchedAt: now,
-        dispatchAttemptId,
-      },
+    return this.prisma.client.$transaction(async (tx) => {
+      const claimed = await tx.publication.updateMany({
+        where: { id, status: 'SCHEDULED' },
+        data: {
+          status: 'PROCESSING',
+          dispatchedAt: now,
+          dispatchAttemptId,
+        },
+      });
+      if (claimed.count === 0) {
+        return false;
+      }
+      await writeAuditEvent(tx, {
+        publicationId: id,
+        fromStatus: 'SCHEDULED',
+        toStatus: 'PROCESSING',
+        audit: {
+          actorUserId: null,
+          action: 'DISPATCHED',
+          reason: 'Despacho reclamado por n8n',
+        },
+      });
+      return true;
     });
-    return claimed.count > 0;
   }
 
   async findStaleProcessing(olderThan: Date, limit: number): Promise<Publication[]> {

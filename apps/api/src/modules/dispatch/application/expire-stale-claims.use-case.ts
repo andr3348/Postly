@@ -53,12 +53,18 @@ export class ExpireStaleClaimsUseCase {
             status: 'SCHEDULED',
             dispatchedAt: null,
             dispatchAttemptId: null,
+            audit: {
+              actorUserId: null,
+              action: 'EXPIRED',
+              reason: 'Lease vencido sin reportes; publicación reencolada',
+            },
           });
           return true;
         }
 
         const failure = staleDispatchFailure();
-        for (const target of targets.filter((item) => item.status === 'PENDING')) {
+        const pending = targets.filter((item) => item.status === 'PENDING');
+        for (const target of pending) {
           await tx.updateTarget(target.id, {
             status: 'FAILED',
             errorMessage: STALE_ERROR_MESSAGE,
@@ -68,9 +74,17 @@ export class ExpireStaleClaimsUseCase {
         }
 
         const siblings = await tx.findTargets(publication.id);
+        const terminalStatus = resolveTerminalStatus(
+          siblings.map((sibling) => sibling.status),
+        );
         await tx.updatePublication(publication.id, {
-          status: resolveTerminalStatus(siblings.map((sibling) => sibling.status)),
+          status: terminalStatus,
           dispatchAttemptId: null,
+          audit: {
+            actorUserId: null,
+            action: 'EXPIRED',
+            reason: `Lease vencido: ${pending.length} destino(s) sin reporte; cierre ${terminalStatus}`,
+          },
         });
         return true;
       });

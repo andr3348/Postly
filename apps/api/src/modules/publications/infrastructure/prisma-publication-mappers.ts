@@ -184,7 +184,7 @@ function toDomainMediaType(value: string): PublicationMediaType {
   throw new Error(`[publications] Unknown mediaType in database: ${value}`);
 }
 
-function toDomainStatus(value: string): PublicationStatus {
+export function toDomainStatus(value: string): PublicationStatus {
   switch (value) {
     case 'DRAFT':
     case 'PENDING_APPROVAL':

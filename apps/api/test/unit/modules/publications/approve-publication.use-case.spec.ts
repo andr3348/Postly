@@ -26,8 +26,13 @@ describe('ApprovePublicationUseCase', () => {
   const scheduledAt = new Date('2026-10-01T09:00:00Z');
 
   it('approves PENDING_APPROVAL as admin with audit + schedule', async () => {
+    const updates: Array<{ audit?: unknown }> = [];
     const publications = stubPublicationsRepository({
       findById: async () => PENDING,
+      update: async (id, data) => {
+        updates.push(data);
+        return { ...PENDING, id, ...data };
+      },
     });
 
     const publication = await new ApprovePublicationUseCase(publications, stubTargets()).execute({
@@ -42,6 +47,10 @@ describe('ApprovePublicationUseCase', () => {
       approvedById: ADMIN.id,
     });
     expect(publication.approvedAt).toBeInstanceOf(Date);
+    expect(updates[0]?.audit).toMatchObject({
+      actorUserId: ADMIN.id,
+      action: 'APPROVED',
+    });
   });
 
   it('forbids marketing from approving', async () => {

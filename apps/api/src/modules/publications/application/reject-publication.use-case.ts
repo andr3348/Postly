@@ -22,6 +22,13 @@ export class RejectPublicationUseCase {
     if (!canTransition(publication.status, 'DRAFT')) {
       throw new InvalidPublicationTransitionError(publication.status, 'DRAFT');
     }
-    return this.publications.update(input.id, { status: 'DRAFT' });
+    return this.publications.update(input.id, {
+      status: 'DRAFT',
+      audit: {
+        actorUserId: input.requester.id,
+        action: 'REJECTED',
+        reason: 'Devuelta a borrador por ADMIN',
+      },
+    });
   }
 }

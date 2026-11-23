@@ -8,6 +8,7 @@ import type { PublicationTargetsRepository } from '../../../../src/modules/publi
 import type {
   PublicationTransaction,
   PublicationUnitOfWork,
+  RecordAuditEventData,
 } from '../../../../src/modules/publications/domain/ports/publication-unit-of-work.port.js';
 import type { UpdatePublicationData } from '../../../../src/modules/publications/domain/ports/publications.repository.js';
 import type { PublicationTarget } from '../../../../src/modules/publications/domain/target.entity.js';
@@ -147,6 +148,7 @@ interface UnitOfWorkState {
   targetUpdates: Array<{ id: string; data: Record<string, unknown> }>;
   metrics: Array<{ targetId: string; snapshot: MetricSnapshot }>;
   recordedMetrics: TargetMetric[];
+  auditEvents: RecordAuditEventData[];
 }
 
 /** Unit of work en memoria para probar la orquestación transaccional. */
@@ -161,6 +163,7 @@ export function stubPublicationUnitOfWork(initial: {
     targetUpdates: [],
     metrics: [],
     recordedMetrics: [],
+    auditEvents: [],
   };
 
   const tx: PublicationTransaction = {
@@ -186,6 +189,9 @@ export function stubPublicationUnitOfWork(initial: {
       state.publicationUpdates.push(data);
       state.publication = { ...state.publication, ...data, id };
       return state.publication;
+    },
+    recordAuditEvent: async (data) => {
+      state.auditEvents.push(data);
     },
     recordMetric: async (targetId, snapshot) => {
       state.metrics.push({ targetId, snapshot });

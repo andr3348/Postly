@@ -54,6 +54,15 @@ describe('ReportTargetUseCase', () => {
     expect(state.publication?.status).toBe('PUBLISHED');
     expect(state.targets[0]?.status).toBe('SUCCESS');
     expect(state.targets[0]?.externalPostId).toBe('post-1');
+    expect(state.auditEvents).toHaveLength(1);
+    expect(state.auditEvents[0]).toMatchObject({
+      publicationId: PROCESSING.id,
+      audit: { actorUserId: null, action: 'REPORTED' },
+    });
+    expect(state.publicationUpdates.at(-1)?.audit).toMatchObject({
+      action: 'REPORTED',
+      reason: 'Cierre de publicación: PUBLISHED',
+    });
   });
 
   it('marks PARTIAL on mixed results and FAILED when all fail', async () => {
@@ -83,6 +92,8 @@ describe('ReportTargetUseCase', () => {
     expect(output.terminal).toBe(false);
     expect(output.publication.status).toBe('PROCESSING');
     expect(state.publicationUpdates).toHaveLength(0);
+    expect(state.auditEvents).toHaveLength(1);
+    expect(state.auditEvents[0]?.audit.reason).toContain('publicación confirmada');
   });
 
   it('records metrics inside the transaction when provided', async () => {

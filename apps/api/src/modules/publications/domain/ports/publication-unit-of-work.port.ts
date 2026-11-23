@@ -1,11 +1,19 @@
 import type { MetricSnapshot, TargetMetric } from '../metric.entity.js';
-import type { Publication } from '../publication.entity.js';
+import type { PublicationAuditContext } from '../publication-audit.entity.js';
+import type { Publication, PublicationStatus } from '../publication.entity.js';
 import type {
   PublicationTarget,
   TargetFailure,
   TargetStatus,
 } from '../target.entity.js';
 import type { UpdatePublicationData } from './publications.repository.js';
+
+export interface RecordAuditEventData {
+  readonly publicationId: string;
+  readonly fromStatus: PublicationStatus | null;
+  readonly toStatus: PublicationStatus | null;
+  readonly audit: PublicationAuditContext;
+}
 
 /**
  * Operaciones que deben compartir una transacción con lock de la publicación.
@@ -32,6 +40,8 @@ export interface PublicationTransaction {
     },
   ): Promise<PublicationTarget>;
   updatePublication(id: string, data: UpdatePublicationData): Promise<Publication>;
+  /** Evento de bitácora adicional (p. ej. reporte por destino sin cambio de estado). */
+  recordAuditEvent(data: RecordAuditEventData): Promise<void>;
   recordMetric(targetId: string, snapshot: MetricSnapshot): Promise<TargetMetric>;
 }
 

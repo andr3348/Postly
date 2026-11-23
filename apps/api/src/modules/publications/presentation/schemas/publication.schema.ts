@@ -91,6 +91,33 @@ export const listMediaLibrarySchema = z.object({
 
 export type ListMediaLibraryDto = z.infer<typeof listMediaLibrarySchema>;
 
+/** Últimos eventos de la bitácora para la vista ADMIN. */
+export const listAuditSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export type ListAuditDto = z.infer<typeof listAuditSchema>;
+
+export const publicationAuditActionSchema = z.enum([
+  'CREATED',
+  'SUBMITTED',
+  'APPROVED',
+  'REJECTED',
+  'RETRIED',
+  'DISPATCHED',
+  'REPORTED',
+  'EXPIRED',
+]);
+
+/** Filtros opcionales del historial de una publicación (estado o actor). */
+export const listPublicationAuditSchema = z.object({
+  action: publicationAuditActionSchema.optional(),
+  actorUserId: z.string().min(1).max(100).optional(),
+  status: publicationStatusSchema.optional(),
+});
+
+export type ListPublicationAuditDto = z.infer<typeof listPublicationAuditSchema>;
+
 export const targetPlatformSchema = z.enum([
   'FACEBOOK',
   'INSTAGRAM',

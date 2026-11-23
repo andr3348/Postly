@@ -56,6 +56,10 @@ describe('ExpireStaleClaimsUseCase', () => {
     });
     expect(state.targetUpdates).toEqual([]);
     expect(state.targets[0]).toMatchObject({ status: 'PENDING', errorMessage: null });
+    expect(state.publicationUpdates.at(-1)?.audit).toMatchObject({
+      actorUserId: null,
+      action: 'EXPIRED',
+    });
   });
 
   it('closes as FAILED when only failures were reported', async () => {
@@ -74,6 +78,10 @@ describe('ExpireStaleClaimsUseCase', () => {
     expect(state.publication).toMatchObject({
       status: 'FAILED',
       dispatchAttemptId: null,
+    });
+    expect(state.publicationUpdates.at(-1)?.audit).toMatchObject({
+      actorUserId: null,
+      action: 'EXPIRED',
     });
   });
 
@@ -94,5 +102,6 @@ describe('ExpireStaleClaimsUseCase', () => {
 
     await expect(useCase.execute(now)).resolves.toBe(0);
     expect(state.publicationUpdates).toEqual([]);
+    expect(state.auditEvents).toEqual([]);
   });
 });
