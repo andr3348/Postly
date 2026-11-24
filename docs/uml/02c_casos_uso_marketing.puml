@@ -1,0 +1,69 @@
+@startuml 02c_casos_uso_marketing
+!include _style.puml
+
+title Casos de uso por actor: MARKETING\nPostly · Alma Quinta · Arequipa · 2026
+
+left to right direction
+
+actor "MARKETING\nOperador de contenido" as M
+
+rectangle "Postly\nPlataforma de contenido omnicanal" {
+
+  package "P1 · Acceso" as P1 {
+    usecase "CU01\nGestionar acceso\ny sesiones" as CU01
+    usecase "CU-T01\nSeleccionar marca\ny validar acceso" as CUT01
+  }
+
+  package "P2 · Producción de contenido" as P2 {
+    usecase "CU07\nGenerar propuestas\nde copy" as CU07
+    usecase "CU08\nGenerar imagen\no video" as CU08
+    usecase "CU09\nCrear borrador y\ndefinir destinos" as CU09
+  }
+
+  package "P3 · Revisión (lo que MARKETING ve)" as P3 {
+    usecase "CU11\nEnviar publicación\na revisión" as CU11
+  }
+
+  package "P5 · Consulta (solo lectura)" as P5 {
+    usecase "CU20\nConsultar analítica\nconsolidada" as CU20
+  }
+}
+
+M --> CU01
+M --> CUT01
+M --> CU07
+M --> CU08
+M --> CU09
+M --> CU11
+M --> CU20
+
+CU07 ..> CU09 : <<extend>>
+CU08 ..> CU09 : <<extend>>
+CU09 ..> CUT01 : <<include>>
+CU20 ..> CUT01 : <<include>>
+
+note bottom of P3
+  La aprobación, el rechazo y
+  publicar ahora son solo ADMIN
+  (ver 02d). Las plantillas
+  (CU10) también son solo ADMIN.
+end note
+
+note bottom of P5
+  La medición (CU19) y los
+  insights (CU21) son del otro
+  módulo; aquí solo consulta.
+end note
+
+legend bottom
+  **Lectura del diagrama**
+  Vista por actor del 02b: solo lo que
+  ejecuta MARKETING (P2 + envío a
+  revisión). ADMIN hereda todo esto
+  (ver 02d). n8n publica (ver 02e).
+  **Continuidad**
+  P2 produce DRAFT con marca (CUT01)
+  y destinos → entrada de P3 (CU11).
+end legend
+
+@enduml
