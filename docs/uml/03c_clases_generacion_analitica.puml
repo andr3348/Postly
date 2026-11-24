@@ -11,13 +11,18 @@ package "domain::generation" {
   class GeneratedContent <<Value Object>> {
     +ideas: GenerationIdea[]
     +variants: GenerationVariant[]
+    +brief: string?
+    +reply: string?
   }
 
   class GenerationIdea <<Value Object>> {
     +title: string
     +angle: string
-    +hook: string
-    +whyItWorks: string
+    +textPlan: string
+    +mediaPlan: string
+    +mediaSource: MediaSource
+    +mediaRationale: string
+    +objective: string
     +suggestedFormat: string
   }
 
@@ -33,7 +38,7 @@ package "domain::generation" {
   enum GenerationMode {
     IDEAS
     COPY
-    IMPROVE
+    BRIEF
   }
 
   enum GenerationPlatform {
@@ -71,6 +76,17 @@ package "domain::analytics" {
     +interactions: number
     +engagementRate: number
   }
+
+  class StoredAnalyticsInsight <<Entity>> {
+    +brandId: string
+    +headline: string
+    +summary: string
+    +recommendations: string[]
+    +dataHash: string
+    +model: string
+    +tokensUsed: number?
+    +generatedAt: Date
+  }
 }
 
 GeneratedContent "1" o-- "0..*" GenerationIdea
@@ -83,9 +99,17 @@ GeneratedContent ..> GenerationFormat
 GeneratedContent ..> GenerationMediaType
 
 note bottom of GeneratedContent
-  El modo decide si el arreglo poblado
-  es `ideas` o `variants`; el parser Zod
+  IDEAS puebla `ideas` + `reply`;
+  COPY puebla `variants`; BRIEF
+  puebla `brief`. El parser Zod
   rechaza la respuesta incompleta.
+end note
+
+note bottom of StoredAnalyticsInsight
+  Cache 1 por marca: exactamente 3
+  recomendaciones; se regenera si
+  cambia el hash (stale) o por
+  cooldown de 24 h / refresh.
 end note
 
 note bottom of AnalyticsSummary

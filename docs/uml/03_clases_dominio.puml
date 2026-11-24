@@ -21,6 +21,7 @@ package "publicaciones" {
     +modelText: string
     +modelMedia: string?
     +tokensUsed: number?
+    +promptTemplateId: string?
     +title: string?
     +copy: string
     +mediaUrl: string
@@ -75,6 +76,34 @@ package "publicaciones" {
     +traceId: string?
     +retryAfterSeconds: number?
   }
+
+  class PromptTemplate <<Entity>> {
+    +id: string
+    +brandId: string
+    +name: string
+    +category: string
+    +description: string?
+    +textPrompt: string
+    +mediaPrompt: string
+    +defaultPlatform: string?
+    +defaultFormat: TargetFormat?
+    +defaultMediaType: PublicationMediaType?
+    +isActive: boolean
+    +sortOrder: number
+    +createdAt: Date
+    +updatedAt: Date
+  }
+
+  class PublicationAuditEvent <<Entity>> {
+    +id: string
+    +publicationId: string
+    +actorUserId: string?
+    +action: PublicationAuditAction
+    +fromStatus: PublicationStatus?
+    +toStatus: PublicationStatus?
+    +reason: string?
+    +createdAt: Date
+  }
 }
 
 package "identidad, marcas y canales" {
@@ -84,6 +113,10 @@ package "identidad, marcas y canales" {
     +name: string
     +passwordHash: string
     +role: UserRole
+    +brandId: string?
+    +isActive: boolean
+    +deactivatedAt: Date?
+    +deactivatedById: string?
     +createdAt: Date
     +updatedAt: Date
   }
@@ -166,6 +199,48 @@ package "identidad, marcas y canales" {
     +id: string
     +username: string
   }
+
+  class LinkedInOAuthSession <<Entity>> {
+    +id: string
+    +brandId: string
+    +userId: string
+    +status: LinkedInOAuthSessionStatus
+    +organizations: LinkedInOrganizationAsset[]?
+    +errorCode: string?
+    +errorMessage: string?
+    +expiresAt: Date
+    +createdAt: Date
+    +completedAt: Date?
+  }
+
+  class LinkedInOrganizationAsset <<Value Object>> {
+    +id: string
+    +name: string
+    +vanityName: string?
+  }
+
+  class LinkedInTokenSet <<Value Object>> {
+    +accessToken: string
+    +refreshToken: string?
+    +expiresAt: Date?
+    +refreshTokenExpiresAt: Date?
+    +scope: string?
+  }
+
+  class BrandAiSettings <<Entity>> {
+    +brandId: string
+    +geminiTextModel: string?
+    +geminiTextFallbackModel: string?
+    +falImageModel: string?
+    +falVideoModel: string?
+    +r2Bucket: string?
+    +r2PublicBaseUrl: string?
+    +hasGeminiApiKey: boolean
+    +hasFalKey: boolean
+    +hasR2SecretAccessKey: boolean
+    +createdAt: Date
+    +updatedAt: Date
+  }
 }
 
 ' ---------------------------------------------------------------------------
@@ -173,18 +248,25 @@ package "identidad, marcas y canales" {
 ' ---------------------------------------------------------------------------
 User "1" -- "0..*" AuthSession : inicia
 Brand "1" -- "0..*" Publication : publica
+Brand "1" -- "0..1" BrandAiSettings : configura
+Brand "1" -- "0..*" PromptTemplate : plantillas
 Brand "1" -- "0..*" ConnectedAccount : posee
 Brand "1" -- "0..*" MetaOAuthSession : autoriza
+Brand "1" -- "0..*" LinkedInOAuthSession : autoriza
 User "1" -- "0..*" Publication : crea
 User "0..1" -- "0..*" Publication : aprueba
 User ..> UserRole : rol
 
 Publication "1" *-- "1..*" PublicationTarget : destinos
+Publication "1" *-- "0..*" PublicationAuditEvent : audita
+Publication "0..*" --> "0..1" PromptTemplate : plantilla
 PublicationTarget "1" *-- "0..*" TargetMetric : snapshots
 PublicationTarget "1" *-- "0..1" TargetFailure : fallo
 ConnectedAccount <|-- ConnectedAccountWithCredentials
 MetaOAuthSession "1" o-- "0..*" MetaPageAsset : pages
 MetaPageAsset "1" o-- "0..1" MetaInstagramAsset : instagram
+LinkedInOAuthSession "1" o-- "0..*" LinkedInOrganizationAsset : organizations
+LinkedInOAuthSession "1" o-- "0..1" LinkedInTokenSet : tokens
 
 note right of Publication
   Entidad central del human-in-the-loop.
@@ -196,6 +278,16 @@ note bottom of TargetFailure
   el post pudo haberse creado.
 end note
 
+note bottom of PublicationAuditEvent
+  Bitácora inmutable: actor nulo =
+  proceso automático (Sistema).
+end note
+
+note bottom of BrandAiSettings
+  Secretos cifrados (AES-256-GCM);
+  la vista segura solo expone has*.
+end note
+
 note top of User
   Vista de dominio: no incluye DTOs,
   controladores, puertos ni modelos Prisma.
@@ -203,12 +295,13 @@ note top of User
 end note
 
 legend right
-  Enums del dominio:
+  Enums y uniones del dominio:
   PublicationStatus · PublicationMediaType
   TargetPlatform · TargetStatus · TargetFormat
-  FailureKind · FailureStage
+  FailureKind · FailureStage · PublicationAuditAction
   AccountPlatform · AccountStatus
   AccountAuthType · MetaOAuthSessionStatus
+  LinkedInOAuthSessionStatus
 endlegend
 
 @enduml
