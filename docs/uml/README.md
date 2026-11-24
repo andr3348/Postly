@@ -17,6 +17,7 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 | `03_clases_dominio.puml` | Ilustración 5 | Entidades, enums y puertos del dominio |
 | `03b_puertos_adaptadores.puml` | Anexo de Ilustración 5 | Puertos con métodos y adaptadores reales |
 | `03c_clases_generacion_analitica.puml` | Anexo de Ilustración 5 | Generación y analítica (vista complementaria) |
+| `03d_der_postgresql.puml` | Anexo de Ilustración 5 | DER físico PostgreSQL: 15 tablas, 12 enums y FKs con `onDelete` (fuente: `schema.prisma`) |
 | `04_secuencia_generacion.puml` | Ilustración 6 | Generación de texto → media → DRAFT |
 | `05_secuencia_aprobacion.puml` | Ilustración 7 | Aprobación/rechazo Human-in-the-loop |
 | `06_secuencia_despacho.puml` | Ilustración 8 | Claim atómico, publicación y reporte |
