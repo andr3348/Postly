@@ -1,0 +1,68 @@
+@startuml 02e_casos_uso_sistemas
+!include _style.puml
+
+title Casos de uso por actor: sistemas (n8n · IA · Redes)\nPostly · Alma Quinta · Arequipa · 2026
+
+left to right direction
+
+actor "n8n\nMotor de automatización" as N8N
+actor "Servicios de IA\nGemini · fal.ai · R2" as IA
+actor "Redes sociales\nMeta · LinkedIn" as REDES
+
+rectangle "Postly\nPlataforma de contenido omnicanal" {
+
+  package "P4 · Difusión omnicanal" as P4 {
+    usecase "CU15\nReclamar publicaciones\nvencidas" as CU15
+    usecase "CU16\nPublicar en\nred social" as CU16
+    usecase "CU17\nReportar resultado y\nconsolidar estado" as CU17
+  }
+
+  package "P5 · Medición y mejora (otro módulo)" as P5 {
+    usecase "CU-T01\nSeleccionar marca\ny validar acceso" as CUT01
+    usecase "CU19\nRecolectar métricas\nde publicación" as CU19
+    usecase "CU20\nConsultar analítica\nconsolidada" as CU20
+    usecase "CU21\nGenerar insights\nestratégicos" as CU21
+  }
+}
+
+N8N --> CU15
+N8N --> CU16
+N8N --> CU17
+N8N --> CU19
+
+IA --> CU21
+REDES --> CU16
+
+CU21 ..> CU20 : <<extend>>
+CU20 ..> CUT01 : <<include>>
+
+note bottom of CU16
+  Facebook/Instagram activos;
+  LinkedIn/TikTok planificados.
+  La verificación previa de la
+  cuenta (CU05) es de ADMIN (02d).
+end note
+
+note bottom of P4
+  Post Content: cron 1 min +
+  webhook publish-now; lease 15 min
+  con dispatchAttemptId; el reporte
+  cierra PUBLISHED/PARTIAL/FAILED.
+  El reintento (CU18) lo inicia
+  ADMIN (ver 02d).
+end note
+
+legend bottom
+  **Lectura del diagrama**
+  Vista por actor del 02b: lo que
+  ejecutan los sistemas. P4 es del
+  módulo de generación y publicación;
+  P5 es del otro módulo (se incluye
+  para mostrar la frontera).
+  La IA apoya CU07/CU08 (ver 02c).
+  **Continuidad**
+  P4 consume SCHEDULED y produce
+  TargetMetric → entrada de P5.
+end legend
+
+@enduml

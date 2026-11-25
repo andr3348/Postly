@@ -1,0 +1,370 @@
+@startuml 03d_der_postgresql
+!include _style.puml
+
+title Diagrama entidad-relación · PostgreSQL\nPostly · Alma Quinta · Arequipa · 2026
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 40
+
+package "identidad y acceso" {
+  class User <<Table>> {
+    +* id : cuid
+    +U email : string
+    +name : string
+    +passwordHash : string
+    +role : Role
+    +brandId? : string
+    +isActive : boolean
+    +deactivatedAt? : datetime
+    +deactivatedById? : string
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class UserAuditLog <<Table>> {
+    +* id : cuid
+    +targetUserId : string
+    +actorUserId? : string
+    +action : UserAuditAction
+    +reason? : text
+    +metadata? : json
+    +createdAt : datetime
+  }
+
+  class AuthSession <<Table>> {
+    +* id : cuid
+    +userId : string
+    +persistent : boolean
+    +userAgent? : string
+    +ip? : string
+    +expiresAt : datetime
+    +lastUsedAt : datetime
+    +revokedAt? : datetime
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class RefreshToken <<Table>> {
+    +* id : cuid
+    +sessionId : string
+    +U tokenHash : string
+    +expiresAt : datetime
+    +usedAt? : datetime
+    +U replacedByTokenId? : string
+    +createdAt : datetime
+  }
+}
+
+package "marcas y canales" {
+  class Brand <<Table>> {
+    +* id : cuid
+    +name : string
+    +logoUrl? : string
+    +websiteUrl? : string
+    +aiTone : string
+    +aiBrandVoice? : text
+    +aiTargetAudience? : text
+    +defaultHashtags : string[]
+    +brandColors : string[]
+    +visualStyle? : text
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class PromptTemplate <<Table>> {
+    +* id : cuid
+    +brandId : string
+    +name : string
+    +category : string
+    +description? : text
+    +textPrompt : text
+    +mediaPrompt : text
+    +defaultPlatform? : Platform
+    +defaultFormat? : PublicationFormat
+    +defaultMediaType? : MediaType
+    +isActive : boolean
+    +sortOrder : int
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class BrandAiSettings <<Table>> {
+    +* id : cuid
+    +U brandId : string
+    +geminiApiKey? : text
+    +geminiTextModel? : string
+    +geminiTextFallbackModel? : string
+    +falKey? : text
+    +falImageModel? : string
+    +falVideoModel? : string
+    +falPollIntervalMs? : int
+    +falTimeoutMs? : int
+    +r2AccountId? : string
+    +r2AccessKeyId? : string
+    +r2SecretAccessKey? : text
+    +r2Bucket? : string
+    +r2PublicBaseUrl? : text
+    +r2Endpoint? : text
+    +r2MaxUploadBytes? : int
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class ConnectedAccount <<Table>> {
+    +* id : cuid
+    +brandId : string
+    +platform : Platform
+    +status : AccountStatus
+    +accountName : string
+    +externalAccountId? : string
+    +authType : AccountAuthType
+    +metaPageId? : string
+    +accessToken? : text
+    +refreshToken? : text
+    +expiresAt? : datetime
+    +refreshTokenExpiresAt? : datetime
+    +scope? : text
+    +U [brandId, platform]
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class MetaOAuthSession <<Table>> {
+    +* id : cuid
+    +brandId : string
+    +userId : string
+    +U stateHash : string
+    +status : MetaOAuthSessionStatus
+    +encryptedPayload? : text
+    +errorCode? : string
+    +errorMessage? : text
+    +stateConsumedAt? : datetime
+    +expiresAt : datetime
+    +completedAt? : datetime
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class LinkedInOAuthSession <<Table>> {
+    +* id : cuid
+    +brandId : string
+    +userId : string
+    +U stateHash : string
+    +status : LinkedInOAuthSessionStatus
+    +encryptedPayload? : text
+    +errorCode? : string
+    +errorMessage? : text
+    +stateConsumedAt? : datetime
+    +expiresAt : datetime
+    +completedAt? : datetime
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+}
+
+package "publicaciones, despacho y analítica" {
+  class Publication <<Table>> {
+    +* id : cuid
+    +brandId : string
+    +userId : string
+    +approvedById? : string
+    +approvedAt? : datetime
+    +originalPrompt : text
+    +systemPrompt? : text
+    +modelText : string
+    +modelMedia? : string
+    +tokensUsed? : int
+    +promptTemplateId? : string
+    +title? : text
+    +copy : text
+    +mediaUrl : text
+    +mediaType : MediaType
+    +status : PublicationStatus
+    +scheduledAt? : datetime
+    +dispatchedAt? : datetime
+    +dispatchAttemptId? : string
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class PublicationAuditEvent <<Table>> {
+    +* id : cuid
+    +publicationId : string
+    +actorUserId? : string
+    +action : PublicationAuditAction
+    +fromStatus? : PublicationStatus
+    +toStatus? : PublicationStatus
+    +reason? : text
+    +createdAt : datetime
+  }
+
+  class PublicationTarget <<Table>> {
+    +* id : cuid
+    +publicationId : string
+    +platform : Platform
+    +format : PublicationFormat
+    +status : PlatformStatus
+    +externalPostId? : string
+    +externalPostUrl? : text
+    +errorMessage? : text
+    +publishedAt? : datetime
+    +failure? : json
+    +retryCount : int
+    +U [publicationId, platform]
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+
+  class TargetMetric <<Table>> {
+    +* id : cuid
+    +publicationTargetId : string
+    +impressions : int
+    +likes : int
+    +comments : int
+    +shares : int
+    +clicks : int
+    +capturedAt : datetime
+    +createdAt : datetime
+  }
+
+  class AnalyticsInsight <<Table>> {
+    +* id : cuid
+    +U brandId : string
+    +headline : string
+    +summary : text
+    +recommendations : string[]
+    +dataHash : string
+    +model : string
+    +tokensUsed? : int
+    +generatedAt : datetime
+    +createdAt : datetime
+    +updatedAt : datetime
+  }
+}
+
+package "enums" {
+  enum Role {
+    ADMIN
+    MARKETING
+  }
+
+  enum UserAuditAction {
+    CREATED
+    DEACTIVATED
+    REACTIVATED
+  }
+
+  enum MediaType {
+    IMAGE
+    VIDEO
+  }
+
+  enum PublicationFormat {
+    FEED
+    REEL
+  }
+
+  enum PublicationStatus {
+    DRAFT
+    PENDING_APPROVAL
+    SCHEDULED
+    PROCESSING
+    PUBLISHED
+    PARTIAL
+    FAILED
+  }
+
+  enum PublicationAuditAction {
+    CREATED
+    SUBMITTED
+    APPROVED
+    REJECTED
+    RETRIED
+    DISPATCHED
+    REPORTED
+    EXPIRED
+  }
+
+  enum Platform {
+    FACEBOOK
+    INSTAGRAM
+    LINKEDIN
+    TIKTOK
+  }
+
+  enum PlatformStatus {
+    PENDING
+    SUCCESS
+    FAILED
+  }
+
+  enum AccountStatus {
+    CONNECTED
+    DISCONNECTED
+    EXPIRED
+  }
+
+  enum AccountAuthType {
+    MANUAL
+    META_OAUTH
+    LINKEDIN_OAUTH
+  }
+
+  enum MetaOAuthSessionStatus {
+    PENDING
+    READY
+    FAILED
+    COMPLETED
+  }
+
+  enum LinkedInOAuthSessionStatus {
+    PENDING
+    READY
+    FAILED
+    COMPLETED
+  }
+}
+
+User "N" --> "1" Brand : brandId (SetNull)
+User "N" --> "1" User : deactivatedById (SetNull)
+UserAuditLog "N" --> "1" User : targetUserId (Restrict)
+UserAuditLog "N" --> "1" User : actorUserId (SetNull)
+AuthSession "N" --> "1" User : userId (Cascade)
+RefreshToken "N" --> "1" AuthSession : sessionId (Cascade)
+PromptTemplate "N" --> "1" Brand : brandId (Cascade)
+BrandAiSettings "1" --> "1" Brand : brandId (Cascade)
+ConnectedAccount "N" --> "1" Brand : brandId (Cascade)
+MetaOAuthSession "N" --> "1" Brand : brandId (Cascade)
+LinkedInOAuthSession "N" --> "1" Brand : brandId (Cascade)
+Publication "N" --> "1" Brand : brandId (Cascade)
+Publication "N" --> "1" User : userId (Cascade)
+Publication "N" --> "1" User : approvedById (SetNull)
+Publication "N" --> "1" PromptTemplate : promptTemplateId (SetNull)
+PublicationAuditEvent "N" --> "1" Publication : publicationId (Cascade)
+PublicationAuditEvent "N" --> "1" User : actorUserId (SetNull)
+PublicationTarget "N" --> "1" Publication : publicationId (Cascade)
+TargetMetric "N" --> "1" PublicationTarget : publicationTargetId (Cascade)
+AnalyticsInsight "1" --> "1" Brand : brandId (Cascade)
+
+note bottom of BrandAiSettings
+  Secretos cifrados AES-256-GCM;
+  null = respaldo de entorno.
+end note
+
+note bottom of PublicationAuditEvent
+  Tabla solo-insert: sin update/delete
+  desde la aplicación.
+end note
+
+legend bottom
+  * PK · U UNIQUE · ? nullable
+  N:1 por FK con onDelete entre
+  paréntesis. Fuente de verdad:
+  packages/database/prisma/schema.prisma
+  (PostgreSQL 17, IDs cuid()).
+endlegend
+
+@enduml

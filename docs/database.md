@@ -38,6 +38,8 @@ User  1 ──N Publication (como aprobador)
 User  1 ──N AuthSession 1 ──N RefreshToken
 ```
 
+> Figura física: [`uml/03d_der_postgresql.puml`](uml/03d_der_postgresql.puml) (con `.svg`/`.png` renderizados) — 15 tablas y 12 enums generados desde este schema.
+
 **Tablas.**
 
 - `Brand` — **tabla nueva**: la empresa gestiona una o más marcas (ej. "Alma Quinta").

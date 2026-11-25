@@ -11,9 +11,13 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 | `01_arquitectura_componentes.puml` | Ilustración 3 | Componentes, módulos y servicios externos |
 | `02_casos_uso.puml` | Ilustración 4 | Actores y CU01–CU09 |
 | `02b_casos_uso_procesos.puml` | Anexo de Ilustración 4 | Casos de uso agrupados por procesos, actores y relaciones `include`/`extend` |
+| `02c_casos_uso_marketing.puml` | Anexo de Ilustración 4 | Vista por actor MARKETING (P2 + envío a revisión + consulta) |
+| `02d_casos_uso_admin.puml` | Anexo de Ilustración 4 | Vista por actor ADMIN (hereda MARKETING + configuración, aprobación y reintento) |
+| `02e_casos_uso_sistemas.puml` | Anexo de Ilustración 4 | Vista por actor sistemas: n8n/IA/Redes (P4 + frontera con P5) |
 | `03_clases_dominio.puml` | Ilustración 5 | Entidades, enums y puertos del dominio |
 | `03b_puertos_adaptadores.puml` | Anexo de Ilustración 5 | Puertos con métodos y adaptadores reales |
 | `03c_clases_generacion_analitica.puml` | Anexo de Ilustración 5 | Generación y analítica (vista complementaria) |
+| `03d_der_postgresql.puml` | Anexo de Ilustración 5 | DER físico PostgreSQL: 15 tablas, 12 enums y FKs con `onDelete` (fuente: `schema.prisma`) |
 | `04_secuencia_generacion.puml` | Ilustración 6 | Generación de texto → media → DRAFT |
 | `05_secuencia_aprobacion.puml` | Ilustración 7 | Aprobación/rechazo Human-in-the-loop |
 | `06_secuencia_despacho.puml` | Ilustración 8 | Claim atómico, publicación y reporte |
@@ -41,7 +45,7 @@ PLANTUML_LIMIT_SIZE=8192 jbang --java 21 net.sourceforge.plantuml:plantuml:1.202
 
 ## Criterio de modelado
 
-> Los diagramas `02b`, `03`, `04`, `05`, `06`, `08` y `08b` son densos. Para el
+> Los diagramas `02b`, `02d`, `03`, `04`, `05`, `06`, `08` y `08b` son densos. Para el
 > expediente conviene insertarlos en página completa o en una sección horizontal.
 > `03b`, `03c` y `08b` son anexos de defensa; no necesitan ocupar una página del
 > cuerpo si el texto ya explica el flujo.

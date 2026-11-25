@@ -37,18 +37,24 @@ package "marcas y canales" as MARKS {
   interface ConnectedAccountsRepository <<Port>>
   interface MetaOAuthClient <<Port>>
   interface MetaOAuthSessionsRepository <<Port>>
+  interface LinkedInOAuthClient <<Port>>
+  interface LinkedInOAuthSessionsRepository <<Port>>
   interface AccountVerifier <<Port>>
 
   class PrismaBrandsRepository <<Adapter>>
   class PrismaConnectedAccountsRepository <<Adapter>>
   class MetaGraphOAuthClient <<Adapter>>
   class PrismaMetaOAuthSessionsRepository <<Adapter>>
+  class HttpLinkedInOAuthClient <<Adapter>>
+  class PrismaLinkedInOAuthSessionsRepository <<Adapter>>
   class HttpAccountVerifier <<Adapter>>
 
   BrandsRepository <|.. PrismaBrandsRepository
   ConnectedAccountsRepository <|.. PrismaConnectedAccountsRepository
   MetaOAuthClient <|.. MetaGraphOAuthClient
   MetaOAuthSessionsRepository <|.. PrismaMetaOAuthSessionsRepository
+  LinkedInOAuthClient <|.. HttpLinkedInOAuthClient
+  LinkedInOAuthSessionsRepository <|.. PrismaLinkedInOAuthSessionsRepository
   AccountVerifier <|.. HttpAccountVerifier
 }
 
@@ -90,9 +96,21 @@ package "generación" as GEN {
   MediaStorage <|.. R2MediaStorage
 }
 
+package "configuración de IA y plantillas" as CFG {
+  interface AiConfigResolver <<Port>>
+  interface PromptTemplatesRepository <<Port>>
+
+  class PrismaAiConfigResolver <<Adapter>>
+  class PrismaPromptTemplatesRepository <<Adapter>>
+
+  AiConfigResolver <|.. PrismaAiConfigResolver
+  PromptTemplatesRepository <|.. PrismaPromptTemplatesRepository
+}
+
 AUTH -[hidden]down- MARKS
 MARKS -[hidden]down- PUBS
 PUBS -[hidden]down- GEN
+GEN -[hidden]down- CFG
 
 note bottom of LlmTextGenerator
   Gemini es la implementación actual;

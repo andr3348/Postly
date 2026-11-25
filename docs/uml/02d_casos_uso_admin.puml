@@ -1,0 +1,103 @@
+@startuml 02d_casos_uso_admin
+!include _style.puml
+
+title Casos de uso por actor: ADMIN\nPostly · Alma Quinta · Arequipa · 2026
+
+left to right direction
+
+actor "MARKETING\nOperador de contenido" as M
+actor "ADMIN\nSupervisor global" as A
+
+A --|> M
+
+rectangle "Postly\nPlataforma de contenido omnicanal" {
+
+  package "P1 · Acceso y configuración operativa" as P1 {
+    usecase "CU01\nGestionar acceso\ny sesiones" as CU01
+    usecase "CU02\nAdministrar usuarios\ny roles" as CU02
+    usecase "CU03\nAdministrar marcas" as CU03
+    usecase "CU04\nGestionar cuentas\nconectadas" as CU04
+    usecase "CU05\nAutorizar y verificar\ncuenta social" as CU05
+    usecase "CU06\nConfigurar proveedores\nde IA por marca" as CU06
+    usecase "CU-T01\nSeleccionar marca\ny validar acceso" as CUT01
+  }
+
+  package "P2 · Producción de contenido" as P2 {
+    usecase "CU07\nGenerar propuestas\nde copy" as CU07
+    usecase "CU08\nGenerar imagen\no video" as CU08
+    usecase "CU09\nCrear borrador y\ndefinir destinos" as CU09
+    usecase "CU10\nGestionar plantillas\nde prompt" as CU10
+    usecase "CU11\nEnviar publicación\na revisión" as CU11
+  }
+
+  package "P3 · Revisión y aprobación" as P3 {
+    usecase "CU12\nRevisar y aprobar\npublicación" as CU12
+    usecase "CU13\nRechazar y devolver\na borrador" as CU13
+    usecase "CU14\nPublicar ahora" as CU14
+  }
+
+  package "P4 · Reintento (inicia ADMIN)" as P4 {
+    usecase "CU17\nReportar resultado y\nconsolidar estado" as CU17
+    usecase "CU18\nReintentar canales\nfallidos" as CU18
+  }
+
+  package "P5 · Consulta (solo lectura)" as P5 {
+    usecase "CU20\nConsultar analítica\nconsolidada" as CU20
+  }
+}
+
+M --> CU01
+M --> CUT01
+M --> CU07
+M --> CU08
+M --> CU09
+M --> CU11
+M --> CU20
+
+A --> CU02
+A --> CU03
+A --> CU04
+A --> CU05
+A --> CU06
+A --> CU10
+A --> CU12
+A --> CU13
+A --> CU14
+A --> CU18
+
+CU04 ..> CU05 : <<include>>
+CU07 ..> CU09 : <<extend>>
+CU08 ..> CU09 : <<extend>>
+CU09 ..> CUT01 : <<include>>
+CU12 ..> CUT01 : <<include>>
+CU13 ..> CU12 : <<extend>>
+CU14 ..> CU12 : <<extend>>
+CU18 ..> CU17 : <<extend>>
+CU20 ..> CUT01 : <<include>>
+
+note bottom of CU17
+  CU17 la ejecuta n8n al reportar
+  cada destino (ver 02e); aquí solo
+  se muestra como base del reintento.
+end note
+
+note bottom of P5
+  La medición (CU19) y los
+  insights (CU21) son del otro
+  módulo; aquí solo consulta.
+end note
+
+legend bottom
+  **Lectura del diagrama**
+  Vista por actor del 02b: el triángulo
+  indica que ADMIN hereda MARKETING
+  (los 7 vínculos de M también los
+  puede ejecutar A). Los 10 vínculos
+  propios de A exigen rol ADMIN.
+  **Continuidad**
+  Sin CU12 no hay SCHEDULED; CU18
+  reabre P4 con el mismo intento
+  aprobado (ver 02e para el despacho).
+end legend
+
+@enduml

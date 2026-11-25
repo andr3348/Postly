@@ -35,7 +35,8 @@ N8N --> R2 : media
 
 note bottom of API
   Módulos: auth · brand · connected-accounts
-  publications · dispatch · generation · analytics
+  publications · prompt-templates · ai-settings · uploads
+  dispatch · generation · analytics
   Secretos solo en el backend.
 end note
 
