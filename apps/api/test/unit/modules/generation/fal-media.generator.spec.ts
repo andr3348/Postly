@@ -4,6 +4,7 @@ import type { AiConfigResolver } from '../../../../src/modules/ai-settings/domai
 function config(values: Record<string, string | undefined>): AiConfigResolver {
   return {
     resolveGemini: async () => null,
+    resolveOpenAiCompatible: async () => null,
     resolveFal: async () => {
       const apiKey = values['FAL_KEY'];
       if (apiKey === undefined || apiKey === '') {

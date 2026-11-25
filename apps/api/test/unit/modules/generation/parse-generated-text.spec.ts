@@ -105,6 +105,26 @@ describe('parseGeneratedText', () => {
     throw new Error('Se esperaba un error de respuesta inválida');
   });
 
+  it('atribuye la respuesta inválida al proveedor compatible con OpenAI', () => {
+    try {
+      parseGeneratedText(
+        'COPY',
+        'esto no es json',
+        'backup-model',
+        'OPENAI_COMPATIBLE',
+      );
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: 'OPENAI_COMPATIBLE_INVALID_RESPONSE',
+        provider: 'OPENAI_COMPATIBLE',
+        retryable: true,
+        model: 'backup-model',
+      });
+      return;
+    }
+    throw new Error('Se esperaba un error de respuesta inválida');
+  });
+
   it('rechaza una respuesta sin variantes', () => {
     expect(() => parseGeneratedText('COPY', '{"ideas":[]}')).toThrow(
       AiGenerationInvalidResponseError,

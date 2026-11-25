@@ -230,6 +230,7 @@ export class GeminiTextGenerator implements LlmTextGenerator {
       model,
       text,
       tokensUsed: typeof totalTokens === 'number' ? totalTokens : null,
+      provider: 'GEMINI',
     };
   }
 

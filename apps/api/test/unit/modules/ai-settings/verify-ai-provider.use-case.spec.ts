@@ -17,6 +17,7 @@ function setup(
 ) {
   const resolver = {
     resolveGemini: vi.fn().mockResolvedValue(options.gemini ?? null),
+    resolveOpenAiCompatible: vi.fn().mockResolvedValue(null),
     resolveFal: vi.fn().mockResolvedValue(options.fal ?? null),
     resolveR2: vi.fn().mockResolvedValue(options.r2 ?? null),
     invalidate: vi.fn(),

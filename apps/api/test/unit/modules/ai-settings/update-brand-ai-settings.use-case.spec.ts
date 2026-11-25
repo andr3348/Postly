@@ -43,6 +43,7 @@ function setup(options: { brandExists?: boolean } = {}) {
   } as unknown as BrandAiSettingsRepository;
   const resolver = {
     resolveGemini: vi.fn(),
+    resolveOpenAiCompatible: vi.fn(),
     resolveFal: vi.fn(),
     resolveR2: vi.fn(),
     invalidate: vi.fn(),

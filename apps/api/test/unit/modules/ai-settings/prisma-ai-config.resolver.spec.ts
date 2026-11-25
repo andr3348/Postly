@@ -178,4 +178,92 @@ describe('PrismaAiConfigResolver', () => {
     });
     expect(repo.findByBrandId).not.toHaveBeenCalled();
   });
+
+  it('resuelve el respaldo compatible con OpenAI desde el entorno', async () => {
+    const resolver = new PrismaAiConfigResolver(
+      repository(null),
+      config({
+        OPENAI_COMPATIBLE_BASE_URL: 'https://api.example.com/v1/',
+        OPENAI_COMPATIBLE_API_KEY: 'backup-key',
+        OPENAI_COMPATIBLE_MODEL: 'model-a',
+        OPENAI_COMPATIBLE_FALLBACK_MODEL: 'model-b, model-c',
+        OPENAI_COMPATIBLE_TIMEOUT_MS: '45000',
+        OPENAI_COMPATIBLE_MAX_TOKENS: '2048',
+        OPENAI_COMPATIBLE_JSON_MODE: 'false',
+        OPENAI_COMPATIBLE_USER_AGENT: 'Postly-Test/2.0',
+        OPENAI_COMPATIBLE_EXTRA_HEADERS: '{"X-Title":"Postly"}',
+      }),
+    );
+
+    await expect(resolver.resolveOpenAiCompatible('brand-1')).resolves.toEqual({
+      baseUrl: 'https://api.example.com/v1',
+      apiKey: 'backup-key',
+      models: ['model-a', 'model-b', 'model-c'],
+      timeoutMs: 45_000,
+      maxOutputTokens: 2_048,
+      jsonMode: false,
+      userAgent: 'Postly-Test/2.0',
+      extraHeaders: { 'X-Title': 'Postly' },
+    });
+  });
+
+  it('acepta un endpoint local sin API key y deduplica modelos', async () => {
+    const resolver = new PrismaAiConfigResolver(
+      repository(null),
+      config({
+        OPENAI_COMPATIBLE_BASE_URL: 'http://localhost:11434/v1',
+        OPENAI_COMPATIBLE_MODEL: 'llama3.1,llama3.1',
+      }),
+    );
+
+    await expect(resolver.resolveOpenAiCompatible(undefined)).resolves.toEqual({
+      baseUrl: 'http://localhost:11434/v1',
+      apiKey: null,
+      models: ['llama3.1'],
+      timeoutMs: 30_000,
+      maxOutputTokens: 4_096,
+      jsonMode: true,
+      userAgent: 'Postly-API/1.0',
+      extraHeaders: {},
+    });
+  });
+
+  it('ignora el respaldo compatible si falta URL, modelo o la URL es inválida', async () => {
+    const missingUrl = new PrismaAiConfigResolver(
+      repository(null),
+      config({ OPENAI_COMPATIBLE_MODEL: 'model-a' }),
+    );
+    const missingModel = new PrismaAiConfigResolver(
+      repository(null),
+      config({ OPENAI_COMPATIBLE_BASE_URL: 'https://api.example.com/v1' }),
+    );
+    const invalidUrl = new PrismaAiConfigResolver(
+      repository(null),
+      config({
+        OPENAI_COMPATIBLE_BASE_URL: 'no-es-una-url',
+        OPENAI_COMPATIBLE_MODEL: 'model-a',
+      }),
+    );
+    const invalidHeaders = new PrismaAiConfigResolver(
+      repository(null),
+      config({
+        OPENAI_COMPATIBLE_BASE_URL: 'https://api.example.com/v1',
+        OPENAI_COMPATIBLE_MODEL: 'model-a',
+        OPENAI_COMPATIBLE_EXTRA_HEADERS: 'no-es-json',
+      }),
+    );
+
+    await expect(
+      missingUrl.resolveOpenAiCompatible('brand-1'),
+    ).resolves.toBeNull();
+    await expect(
+      missingModel.resolveOpenAiCompatible('brand-1'),
+    ).resolves.toBeNull();
+    await expect(
+      invalidUrl.resolveOpenAiCompatible('brand-1'),
+    ).resolves.toBeNull();
+    await expect(
+      invalidHeaders.resolveOpenAiCompatible('brand-1'),
+    ).resolves.toMatchObject({ extraHeaders: {} });
+  });
 });

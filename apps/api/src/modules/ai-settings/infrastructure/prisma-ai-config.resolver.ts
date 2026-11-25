@@ -1,10 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { BrandAiSettingsWithSecrets } from '../domain/brand-ai-settings.entity.js';
 import {
   type AiConfigResolver,
   type FalConfig,
   type GeminiConfig,
+  type OpenAiCompatibleConfig,
   type R2Config,
 } from '../domain/ports/ai-config.resolver.js';
 import {
@@ -14,6 +15,9 @@ import {
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 const DEFAULT_GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_OPENAI_COMPATIBLE_TIMEOUT_MS = 30_000;
+const DEFAULT_OPENAI_COMPATIBLE_MAX_TOKENS = 4_096;
+const DEFAULT_OPENAI_COMPATIBLE_USER_AGENT = 'Postly-API/1.0';
 const DEFAULT_FAL_IMAGE_MODEL = 'fal-ai/flux/schnell';
 const DEFAULT_FAL_VIDEO_MODEL =
   'fal-ai/kling-video/v3/turbo/standard/text-to-video';
@@ -37,6 +41,7 @@ const ENV_CACHE_KEY = '__env__';
  */
 @Injectable()
 export class PrismaAiConfigResolver implements AiConfigResolver {
+  private readonly logger = new Logger(PrismaAiConfigResolver.name);
   private readonly cache = new Map<string, CacheEntry<unknown>>();
 
   constructor(
@@ -66,6 +71,53 @@ export class PrismaAiConfigResolver implements AiConfigResolver {
           ) ?? DEFAULT_GEMINI_FALLBACK_MODEL,
       };
     });
+  }
+
+  async resolveOpenAiCompatible(
+    brandId: string | null | undefined,
+  ): Promise<OpenAiCompatibleConfig | null> {
+    return this.cached(
+      `openai-compatible:${brandId ?? ENV_CACHE_KEY}`,
+      async () => {
+        const baseUrl = stripTrailingSlash(
+          firstNonEmpty(this.env('OPENAI_COMPATIBLE_BASE_URL')),
+        );
+        const models = uniqueModels([
+          ...splitModels(this.env('OPENAI_COMPATIBLE_MODEL')),
+          ...splitModels(this.env('OPENAI_COMPATIBLE_FALLBACK_MODEL')),
+        ]);
+        if (baseUrl === null || models.length === 0) {
+          return null;
+        }
+        if (!isHttpUrl(baseUrl)) {
+          this.logger.warn(
+            'OPENAI_COMPATIBLE_BASE_URL no es una URL HTTP(S) válida; se ignora el proveedor de respaldo.',
+          );
+          return null;
+        }
+        return {
+          baseUrl,
+          apiKey: firstNonEmpty(this.env('OPENAI_COMPATIBLE_API_KEY')),
+          models,
+          timeoutMs: toPositiveInt(
+            this.env('OPENAI_COMPATIBLE_TIMEOUT_MS'),
+            DEFAULT_OPENAI_COMPATIBLE_TIMEOUT_MS,
+          ),
+          maxOutputTokens: toPositiveInt(
+            this.env('OPENAI_COMPATIBLE_MAX_TOKENS'),
+            DEFAULT_OPENAI_COMPATIBLE_MAX_TOKENS,
+          ),
+          jsonMode: toBoolean(this.env('OPENAI_COMPATIBLE_JSON_MODE'), true),
+          userAgent:
+            firstNonEmpty(this.env('OPENAI_COMPATIBLE_USER_AGENT')) ??
+            DEFAULT_OPENAI_COMPATIBLE_USER_AGENT,
+          extraHeaders: parseHeaders(
+            this.env('OPENAI_COMPATIBLE_EXTRA_HEADERS'),
+            this.logger,
+          ),
+        };
+      },
+    );
   }
 
   async resolveFal(
@@ -197,6 +249,75 @@ function firstNonEmpty(
 
 function stripTrailingSlash(value: string | null): string | null {
   return value === null ? null : value.replace(/\/+$/, '');
+}
+
+/** Admite uno o varios modelos separados por coma en cada variable. */
+function splitModels(value: string | null): string[] {
+  if (value === null) {
+    return [];
+  }
+  return value
+    .split(',')
+    .map((model) => model.trim())
+    .filter((model) => model !== '');
+}
+
+function uniqueModels(models: readonly string[]): string[] {
+  return [...new Set(models)];
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function toBoolean(value: string | null, fallback: boolean): boolean {
+  if (value === null) {
+    return fallback;
+  }
+  return !['false', '0', 'no', 'off'].includes(value.toLowerCase());
+}
+
+/**
+ * Cabeceras adicionales en JSON: `{"x-opencode-session":"ses_..."}`.
+ * Solo se aceptan valores string; nunca se registran los valores.
+ */
+function parseHeaders(
+  value: string | null,
+  logger: Logger,
+): Record<string, string> {
+  if (value === null) {
+    return {};
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    logger.warn('OPENAI_COMPATIBLE_EXTRA_HEADERS no es JSON válido; se ignora.');
+    return {};
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    logger.warn(
+      'OPENAI_COMPATIBLE_EXTRA_HEADERS debe ser un objeto JSON; se ignora.',
+    );
+    return {};
+  }
+
+  const headers: Record<string, string> = {};
+  for (const [name, headerValue] of Object.entries(parsed)) {
+    if (
+      name.trim() !== '' &&
+      typeof headerValue === 'string' &&
+      headerValue !== ''
+    ) {
+      headers[name] = headerValue;
+    }
+  }
+  return headers;
 }
 
 function toPositiveInt(

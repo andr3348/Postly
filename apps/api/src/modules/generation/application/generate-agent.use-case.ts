@@ -55,12 +55,16 @@ export class GenerateAgentUseCase {
 
     const variant = generated.variants[0];
     if (variant === undefined) {
+      const isOpenAiCompatible = generated.provider === 'OPENAI_COMPATIBLE';
       throw new AiGenerationInvalidResponseError({
-        code: 'GEMINI_INVALID_RESPONSE',
+        code: isOpenAiCompatible
+          ? 'OPENAI_COMPATIBLE_INVALID_RESPONSE'
+          : 'GEMINI_INVALID_RESPONSE',
         message:
           'La IA no devolvió ninguna variante de texto. Vuelve a intentarlo.',
         retryable: true,
         model: generated.model,
+        provider: generated.provider ?? 'GEMINI',
       });
     }
 

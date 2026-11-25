@@ -14,7 +14,9 @@ import { LLM_TEXT_GENERATOR } from './domain/ports/llm-text-generator.port.js';
 import { MEDIA_GENERATOR } from './domain/ports/media-generator.port.js';
 import { MEDIA_STORAGE } from './domain/ports/media-storage.port.js';
 import { FalMediaGenerator } from './infrastructure/fal-media.generator.js';
+import { FallbackTextGenerator } from './infrastructure/fallback-text.generator.js';
 import { GeminiTextGenerator } from './infrastructure/gemini-text.generator.js';
+import { OpenAiCompatibleTextGenerator } from './infrastructure/openai-compatible-text.generator.js';
 import { R2MediaStorage } from './infrastructure/r2-media.storage.js';
 import { GenerationController } from './presentation/generation.controller.js';
 
@@ -38,7 +40,9 @@ import { GenerationController } from './presentation/generation.controller.js';
     GenerateTextUseCase,
     GenerateMediaUseCase,
     GenerateAgentUseCase,
-    { provide: LLM_TEXT_GENERATOR, useClass: GeminiTextGenerator },
+    GeminiTextGenerator,
+    OpenAiCompatibleTextGenerator,
+    { provide: LLM_TEXT_GENERATOR, useClass: FallbackTextGenerator },
     {
       provide: MEDIA_GENERATOR,
       useFactory: (resolver: AiConfigResolver) =>

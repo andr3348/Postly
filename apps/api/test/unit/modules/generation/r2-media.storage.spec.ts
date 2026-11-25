@@ -10,6 +10,7 @@ import type { AiConfigResolver } from '../../../../src/modules/ai-settings/domai
 function config(values: Record<string, string | undefined>): AiConfigResolver {
   return {
     resolveGemini: async () => null,
+    resolveOpenAiCompatible: async () => null,
     resolveFal: async () => null,
     resolveR2: async () => {
       const accessKeyId = values['R2_ACCESS_KEY_ID'];
@@ -259,6 +260,7 @@ describe('R2MediaStorage', () => {
     let secret = 'secret-old';
     const resolver: AiConfigResolver = {
       resolveGemini: async () => null,
+      resolveOpenAiCompatible: async () => null,
       resolveFal: async () => null,
       resolveR2: async () => ({
         accountId: 'acc-1',
