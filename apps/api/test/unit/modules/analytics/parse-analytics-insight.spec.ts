@@ -31,6 +31,25 @@ describe('parseAnalyticsInsight', () => {
     );
   });
 
+  it('attributes invalid JSON to the OpenAI-compatible fallback', () => {
+    try {
+      parseAnalyticsInsight(
+        'no es json',
+        'backup-model',
+        'OPENAI_COMPATIBLE',
+      );
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: 'OPENAI_COMPATIBLE_INVALID_RESPONSE',
+        provider: 'OPENAI_COMPATIBLE',
+        retryable: true,
+        model: 'backup-model',
+      });
+      return;
+    }
+    throw new Error('Expected an invalid response error');
+  });
+
   it('turns an out-of-scope refusal into a visible non-retryable error', () => {
     expect(() =>
       parseAnalyticsInsight(

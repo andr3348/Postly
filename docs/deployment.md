@@ -195,6 +195,7 @@ publicación demo.
 | `META_APP_ID` / `META_APP_SECRET` | app de Meta; el App ID debe ser numérico |
 | `META_OAUTH_REDIRECT_URI` | `https://<api>.onrender.com/api/connected-accounts/meta/oauth/callback` |
 | `GEMINI_*`, `FAL_*`, `R2_*` | credenciales reales de la demo |
+| `OPENAI_COMPATIBLE_*` | opcional: respaldo de texto compatible con OpenAI (ver `docs/backend.md` §9.1.1) |
 
 `PORT` lo inyecta Render; el `main.ts` ya lo respeta. No commitear `.env` ni
 secretos: el `.dockerignore` los excluye.

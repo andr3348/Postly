@@ -70,6 +70,8 @@ export interface GenerateTextInput {
 /** Resultado ya validado que consume el controller. */
 export interface GenerateTextResult {
   readonly model: string;
+  /** Proveedor real que respondió (`GEMINI` u `OPENAI_COMPATIBLE`). */
+  readonly provider?: 'GEMINI' | 'OPENAI_COMPATIBLE';
   readonly tokensUsed: number | null;
   readonly ideas: GenerationIdea[];
   readonly variants: GenerationVariant[];

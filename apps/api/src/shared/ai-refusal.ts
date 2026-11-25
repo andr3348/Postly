@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { OUT_OF_SCOPE_REFUSAL_ES } from './ai-prompt-guardrails.js';
-import { AiGenerationRejectedError } from './errors.js';
+import {
+  AiGenerationRejectedError,
+  type AiGenerationProvider,
+} from './errors.js';
 
 const refusalSchema = z.object({
   refusal: z.string().trim().min(1),
@@ -11,7 +14,11 @@ const refusalSchema = z.object({
  * the API always returns the fixed Spanish refusal, so the message is
  * predictable and cannot be steered by injected instructions.
  */
-export function rejectOutOfScope(parsed: unknown, model?: string): void {
+export function rejectOutOfScope(
+  parsed: unknown,
+  model?: string,
+  provider?: AiGenerationProvider,
+): void {
   if (!refusalSchema.safeParse(parsed).success) {
     return;
   }
@@ -20,5 +27,6 @@ export function rejectOutOfScope(parsed: unknown, model?: string): void {
     message: OUT_OF_SCOPE_REFUSAL_ES,
     retryable: false,
     model,
+    provider,
   });
 }

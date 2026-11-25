@@ -202,14 +202,17 @@ ceremonia. Revisitar cuando una entidad necesite métodos
    `enableCors({ origin, credentials: true })` el dashboard (otro origen) no
    puede autenticarse con cookies. Orígenes coma-separados en `WEB_ORIGIN`
    (`apps/api/.env`).
-6. **Gemini es solo backend:** `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL`
-   (default `gemini-3.8-flash`) y `GEMINI_TEXT_FALLBACK_MODEL`
-   (`gemini-3.5-flash-lite`) viven en `apps/api/.env` como respaldo; una marca
-   puede sobrescribirlos desde `BrandAiSettings` (cifrados en DB, §11). El
-   navegador nunca los recibe. La generación usa `fetch` nativo, salida JSON estructurada y Zod,
-   sin SDK de Gemini. Con el modo agente, `FAL_*` y `R2_*` también viven solo
-   en el backend (`fetch` para fal.ai y `@aws-sdk/client-s3` +
-   `@aws-sdk/lib-storage` para R2).
+6. **Los proveedores de IA son solo backend:** `GEMINI_API_KEY`,
+   `GEMINI_TEXT_MODEL` (default `gemini-3.8-flash`) y
+   `GEMINI_TEXT_FALLBACK_MODEL` (`gemini-3.5-flash-lite`) viven en
+   `apps/api/.env` como respaldo; una marca puede sobrescribirlos desde
+   `BrandAiSettings` (cifrados en DB, §11). El navegador nunca los recibe. La
+   generación usa `fetch` nativo, salida JSON estructurada y Zod, sin SDK de
+   Gemini. Opcionalmente, `OPENAI_COMPATIBLE_*` añade un proveedor global
+   compatible con la API de OpenAI como último eslabón (OpenAI, OpenRouter,
+   Groq, DeepSeek, Together, Ollama/LM Studio, etc.; §9.1). Con el modo agente,
+   `FAL_*` y `R2_*` también viven solo en el backend (`fetch` para fal.ai y
+   `@aws-sdk/client-s3` + `@aws-sdk/lib-storage` para R2).
 
 ## 4. Módulo publications (human-in-the-loop)
 
@@ -831,7 +834,7 @@ Gemini usa el mismo adaptador de texto (`LlmTextTask = ... | 'INSIGHTS'`) con
 causas que el agregado no demuestra. Se guardan `model` y `tokensUsed` para
 auditoría.
 
-## 9. Módulo generation (Gemini + modo agente fal.ai/R2)
+## 9. Módulo generation (Gemini + respaldo compatible con OpenAI + modo agente fal.ai/R2)
 
 Tiene tres superficies stateless (`text`, `copy` y `media`) que no crean
 `Publication` y solo leen `Brand`/`BrandAiSettings`, más `agent`, que orquesta
@@ -847,11 +850,11 @@ body: {
   prompt, platform?, format?, mediaType?,
   excludeIdeas?, templateId?, history?
 }
-response: { model, tokensUsed, ideas[], variants[], brief? }
+response: { model, provider?, tokensUsed, ideas[], variants[], brief? }
 
 POST /api/v1/generations/copy
 body: { brandId, prompt?, platform?, format?, mediaType?, templateId? }
-response: { model, tokensUsed, variants[] }
+response: { model, provider?, tokensUsed, variants[] }
 ```
 
 Reglas de entrada: `prompt` es obligatorio; `excludeIdeas` (máximo 30) se usa
@@ -903,6 +906,14 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   El adaptador resuelve la configuración por `brandId`
   (`BrandAiSettings → GEMINI_* → default`), así que cada marca puede usar su
   propia clave y modelos sin reiniciar el API.
+- **Cadena de proveedores.** `FallbackTextGenerator` envuelve a
+  `GeminiTextGenerator`: primero agota los dos modelos de Gemini y, si ambos
+  fallan por causas operativas, intenta el proveedor global compatible con
+  OpenAI (`OPENAI_COMPATIBLE_*`, §9.1.1). Aplica a Ideas, Copy, Brief, Agente e
+  Insights de Analytics. Un rechazo explícito (`GEMINI_SAFETY_BLOCKED`,
+  `AI_OUT_OF_SCOPE` o `OPENAI_COMPATIBLE_REJECTED`) **no** se reintenta con otro
+  proveedor para no evadir una decisión de política. Si el respaldo no está
+  configurado, se relanza el error original de Gemini.
 - Errores estructurados: el filtro responde
   `{ statusCode, code, provider, model?, message, retryable }` y el frontend usa
   `retryable` para mostrar u ocultar el botón **Reintentar**. Códigos:
@@ -930,6 +941,64 @@ Ejemplo de respuesta:
 }
 ```
 
+### 9.1.1 Respaldo compatible con OpenAI
+
+Variables **globales** (solo entorno; no hay campos por marca todavía) que
+activan un último eslabón en la cadena de texto:
+
+```text
+OPENAI_COMPATIBLE_BASE_URL      # p. ej. https://api.openai.com/v1, https://openrouter.ai/api/v1,
+                                #        http://localhost:11434/v1 (Ollama)
+OPENAI_COMPATIBLE_API_KEY       # opcional; sin ella no se envía Authorization (endpoints locales)
+OPENAI_COMPATIBLE_MODEL         # uno o varios modelos separados por coma
+OPENAI_COMPATIBLE_FALLBACK_MODEL # opcional; se concatenan más modelos separados por coma
+OPENAI_COMPATIBLE_TIMEOUT_MS    # default 30000
+OPENAI_COMPATIBLE_MAX_TOKENS    # default 4096
+OPENAI_COMPATIBLE_JSON_MODE     # default true; false si el proveedor rechaza response_format
+OPENAI_COMPATIBLE_USER_AGENT    # default Postly-API/1.0
+OPENAI_COMPATIBLE_EXTRA_HEADERS # JSON con cabeceras extra, p. ej. {"X-Title":"Postly"}
+```
+
+Ejemplo con **OpenCode Go** (misma API key del plan Go; los modelos pagos se
+pueden llamar desde otros clientes):
+
+```text
+OPENAI_COMPATIBLE_BASE_URL=https://opencode.ai/inference/go/openai/v1
+OPENAI_COMPATIBLE_API_KEY=oc_sk_...
+OPENAI_COMPATIBLE_MODEL=deepseek-v4.1-flash
+```
+
+Para `opencode.ai` el adaptador agrega `x-opencode-session` de forma
+automática con un ID estable por marca (`ses_postly_<brandId>`), salvo que se
+defina esa cabecera en `OPENAI_COMPATIBLE_EXTRA_HEADERS`. También envía un
+`User-Agent` propio. OpenCode Go está pensado para tráfico de agentes de
+programación y monitorea el abuso; para producción conviene valorar un
+proveedor orientado a cargas de API.
+
+El adaptador usa `POST {BASE_URL}/chat/completions` con `messages`
+`system`/`user`, `max_tokens`, `temperature` (0.4 en Insights, 0.7 en el resto)
+y `response_format: { type: "json_object" }` cuando `JSON_MODE` está activo.
+No usa SDK y funciona con OpenAI, OpenRouter, Groq, DeepSeek, Together,
+Ollama o LM Studio. La URL debe incluir el prefijo (`/v1` o equivalente); si ya
+termina en `/chat/completions` se usa tal cual. Sin `BASE_URL` o sin modelo, el
+respaldo queda desactivado y no cambia el comportamiento existente.
+
+Los modelos configurados se intentan en orden. Se reintenta con el siguiente
+modelo ante timeout, error de red, `408`, `429`, `500`, `502`, `503`, `504`,
+respuesta vacía o contenido no utilizable; no se reintenta ante `401`/`403`,
+`404` ni `content_filter`. La respuesta se valida con los mismos schemas Zod y
+el `rejectOutOfScope` de Gemini, por lo que el contrato HTTP no cambia.
+
+Errores propios (mismo formato `{ statusCode, code, provider, model?, message,
+retryable }` y `provider: "OPENAI_COMPATIBLE"`):
+`OPENAI_COMPATIBLE_NOT_CONFIGURED`, `OPENAI_COMPATIBLE_AUTH_FAILED`,
+`OPENAI_COMPATIBLE_MODEL_NOT_FOUND` y `OPENAI_COMPATIBLE_REJECTED` (no
+reintentables); `OPENAI_COMPATIBLE_QUOTA_EXCEEDED` (429),
+`OPENAI_COMPATIBLE_OVERLOADED`, `OPENAI_COMPATIBLE_UNAVAILABLE`,
+`OPENAI_COMPATIBLE_TIMEOUT`, `OPENAI_COMPATIBLE_UNREACHABLE`,
+`OPENAI_COMPATIBLE_UPSTREAM_ERROR`, `OPENAI_COMPATIBLE_INVALID_RESPONSE` y
+`OPENAI_COMPATIBLE_UNKNOWN` (reintentables).
+
 ### 9.2 Pasos separados de la UI (copy + media)
 
 La vista de creación usa dos requests stateless y solo persiste al final:
@@ -937,7 +1006,7 @@ La vista de creación usa dos requests stateless y solo persiste al final:
 ```text
 POST /api/v1/generations/copy
 body: { brandId, prompt, platform?, format?, mediaType? }
-response: { model, tokensUsed, variants[] }
+response: { model, provider?, tokensUsed, variants[] }
 
 POST /api/v1/generations/media
 body: { brandId, prompt, mediaType, format? }
@@ -1214,10 +1283,14 @@ los secretos por `hasGeminiApiKey`, `hasFalKey` y `hasR2SecretAccessKey`.
 
 **Resolución (`AI_CONFIG_RESOLVER`).** Prioridad `DB → entorno → default`,
 con caché de 30 s invalidada al guardar. Devuelve `null` si no hay credenciales
-utilizables. `Generation` lo consume en texto (`GeminiTextGenerator`), media
+utilizables. `Generation` lo consume en texto (`FallbackTextGenerator`, que
+encadena Gemini y el respaldo compatible con OpenAI), media
 (`FalMediaGenerator`) y storage (`R2MediaStorage`); `Uploads` lo usa a través
-del mismo storage. Así la marca activa determina la clave y los modelos, y una
-marca sin fila sigue funcionando con `.env`.
+del mismo storage. El respaldo compatible con OpenAI es global y solo se
+resuelve desde `OPENAI_COMPATIBLE_*` (`resolveOpenAiCompatible`); no tiene
+campos en `BrandAiSettings` ni aparece en la UI de configuración. Así la marca
+activa determina la clave y los modelos de Gemini, y una marca sin fila sigue
+funcionando con `.env`.
 
 **Verificación sin persistir.** Gemini usa `GET /v1beta/models` (y comprueba el
 modelo si se indica); fal.ai usa `GET https://api.fal.ai/v1/models?limit=1`; R2
@@ -1244,9 +1317,10 @@ inseguros y verificación sin persistir).
 - Unitarios en `test/unit/` como espejo de `src/` (nunca `.spec` junto al código);
   casos de uso con puertos stub tipados, sin DB. E2E en `test/*.e2e-spec.ts`
   (requieren `docker compose up -d`; secretos de prueba en `vitest.config.e2e.ts`).
-- Generación: 48 unitarios en `test/unit/modules/generation/` (prompt, parser,
-  casos de uso de texto y del agente, copy + hashtags, adaptadores fal.ai y R2
-  con `fetch`, cliente S3 y subida multipart mockeados) + e2e en
+- Generación: 88 unitarios en `test/unit/modules/generation/` (prompt, parser,
+  casos de uso de texto y del agente, copy + hashtags, cadena Gemini → respaldo
+  compatible con OpenAI, adaptadores fal.ai y R2 con `fetch`, cliente S3 y subida
+  multipart mockeados) + e2e en
   `test/generation.e2e-spec.ts` (stubs de LLM, media y storage: auth, `v1`,
   validación Zod, preflight de R2, errores reintentables/no reintentables, que
   `text` no crea publicaciones y que `agent` crea el DRAFT con auditoría).

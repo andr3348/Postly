@@ -284,6 +284,18 @@ export type AiGenerationErrorCode =
   | 'AI_OUT_OF_SCOPE'
   | 'GEMINI_INVALID_RESPONSE'
   | 'GEMINI_UNKNOWN'
+  | 'OPENAI_COMPATIBLE_NOT_CONFIGURED'
+  | 'OPENAI_COMPATIBLE_AUTH_FAILED'
+  | 'OPENAI_COMPATIBLE_MODEL_NOT_FOUND'
+  | 'OPENAI_COMPATIBLE_QUOTA_EXCEEDED'
+  | 'OPENAI_COMPATIBLE_OVERLOADED'
+  | 'OPENAI_COMPATIBLE_UNAVAILABLE'
+  | 'OPENAI_COMPATIBLE_TIMEOUT'
+  | 'OPENAI_COMPATIBLE_UNREACHABLE'
+  | 'OPENAI_COMPATIBLE_UPSTREAM_ERROR'
+  | 'OPENAI_COMPATIBLE_REJECTED'
+  | 'OPENAI_COMPATIBLE_INVALID_RESPONSE'
+  | 'OPENAI_COMPATIBLE_UNKNOWN'
   | 'FAL_NOT_CONFIGURED'
   | 'FAL_AUTH_FAILED'
   | 'FAL_MODEL_NOT_FOUND'
@@ -305,7 +317,8 @@ export type AiGenerationErrorCode =
   | 'R2_UNKNOWN';
 
 /** Proveedor de la capa de IA que originó el error. */
-export type AiGenerationProvider = 'GEMINI' | 'FAL' | 'R2';
+export type AiGenerationProvider =
+  'GEMINI' | 'OPENAI_COMPATIBLE' | 'FAL' | 'R2';
 
 export interface AiGenerationErrorOptions {
   readonly code: AiGenerationErrorCode;

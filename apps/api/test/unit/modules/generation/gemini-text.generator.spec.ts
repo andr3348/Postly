@@ -15,6 +15,7 @@ function config(values: Record<string, string | undefined>): AiConfigResolver {
           values['GEMINI_TEXT_FALLBACK_MODEL'] ?? 'gemini-3.5-flash-lite',
       };
     },
+    resolveOpenAiCompatible: async () => null,
     resolveFal: async () => null,
     resolveR2: async () => null,
     invalidate: () => {},
@@ -73,6 +74,7 @@ describe('GeminiTextGenerator', () => {
       model: 'gemini-3.8-flash',
       tokensUsed: 456,
       text: GENERATED_TEXT,
+      provider: 'GEMINI',
     });
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];

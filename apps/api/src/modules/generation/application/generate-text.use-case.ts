@@ -66,10 +66,14 @@ export class GenerateTextUseCase {
       input.mode,
       generated.text,
       generated.model,
+      generated.provider,
     );
 
     return {
       model: generated.model,
+      ...(generated.provider === undefined
+        ? {}
+        : { provider: generated.provider }),
       tokensUsed: generated.tokensUsed,
       ideas: content.ideas ?? [],
       variants: content.variants ?? [],

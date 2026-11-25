@@ -131,7 +131,11 @@ export class GetAnalyticsInsightUseCase {
         userPrompt: prompts.userPrompt,
         mode: 'INSIGHTS',
       });
-      content = parseAnalyticsInsight(generated.text, generated.model);
+      content = parseAnalyticsInsight(
+        generated.text,
+        generated.model,
+        generated.provider,
+      );
     } catch (error) {
       // Analytics has no user prompt: a refusal here means the model rejected
       // the brand context, so keeping the previous insight is safer than
