@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { MissingConnectedAccountError } from '../../../../src/shared/errors.js';
 import {
   ClaimMetricsUseCase,
@@ -87,5 +88,35 @@ describe('ClaimMetricsUseCase', () => {
 
     expect(result.targets).toHaveLength(1);
     expect(result.targets[0]?.target.platform).toBe('INSTAGRAM');
+  });
+
+  it('warns when the Instagram token lacks instagram_manage_insights', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    const instagram = dueTarget({ id: 'target-ig', platform: 'INSTAGRAM' });
+    const useCase = new ClaimMetricsUseCase(
+      stubPublicationMetricsRepository({
+        findDueTargets: async () => [instagram],
+      }),
+      stubDispatchCredentials({
+        getForDispatch: async () => [
+          {
+            ...BASE_CREDENTIALS,
+            platform: 'INSTAGRAM' as const,
+            externalAccountId: 'ig-account',
+            scope: 'instagram_basic,instagram_content_publish',
+          },
+        ],
+      }),
+    );
+
+    try {
+      await useCase.execute({ now: NOW });
+
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('instagram_manage_insights'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

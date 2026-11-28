@@ -442,6 +442,12 @@ function AccountsGrid({
                     : "Meta requiere que la página de Facebook y la cuenta de Instagram estén vinculadas."}
                 </p>
               )}
+              {isInstagram && (
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  Para ver métricas en Analytics, el Page token debe incluir
+                  instagram_manage_insights.
+                </p>
+              )}
               {isLinkedIn && (
                 <p className="text-[11px] text-gray-500 dark:text-gray-400">
                   {account

@@ -100,6 +100,19 @@ export class ClaimMetricsUseCase {
         continue;
       }
 
+      // El token puede publicar sin este permiso, pero Graph rechaza
+      // `/insights` y Analytics se queda sin Instagram. El log evita que el
+      // síntoma se confunda con un problema del chart.
+      if (
+        group.platform === 'INSTAGRAM' &&
+        credentials.scope !== null &&
+        !credentials.scope.split(/[\s,]+/).includes('instagram_manage_insights')
+      ) {
+        this.logger.warn(
+          `[metrics] Instagram credentials for brand=${group.brandId} lack instagram_manage_insights; reconnect Facebook to collect IG insights`,
+        );
+      }
+
       for (const item of group.items) {
         targets.push({
           target: item.target,

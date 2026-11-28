@@ -46,6 +46,32 @@ describe('resolveMetaOAuthOptions', () => {
     ).toBeNull();
   });
 
+  it('requests the Instagram insights scope by default', () => {
+    const options = resolveMetaOAuthOptions(
+      config({ ...BASE, META_OAUTH_CONFIG_ID: '' }),
+    );
+
+    expect(options?.scopes).toEqual(
+      expect.arrayContaining([
+        'instagram_basic',
+        'instagram_content_publish',
+        'instagram_manage_insights',
+      ]),
+    );
+  });
+
+  it('keeps an explicit scope list instead of the defaults', () => {
+    const options = resolveMetaOAuthOptions(
+      config({
+        ...BASE,
+        META_OAUTH_CONFIG_ID: '',
+        META_OAUTH_SCOPES: 'pages_show_list,instagram_basic',
+      }),
+    );
+
+    expect(options?.scopes).toEqual(['pages_show_list', 'instagram_basic']);
+  });
+
   it('allows an empty config ID and keeps scopes', () => {
     const options = resolveMetaOAuthOptions(
       config({ ...BASE, META_OAUTH_CONFIG_ID: '' }),

@@ -267,7 +267,8 @@ const PLATFORM_META: Record<
     idPlaceholder: "Ej. 17841400008460056",
     idHint: "Cuenta profesional vinculada a la Page. Usa el mismo Page token de Facebook.",
     namePlaceholder: "Ej. almaquintaoficial",
-    tokenHint: "El mismo Page access token de Facebook (permisos instagram_basic + instagram_content_publish).",
+    tokenHint:
+      "El mismo Page access token de Facebook (permisos instagram_basic + instagram_content_publish + instagram_manage_insights).",
   },
   LINKEDIN: {
     provider: "LinkedIn",

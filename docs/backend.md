@@ -507,8 +507,19 @@ falta preparar la app de Meta. Antes de conectar:
 | `META_OAUTH_REDIRECT_URI` | Sí | Igual al panel de Meta, carácter por carácter; HTTPS en Live. |
 | `WEB_APP_URL` | Sí | URL absoluta del dashboard; destino del 302 del callback. |
 | `META_OAUTH_CONFIG_ID` | No | Configuración *User access token*; si existe, define permisos/activos y se ignora `META_OAUTH_SCOPES`. |
-| `META_OAUTH_SCOPES` | No | Default: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`. |
+| `META_OAUTH_SCOPES` | No | Default: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`. |
 | `META_GRAPH_VERSION` | No | Default `v25.0`. `v26.0` es la última (jul. 2026); `v25.0` sigue soportada hasta 2028-07-29. |
+
+**Métricas de Instagram.** El Page token debe incluir
+`instagram_manage_insights`; sin ese permiso se puede publicar en IG, pero
+Graph rechaza `GET /{ig-media-id}/insights` y `Collect Metrics` no guarda
+ningún snapshot, por lo que IG desaparece del chart y de los insights.
+Si usas `META_OAUTH_CONFIG_ID`, agrega el permiso a la configuración de
+Facebook Login for Business en el panel de Meta (el `config_id` define los
+permisos y `META_OAUTH_SCOPES` se ignora); si no, inclúyelo en
+`META_OAUTH_SCOPES`. Después **reconecta Facebook**: el OAuth vuelve a emitir
+el Page token y sincroniza el de Instagram. Los tokens ya guardados no
+adquieren permisos nuevos sin reautorizar.
 
 **Si Meta muestra “Invalid App ID”**
 

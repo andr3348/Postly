@@ -392,6 +392,11 @@ guarda `views` en `impressions` para que Analytics tenga una sola columna.
 
 - Solo targets `SUCCESS` de Facebook/Instagram, con `externalPostId`, publicados
   en los últimos 30 días.
+- El token de la Page debe incluir `instagram_manage_insights`. Sin ese permiso
+  Graph rechaza las insights de IG y no se guarda ningún snapshot de Instagram;
+  Analytics solo muestra los canales que tienen al menos una métrica. Tras
+  habilitarlo en Meta, reconecta Facebook (sincroniza el token de Instagram) y
+  espera el siguiente ciclo.
 - Se refresca un target como máximo cada 6 horas (`METRICS_REFRESH_HOURS`).
 - El endpoint de registro exige al menos una métrica y un target `SUCCESS`;
   target inexistente → 404, no publicado → 400.
