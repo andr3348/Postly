@@ -29,6 +29,9 @@ const DEFAULT_SCOPES = [
   'pages_manage_posts',
   'instagram_basic',
   'instagram_content_publish',
+  // Sin este permiso Graph rechaza `GET /{ig-media-id}/insights`; el token
+  // seguiría publicando, pero Analytics se quedaría sin métricas de Instagram.
+  'instagram_manage_insights',
 ] as const;
 
 export function resolveMetaOAuthOptions(config: ConfigService): MetaOAuthOptions | null {
