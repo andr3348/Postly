@@ -306,10 +306,12 @@ export class FalMediaGenerator implements MediaGenerator {
 
 function buildRequestBody(input: MediaGenerationInput): Record<string, unknown> {
   if (input.mediaType === 'VIDEO') {
+    const negativePrompt = input.negativePrompt?.trim() ?? '';
     return {
       prompt: input.prompt,
       aspect_ratio: input.aspectRatio,
-      duration: '5',
+      duration: String(input.duration ?? 5),
+      ...(negativePrompt === '' ? {} : { negative_prompt: negativePrompt }),
     };
   }
 
