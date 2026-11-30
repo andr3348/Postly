@@ -900,9 +900,10 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   las claves JSON permanecen en inglés.
 - `mediaPrompt` tiene un contrato de calidad obligatorio: 80–150 palabras en inglés
   con sujeto/acción, entorno, composición, encuadre, iluminación, paleta, cámara
-  o movimiento, materiales y espacio negativo. Para `REEL` exige una secuencia de
-  5 s; nunca fuerza texto, logos ni marcas de agua dentro de la pieza. Zod acepta
-  hasta 4000 caracteres para no truncar el brief detallado.
+  o movimiento, materiales y espacio negativo. Para `REEL` describe una secuencia
+  vertical sin fijar la duración: el paso de media configura la longitud real
+  (3–15 s). Nunca fuerza texto, logos ni marcas de agua dentro de la pieza. Zod
+  acepta hasta 4000 caracteres para no truncar el brief detallado.
 - Gemini se llama con `responseMimeType=application/json` y un
   `responseSchema` por modo; la respuesta se valida con Zod y se rechaza si no
   cumple.
@@ -1020,7 +1021,12 @@ body: { brandId, prompt, platform?, format?, mediaType? }
 response: { model, provider?, tokensUsed, variants[] }
 
 POST /api/v1/generations/media
-body: { brandId, prompt, mediaType, format? }
+body: {
+  brandId, prompt, mediaType, format?,
+  duration?,        // solo VIDEO: entero 3–15 (default 5)
+  aspectRatio?,     // solo VIDEO: 16:9 | 9:16 | 1:1
+  negativePrompt?   // solo VIDEO: hasta 2500 caracteres
+}
 response: { url, key, model, contentType, mediaType }
 ```
 
@@ -1034,9 +1040,12 @@ response: { url, key, model, contentType, mediaType }
   llamar a fal carga la `Brand` y compone el prompt final con
   `application/build-media-prompt.ts`: conserva el brief editable, añade tono,
   audiencia, voz, paleta y estilo visual, y agrega dirección técnica (composición,
-  luz, cámara/movimiento, aspect ratio y negativos). Luego genera la imagen
-  (`FEED → 1:1`) o el video (`REEL → 9:16`), la sube a R2 bajo
-  `brands/{brandId}/publications/{uuid}.{ext}` y devuelve la URL pública. El
+  luz, cámara/movimiento, aspect ratio, duración y negativos). Luego genera la
+  imagen (`FEED → 1:1`) o el video (`REEL → 9:16`; `FEED` por defecto `1:1`), la
+  sube a R2 bajo `brands/{brandId}/publications/{uuid}.{ext}` y devuelve la URL
+  pública. Para video, `duration`, `aspectRatio` y `negativePrompt` son
+  opcionales; un `REEL` siempre exige `9:16` (Zod → 400) y los campos de video se
+  rechazan si `mediaType=IMAGE`. El
   preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal; si la
   marca no existe se responde `404` antes de gastar créditos.
 - **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando
@@ -1081,7 +1090,9 @@ Etapas dentro del mismo request:
    `FAL_POLL_INTERVAL_MS` hasta `COMPLETED` y recién ahí lee el resultado. El
    prompt parte del `mediaPrompt` de la variante (o del copy si viene vacío) y
    se enriquece con `buildMediaPrompt` usando la identidad visual de la marca;
-   `REEL` → video `9:16`, `FEED` → imagen `1:1`. Defaults:
+   `REEL` → video `9:16` de 5 s por defecto, `FEED` → imagen `1:1`. El modo
+   Agente no expone las opciones de video de `/media` (`duration`, `aspectRatio`,
+   `negativePrompt`). Defaults:
    `FAL_IMAGE_MODEL=fal-ai/flux/schnell` y
    `FAL_VIDEO_MODEL=fal-ai/kling-video/v3/turbo/standard/text-to-video`
    (Kling 3.0 Turbo, text-to-video).
