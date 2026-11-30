@@ -8,6 +8,10 @@ export interface MediaGenerationInput {
   readonly mediaType: GenerationMediaType;
   /** Relación de aspecto esperada por la red (`9:16` Reel, `1:1` Feed). */
   readonly aspectRatio: string;
+  /** Duración del video en segundos (solo video). */
+  readonly duration?: number;
+  /** Indicaciones de lo que el modelo debe evitar (solo video). */
+  readonly negativePrompt?: string;
 }
 
 export interface GeneratedMedia {
