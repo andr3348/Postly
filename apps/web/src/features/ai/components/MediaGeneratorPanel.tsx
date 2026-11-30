@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
   generateMedia,
+  type AiGenerationAspectRatio,
   type AiGenerationFormat,
   type AiGenerationMediaType,
   type GenerateMediaResponse,
@@ -36,6 +37,11 @@ export function MediaGeneratorPanel({
   const [mediaType, setMediaType] = useState<AiGenerationMediaType>(
     defaultMediaType ?? (defaultFormat === "REEL" ? "VIDEO" : "IMAGE"),
   );
+  const [duration, setDuration] = useState(5);
+  const [aspectRatio, setAspectRatio] = useState<AiGenerationAspectRatio>(
+    defaultFormat === "REEL" ? "9:16" : "1:1",
+  );
+  const [negativePrompt, setNegativePrompt] = useState("");
   const [result, setResult] = useState<GenerateMediaResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -49,6 +55,14 @@ export function MediaGeneratorPanel({
     },
     [],
   );
+
+  const reelForcesVideo = format === "REEL";
+  const effectiveMediaType: AiGenerationMediaType = reelForcesVideo
+    ? "VIDEO"
+    : mediaType;
+  const effectiveAspectRatio: AiGenerationAspectRatio = reelForcesVideo
+    ? "9:16"
+    : aspectRatio;
 
   const run = async (): Promise<void> => {
     if (brandId === null) {
@@ -66,16 +80,21 @@ export function MediaGeneratorPanel({
     setLoading(true);
     setError("");
 
-    // En REEL la media siempre es vertical/video, aunque el selector esté forzado.
-    const effectiveMediaType: AiGenerationMediaType =
-      format === "REEL" ? "VIDEO" : mediaType;
-
     try {
       const media = await generateMedia({
         brandId,
         prompt: trimmed,
         mediaType: effectiveMediaType,
         ...(format === "" ? {} : { format }),
+        ...(effectiveMediaType === "VIDEO"
+          ? {
+              aspectRatio: effectiveAspectRatio,
+              duration,
+              ...(negativePrompt.trim() === ""
+                ? {}
+                : { negativePrompt: negativePrompt.trim() }),
+            }
+          : {}),
       });
       if (requestIdRef.current !== requestId) return;
       setResult(media);
@@ -90,8 +109,6 @@ export function MediaGeneratorPanel({
       }
     }
   };
-
-  const reelForcesVideo = format === "REEL";
 
   return (
     <section className="rounded-[22px] border border-[#dce8e6] bg-[#f7fbfa] p-5 dark:border-[#2d374e] dark:bg-[#1d2433]">
@@ -152,7 +169,12 @@ export function MediaGeneratorPanel({
             onChange={(event) => {
               const next = event.target.value as AiGenerationFormat | "";
               setFormat(next);
-              if (next === "REEL") setMediaType("VIDEO");
+              if (next === "REEL") {
+                setMediaType("VIDEO");
+                setAspectRatio("9:16");
+              } else if (format === "REEL") {
+                setAspectRatio("1:1");
+              }
             }}
             disabled={brandId === null}
             className={selectClass}
@@ -163,6 +185,74 @@ export function MediaGeneratorPanel({
             <option value="REEL">Reel</option>
           </select>
         </div>
+
+        {effectiveMediaType === "VIDEO" && (
+          <div className="flex flex-col gap-3 rounded-[12px] border border-[#e3ecea] bg-white/70 p-3 dark:border-slate-700 dark:bg-[#232a3e]/60">
+            <div>
+              <p className="text-xs font-semibold text-[#151717] dark:text-gray-200">
+                Ajustes de video
+              </p>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                Más duración implica más espera y costo. Los Reels siempre usan
+                9:16 vertical.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+                  Duración
+                </span>
+                <select
+                  value={duration}
+                  onChange={(event) => setDuration(Number(event.target.value))}
+                  disabled={brandId === null}
+                  className={selectClass}
+                  aria-label="Duración del video"
+                >
+                  {VIDEO_DURATIONS.map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds} segundos
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+                  Relación de aspecto
+                </span>
+                <select
+                  value={effectiveAspectRatio}
+                  onChange={(event) =>
+                    setAspectRatio(
+                      event.target.value as AiGenerationAspectRatio,
+                    )
+                  }
+                  disabled={brandId === null || reelForcesVideo}
+                  className={selectClass}
+                  aria-label="Relación de aspecto del video"
+                >
+                  <option value="9:16">9:16 vertical (Reel)</option>
+                  <option value="1:1">1:1 cuadrado</option>
+                  <option value="16:9">16:9 horizontal</option>
+                </select>
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+                Prompt negativo (opcional)
+              </span>
+              <textarea
+                value={negativePrompt}
+                onChange={(event) => setNegativePrompt(event.target.value)}
+                placeholder="Ej. texto, logos, manos deformes, parpadeos…"
+                rows={2}
+                maxLength={2500}
+                disabled={brandId === null}
+                className={areaClass}
+              />
+            </label>
+          </div>
+        )}
 
         <button
           type="button"
@@ -219,6 +309,8 @@ function errorMessage(error: unknown): string {
     ? error.message
     : "No se pudo generar la media.";
 }
+
+const VIDEO_DURATIONS = Array.from({ length: 13 }, (_, index) => index + 3);
 
 const primaryButtonClass =
   "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
