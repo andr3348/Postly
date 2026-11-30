@@ -460,6 +460,103 @@ describe('Generation (e2e)', () => {
     expect(count).toBe(0);
   });
 
+  it('genera video con duración, aspecto y prompt negativo configurables', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    generateMedia.mockResolvedValueOnce({
+      url: 'https://fal.test/video.mp4',
+      model: 'stub-video',
+      contentType: 'video/mp4',
+    });
+    uploadMedia.mockResolvedValueOnce(
+      'https://r2.test/publications/video.mp4',
+    );
+
+    const response = await agent
+      .post('/api/v1/generations/media')
+      .send({
+        brandId,
+        prompt: 'Teaser horizontal',
+        mediaType: 'VIDEO',
+        format: 'FEED',
+        duration: 12,
+        aspectRatio: '16:9',
+        negativePrompt: 'texto, logos',
+      })
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      url: 'https://r2.test/publications/video.mp4',
+      model: 'stub-video',
+      contentType: 'video/mp4',
+      mediaType: 'VIDEO',
+    });
+    expect(generateMedia).toHaveBeenCalledWith({
+      brandId,
+      prompt: expect.stringContaining('Teaser horizontal'),
+      mediaType: 'VIDEO',
+      aspectRatio: '16:9',
+      duration: 12,
+      negativePrompt: 'texto, logos',
+    });
+    const mediaCall = generateMedia.mock.calls.at(-1)?.[0] as {
+      prompt: string;
+    };
+    expect(mediaCall.prompt).toContain('A 12-second social media video');
+    expect(mediaCall.prompt).toContain('16:9 horizontal');
+  });
+
+  it('rechaza opciones de video incompatibles con el tipo o el formato', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    await agent
+      .post('/api/v1/generations/media')
+      .send({
+        brandId,
+        prompt: 'Foto',
+        mediaType: 'IMAGE',
+        duration: 10,
+      })
+      .expect(400);
+
+    await agent
+      .post('/api/v1/generations/media')
+      .send({
+        brandId,
+        prompt: 'Reel',
+        mediaType: 'VIDEO',
+        format: 'REEL',
+        aspectRatio: '16:9',
+      })
+      .expect(400);
+
+    expect(generateMedia).not.toHaveBeenCalled();
+  });
+
   it('no llama a fal en /media si R2 no está configurado', async () => {
     const agent = request.agent(app.getHttpServer());
 

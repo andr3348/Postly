@@ -36,6 +36,22 @@ describe('buildMediaPrompt', () => {
     expect(prompt).toContain('Launch of the new collection');
   });
 
+  it('respeta la duración y la relación de aspecto configuradas', () => {
+    const prompt = buildMediaPrompt({
+      brand: BASE_BRAND,
+      prompt: 'Product launch teaser',
+      mediaType: 'VIDEO',
+      format: 'FEED',
+      duration: 12,
+      aspectRatio: '16:9',
+    });
+
+    expect(prompt).toContain('A 12-second social media video');
+    expect(prompt).toContain('16:9 horizontal');
+    expect(prompt).toContain('12 seconds');
+    expect(prompt).not.toContain('5-second');
+  });
+
   it('usa un fallback cuando la marca no tiene paleta ni estilo visual', () => {
     const prompt = buildMediaPrompt({
       brand: {

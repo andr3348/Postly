@@ -169,6 +169,45 @@ describe('FalMediaGenerator', () => {
     });
   });
 
+  it('envía duración, aspecto y prompt negativo personalizados', async () => {
+    const videoQueue = `https://queue.fal.run/${VIDEO_MODEL}`;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({
+          request_id: 'req-3',
+          status_url: `${videoQueue}/requests/req-3/status`,
+          response_url: `${videoQueue}/requests/req-3`,
+        }),
+      )
+      .mockResolvedValueOnce(json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(
+        json({
+          video: {
+            url: 'https://fal.test/video.mp4',
+            content_type: 'video/mp4',
+          },
+        }),
+      );
+
+    const generator = buildGenerator(fetchMock);
+    await generator.generate({
+      prompt: 'teaser horizontal',
+      mediaType: 'VIDEO',
+      aspectRatio: '16:9',
+      duration: 12,
+      negativePrompt: '  texto, logos  ',
+    });
+
+    const [, submitInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(submitInit.body))).toEqual({
+      prompt: 'teaser horizontal',
+      aspect_ratio: '16:9',
+      duration: '12',
+      negative_prompt: 'texto, logos',
+    });
+  });
+
   it('mapea 401 a FAL_AUTH_FAILED y 429 a FAL_QUOTA_EXCEEDED', async () => {
     const unauthorized = buildGenerator(
       vi.fn().mockResolvedValueOnce(json({ detail: 'invalid key' }, 401)),
