@@ -311,6 +311,7 @@ function buildRequestBody(input: MediaGenerationInput): Record<string, unknown> 
       prompt: input.prompt,
       aspect_ratio: input.aspectRatio,
       duration: String(input.duration ?? 5),
+      // Kling v3 Turbo no acepta este campo; el prompt ya lleva "Avoid: ...".
       ...(negativePrompt === '' ? {} : { negative_prompt: negativePrompt }),
     };
   }

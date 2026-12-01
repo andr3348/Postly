@@ -516,6 +516,7 @@ describe('Generation (e2e)', () => {
     };
     expect(mediaCall.prompt).toContain('A 12-second social media video');
     expect(mediaCall.prompt).toContain('16:9 horizontal');
+    expect(mediaCall.prompt).toContain('Avoid: texto, logos');
   });
 
   it('rechaza opciones de video incompatibles con el tipo o el formato', async () => {
@@ -551,6 +552,16 @@ describe('Generation (e2e)', () => {
         mediaType: 'VIDEO',
         format: 'REEL',
         aspectRatio: '16:9',
+      })
+      .expect(400);
+
+    await agent
+      .post('/api/v1/generations/media')
+      .send({
+        brandId,
+        prompt: 'Portada vertical',
+        mediaType: 'IMAGE',
+        format: 'REEL',
       })
       .expect(400);
 

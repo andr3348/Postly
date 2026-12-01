@@ -92,10 +92,17 @@ export const generateMediaSchema = z
     negativePrompt: z.string().trim().max(2500).optional(),
   })
   .superRefine((data, context) => {
+    if (data.format === 'REEL' && data.mediaType !== 'VIDEO') {
+      context.addIssue({
+        code: 'custom',
+        path: ['mediaType'],
+        message: 'Los Reels requieren mediaType=VIDEO',
+      });
+    }
     const hasVideoOptions =
       data.duration !== undefined ||
       data.aspectRatio !== undefined ||
-      data.negativePrompt !== undefined;
+      (data.negativePrompt !== undefined && data.negativePrompt !== '');
     if (data.mediaType !== 'VIDEO' && hasVideoOptions) {
       context.addIssue({
         code: 'custom',

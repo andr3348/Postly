@@ -902,8 +902,10 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   con sujeto/acción, entorno, composición, encuadre, iluminación, paleta, cámara
   o movimiento, materiales y espacio negativo. Para `REEL` describe una secuencia
   vertical sin fijar la duración: el paso de media configura la longitud real
-  (3–15 s). Nunca fuerza texto, logos ni marcas de agua dentro de la pieza. Zod
-  acepta hasta 4000 caracteres para no truncar el brief detallado.
+  (3–15 s). Para `FEED` tampoco fija aspecto ni duración: el paso de media elige
+  el aspecto (1:1 en imagen; 1:1, 9:16 o 16:9 en video) y la duración del video.
+  Nunca fuerza texto, logos ni marcas de agua dentro de la pieza. Zod acepta
+  hasta 4000 caracteres para no truncar el brief detallado.
 - Gemini se llama con `responseMimeType=application/json` y un
   `responseSchema` por modo; la respuesta se valida con Zod y se rechaza si no
   cumple.
@@ -1025,7 +1027,7 @@ body: {
   brandId, prompt, mediaType, format?,
   duration?,        // solo VIDEO: entero 3–15 (default 5)
   aspectRatio?,     // solo VIDEO: 16:9 | 9:16 | 1:1
-  negativePrompt?   // solo VIDEO: hasta 2500 caracteres
+  negativePrompt?   // solo VIDEO: hasta 2500; se suma al prompt final
 }
 response: { url, key, model, contentType, mediaType }
 ```
@@ -1041,11 +1043,20 @@ response: { url, key, model, contentType, mediaType }
   `application/build-media-prompt.ts`: conserva el brief editable, añade tono,
   audiencia, voz, paleta y estilo visual, y agrega dirección técnica (composición,
   luz, cámara/movimiento, aspect ratio, duración y negativos). Luego genera la
-  imagen (`FEED → 1:1`) o el video (`REEL → 9:16`; `FEED` por defecto `1:1`), la
+  imagen (`FEED → 1:1`) o el video (`REEL → 9:16`; `FEED` por defecto `1:1` y
+  permite `16:9` o `9:16`), la
   sube a R2 bajo `brands/{brandId}/publications/{uuid}.{ext}` y devuelve la URL
   pública. Para video, `duration`, `aspectRatio` y `negativePrompt` son
-  opcionales; un `REEL` siempre exige `9:16` (Zod → 400) y los campos de video se
-  rechazan si `mediaType=IMAGE`. El
+  opcionales. Un `REEL` exige `mediaType=VIDEO`; si se envía `aspectRatio` debe
+  ser `9:16` (si se omite, el default también es `9:16`). Los campos de video se
+  rechazan si `mediaType=IMAGE`. `negativePrompt` se incorpora al prompt final
+  como `Avoid: ...`; además se envía como `negative_prompt`. Kling v3 Turbo no
+  acepta el parámetro separado, por eso el prompt es la vía efectiva para ese
+  modelo. El modelo de video configurado debe aceptar `duration` (3–15) y
+  `aspect_ratio` (16:9, 9:16, 1:1); el default Kling v3 Turbo los soporta. El
+  prompt final (brief + contexto de marca + negativos) debe caber en el límite
+  del modelo (Kling v3 Turbo: 3072 caracteres); un brief o negativo muy largo
+  puede ser rechazado por fal. El
   preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal; si la
   marca no existe se responde `404` antes de gastar créditos.
 - **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando

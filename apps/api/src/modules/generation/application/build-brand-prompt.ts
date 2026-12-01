@@ -140,7 +140,7 @@ export function buildBrandPrompt(
     } else if (input.format === 'FEED') {
       lines.push(
         '',
-        'The mediaPrompt must describe a feed image or video (1:1 or 4:5).',
+        'The mediaPrompt must describe a feed image or short video. Do not hardcode the aspect ratio or duration: the media step configures them.',
         'Include composition, framing, lighting, color palette, surface/material details, and intentional negative space.',
         'Do not force rendered words or logos inside the artwork.',
       );

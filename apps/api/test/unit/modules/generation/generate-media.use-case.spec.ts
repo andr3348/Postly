@@ -91,6 +91,7 @@ describe('GenerateMediaUseCase', () => {
     const generatedPrompt = generate.mock.calls[0]?.[0]?.prompt as string;
     expect(generatedPrompt).toContain('A 12-second social media video');
     expect(generatedPrompt).toContain('16:9 horizontal');
+    expect(generatedPrompt).toContain('Avoid: texto, logos');
   });
 
   it('usa 1:1 para feed y la extensión según el content type', async () => {

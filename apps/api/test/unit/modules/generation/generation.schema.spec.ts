@@ -42,6 +42,17 @@ describe('generateMediaSchema', () => {
     expect(parsed.success).toBe(false);
   });
 
+  it('acepta un prompt negativo vacío en imagen porque equivale a omitirlo', () => {
+    const parsed = generateMediaSchema.safeParse({
+      brandId: 'brand-1',
+      prompt: 'Foto',
+      mediaType: 'IMAGE',
+      negativePrompt: '   ',
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
   it('exige 9:16 cuando el formato es REEL', () => {
     expect(
       generateMediaSchema.safeParse({
@@ -57,5 +68,16 @@ describe('generateMediaSchema', () => {
         aspectRatio: '9:16',
       }).success,
     ).toBe(true);
+  });
+
+  it('exige mediaType VIDEO cuando el formato es REEL', () => {
+    expect(
+      generateMediaSchema.safeParse({
+        brandId: 'brand-1',
+        prompt: 'Portada vertical',
+        mediaType: 'IMAGE',
+        format: 'REEL',
+      }).success,
+    ).toBe(false);
   });
 });

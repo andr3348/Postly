@@ -194,7 +194,7 @@ export function MediaGeneratorPanel({
               </p>
               <p className="text-[11px] text-gray-500 dark:text-gray-400">
                 Más duración implica más espera y costo. Los Reels siempre usan
-                9:16 vertical.
+                9:16 vertical. El prompt negativo se suma a la dirección de arte.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

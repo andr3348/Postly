@@ -14,6 +14,8 @@ export interface BuildMediaPromptInput {
   readonly duration?: number;
   /** Relación de aspecto explícita; si falta se deriva del formato. */
   readonly aspectRatio?: GenerationAspectRatio;
+  /** Indicaciones de lo que el video debe evitar. */
+  readonly negativePrompt?: string;
 }
 
 /**
@@ -25,9 +27,10 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
   const { brand, mediaType, format } = input;
   const brief = input.prompt.trim();
   const durationSeconds = input.duration ?? 5;
-  const aspectRatio =
-    input.aspectRatio ?? (format === 'REEL' ? '9:16' : '1:1');
+  const aspectRatio = input.aspectRatio ?? (format === 'REEL' ? '9:16' : '1:1');
   const aspectRatioLabel = aspectRatioLabelFor(aspectRatio);
+  const negativeDirection =
+    input.negativePrompt?.replace(/\s+/g, ' ').trim() ?? '';
   const outputKind =
     mediaType === 'VIDEO'
       ? `A ${durationSeconds}-second social media video`
@@ -54,6 +57,9 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
       ? [
           'Video direction:',
           `- Format: ${aspectRatioLabel}, ${durationSeconds} seconds, one clear visual idea.`,
+          ...(negativeDirection === ''
+            ? []
+            : [`- Avoid: ${negativeDirection}`]),
           '- Build a short sequence with an opening hook, one main action, and a clean final frame.',
           '- Specify camera movement (push in, pan, orbit, tracking, or locked-off), pacing, and subject motion.',
           '- Keep motion smooth and readable; avoid rapid cuts, flashing, or chaotic camera work.',

@@ -147,11 +147,14 @@ La creación (`/dashboard/publications/new`) usa tres pasos en la misma vista:
   R2 y actualiza la media del formulario con
   `PublicationFormHandle.setMedia` sin remontarlo. Cuando la media es video
   muestra **Ajustes de video**: duración de 3–15 s, relación de aspecto
-  (9:16, 1:1 o 16:9) y prompt negativo opcional. `REEL` fuerza video 9:16;
-  Feed usa 1:1 por defecto y permite 16:9 o 9:16. El backend enriquece ese
-  prompt con el tono, la audiencia, la paleta (`brandColors`), el estilo visual
-  (`visualStyle`) y la duración/aspecto elegidos, así que el resultado no
-  depende de una frase corta.
+  (9:16, 1:1 o 16:9) y prompt negativo opcional. `REEL` fuerza video y 9:16;
+  Feed video usa 1:1 por defecto y permite 16:9 o 9:16; Feed imagen usa 1:1.
+  El backend enriquece ese prompt con el tono, la audiencia, la paleta
+  (`brandColors`), el estilo visual (`visualStyle`) y la duración/aspecto
+  elegidos, así que el resultado no depende de una frase corta. El prompt
+  negativo se suma a la dirección de arte del prompt final y también se envía
+  como `negative_prompt`; los modelos que no lo soportan usan la indicación del
+  prompt.
 - **Paso 3 — `PublicationForm`:** revisar/editar y `POST /publications` con
   `modelText` y `modelMedia`. La biblioteca lista solo publicaciones con
   `modelMedia`, es decir, media generada por IA.

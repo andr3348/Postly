@@ -1,4 +1,7 @@
-import type { GenerationMediaType } from '../generated-content.entity.js';
+import type {
+  GenerationAspectRatio,
+  GenerationMediaType,
+} from '../generated-content.entity.js';
 
 /** Entrada puramente de dominio para el generador de media. */
 export interface MediaGenerationInput {
@@ -7,7 +10,7 @@ export interface MediaGenerationInput {
   readonly prompt: string;
   readonly mediaType: GenerationMediaType;
   /** Relación de aspecto esperada por la red (`9:16` Reel, `1:1` Feed). */
-  readonly aspectRatio: string;
+  readonly aspectRatio: GenerationAspectRatio;
   /** Duración del video en segundos (solo video). */
   readonly duration?: number;
   /** Indicaciones de lo que el modelo debe evitar (solo video). */

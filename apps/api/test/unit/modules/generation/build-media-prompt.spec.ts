@@ -52,6 +52,18 @@ describe('buildMediaPrompt', () => {
     expect(prompt).not.toContain('5-second');
   });
 
+  it('incorpora el prompt negativo a la dirección del video', () => {
+    const prompt = buildMediaPrompt({
+      brand: BASE_BRAND,
+      prompt: 'Product launch teaser',
+      mediaType: 'VIDEO',
+      format: 'FEED',
+      negativePrompt: '  texto,   logos, manos deformes  ',
+    });
+
+    expect(prompt).toContain('Avoid: texto, logos, manos deformes');
+  });
+
   it('usa un fallback cuando la marca no tiene paleta ni estilo visual', () => {
     const prompt = buildMediaPrompt({
       brand: {

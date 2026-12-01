@@ -109,6 +109,7 @@ export class GenerateMediaUseCase {
         format: input.format,
         duration: input.duration,
         aspectRatio,
+        negativePrompt: input.negativePrompt,
       }),
       mediaType: input.mediaType,
       aspectRatio,
