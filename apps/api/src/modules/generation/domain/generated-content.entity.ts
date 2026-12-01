@@ -8,6 +8,9 @@ export type GenerationFormat = 'FEED' | 'REEL';
 
 export type GenerationMediaType = 'IMAGE' | 'VIDEO';
 
+/** Relación de aspecto soportada por el paso de media. */
+export type GenerationAspectRatio = '16:9' | '9:16' | '1:1';
+
 /** Fuente de media recomendada por el estratega: generada con IA o real (subida manual). */
 export type MediaSource = 'AI' | 'REAL';
 

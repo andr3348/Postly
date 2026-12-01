@@ -4,6 +4,7 @@ import type { Publication } from "@/features/publications/api";
 export type AiGenerationPlatform = "FACEBOOK" | "INSTAGRAM" | "LINKEDIN" | "TIKTOK";
 export type AiGenerationFormat = "FEED" | "REEL";
 export type AiGenerationMediaType = "IMAGE" | "VIDEO";
+export type AiGenerationAspectRatio = "16:9" | "9:16" | "1:1";
 
 export type MediaSource = "AI" | "REAL";
 
@@ -75,6 +76,12 @@ export interface GenerateMediaPayload {
   readonly prompt: string;
   readonly mediaType: AiGenerationMediaType;
   readonly format?: AiGenerationFormat;
+  /** Solo video: duración en segundos (3–15). */
+  readonly duration?: number;
+  /** Solo video: relación de aspecto. */
+  readonly aspectRatio?: AiGenerationAspectRatio;
+  /** Solo video: qué debe evitar el modelo. */
+  readonly negativePrompt?: string;
 }
 
 export interface GenerateMediaResponse {

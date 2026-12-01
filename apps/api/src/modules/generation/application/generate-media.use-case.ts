@@ -6,6 +6,7 @@ import {
   type BrandsRepository,
 } from '../../brand/domain/ports/brands.repository.js';
 import type {
+  GenerationAspectRatio,
   GenerationFormat,
   GenerationMediaType,
 } from '../domain/generated-content.entity.js';
@@ -25,6 +26,12 @@ export interface GenerateMediaInput {
   readonly prompt: string;
   readonly mediaType: GenerationMediaType;
   readonly format?: GenerationFormat;
+  /** Duración del video en segundos (3–15); por defecto 5. */
+  readonly duration?: number;
+  /** Relación de aspecto; por defecto 9:16 en REEL y 1:1 en el resto. */
+  readonly aspectRatio?: GenerationAspectRatio;
+  /** Indicaciones de lo que el video debe evitar. */
+  readonly negativePrompt?: string;
 }
 
 export interface GenerateMediaResult {
@@ -90,6 +97,9 @@ export class GenerateMediaUseCase {
       throw new BrandNotFoundError(input.brandId);
     }
 
+    const aspectRatio: GenerationAspectRatio =
+      input.aspectRatio ?? (input.format === 'REEL' ? '9:16' : '1:1');
+
     const media = await this.mediaGenerator.generate({
       brandId: input.brandId,
       prompt: buildMediaPrompt({
@@ -97,9 +107,16 @@ export class GenerateMediaUseCase {
         prompt: input.prompt,
         mediaType: input.mediaType,
         format: input.format,
+        duration: input.duration,
+        aspectRatio,
+        negativePrompt: input.negativePrompt,
       }),
       mediaType: input.mediaType,
-      aspectRatio: input.format === 'REEL' ? '9:16' : '1:1',
+      aspectRatio,
+      ...(input.duration === undefined ? {} : { duration: input.duration }),
+      ...(input.negativePrompt === undefined
+        ? {}
+        : { negativePrompt: input.negativePrompt }),
     });
 
     const key = `brands/${input.brandId}/publications/${randomUUID()}.${extensionFor(

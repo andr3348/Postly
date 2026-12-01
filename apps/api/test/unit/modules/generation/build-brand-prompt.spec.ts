@@ -86,6 +86,22 @@ describe('buildBrandPrompt', () => {
     expect(prompts.systemPrompt).toContain('Do not force rendered words');
   });
 
+  it('no fija aspecto ni duración en el mediaPrompt de Feed', () => {
+    const prompts = buildBrandPrompt(BASE_BRAND, {
+      brandId: BASE_BRAND.id,
+      mode: 'COPY',
+      prompt: 'Lanzamiento de un curso',
+      platform: 'FACEBOOK',
+      format: 'FEED',
+      mediaType: 'VIDEO',
+    });
+
+    expect(prompts.userPrompt).toContain(
+      'Do not hardcode the aspect ratio or duration',
+    );
+    expect(prompts.userPrompt).not.toContain('4:5');
+  });
+
   it('pide un brief refinado en modo BRIEF sin guía de mediaPrompt', () => {
     const prompts = buildBrandPrompt(BASE_BRAND, {
       brandId: BASE_BRAND.id,

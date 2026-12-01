@@ -1,5 +1,6 @@
 import type { Brand } from '../../brand/domain/brand.entity.js';
 import type {
+  GenerationAspectRatio,
   GenerationFormat,
   GenerationMediaType,
 } from '../domain/generated-content.entity.js';
@@ -9,6 +10,12 @@ export interface BuildMediaPromptInput {
   readonly prompt: string;
   readonly mediaType: GenerationMediaType;
   readonly format?: GenerationFormat;
+  /** Duración del video en segundos; por defecto 5. */
+  readonly duration?: number;
+  /** Relación de aspecto explícita; si falta se deriva del formato. */
+  readonly aspectRatio?: GenerationAspectRatio;
+  /** Indicaciones de lo que el video debe evitar. */
+  readonly negativePrompt?: string;
 }
 
 /**
@@ -19,10 +26,14 @@ export interface BuildMediaPromptInput {
 export function buildMediaPrompt(input: BuildMediaPromptInput): string {
   const { brand, mediaType, format } = input;
   const brief = input.prompt.trim();
-  const aspectRatio = format === 'REEL' ? '9:16 vertical' : '1:1 square';
+  const durationSeconds = input.duration ?? 5;
+  const aspectRatio = input.aspectRatio ?? (format === 'REEL' ? '9:16' : '1:1');
+  const aspectRatioLabel = aspectRatioLabelFor(aspectRatio);
+  const negativeDirection =
+    input.negativePrompt?.replace(/\s+/g, ' ').trim() ?? '';
   const outputKind =
     mediaType === 'VIDEO'
-      ? 'A 5-second social media video'
+      ? `A ${durationSeconds}-second social media video`
       : 'A social media photograph';
 
   const brandContext = [
@@ -45,7 +56,10 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
     mediaType === 'VIDEO'
       ? [
           'Video direction:',
-          `- Format: ${aspectRatio}, 5 seconds, one clear visual idea.`,
+          `- Format: ${aspectRatioLabel}, ${durationSeconds} seconds, one clear visual idea.`,
+          ...(negativeDirection === ''
+            ? []
+            : [`- Avoid: ${negativeDirection}`]),
           '- Build a short sequence with an opening hook, one main action, and a clean final frame.',
           '- Specify camera movement (push in, pan, orbit, tracking, or locked-off), pacing, and subject motion.',
           '- Keep motion smooth and readable; avoid rapid cuts, flashing, or chaotic camera work.',
@@ -53,7 +67,7 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
         ]
       : [
           'Image direction:',
-          `- Format: ${aspectRatio}.`,
+          `- Format: ${aspectRatioLabel}.`,
           '- Describe a concrete subject, environment, pose or product interaction, and composition.',
           '- Specify camera angle or lens feel, depth of field, lighting direction, and surface/material details.',
           '- Use the brand palette as an intentional part of the scene, not as a flat color filter.',
@@ -80,4 +94,15 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
     '',
     ...guardrails,
   ].join('\n');
+}
+
+function aspectRatioLabelFor(aspectRatio: GenerationAspectRatio): string {
+  switch (aspectRatio) {
+    case '16:9':
+      return '16:9 horizontal';
+    case '9:16':
+      return '9:16 vertical';
+    case '1:1':
+      return '1:1 square';
+  }
 }

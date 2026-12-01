@@ -67,6 +67,33 @@ describe('GenerateMediaUseCase', () => {
     });
   });
 
+  it('aplica duración, aspecto y prompt negativo configurados para video', async () => {
+    const { useCase, generate } = buildUseCase();
+
+    await useCase.execute({
+      brandId: 'brand-1',
+      prompt: 'Teaser del curso',
+      mediaType: 'VIDEO',
+      format: 'FEED',
+      duration: 12,
+      aspectRatio: '16:9',
+      negativePrompt: 'texto, logos',
+    });
+
+    expect(generate).toHaveBeenCalledWith({
+      brandId: 'brand-1',
+      prompt: expect.stringContaining('Teaser del curso'),
+      mediaType: 'VIDEO',
+      aspectRatio: '16:9',
+      duration: 12,
+      negativePrompt: 'texto, logos',
+    });
+    const generatedPrompt = generate.mock.calls[0]?.[0]?.prompt as string;
+    expect(generatedPrompt).toContain('A 12-second social media video');
+    expect(generatedPrompt).toContain('16:9 horizontal');
+    expect(generatedPrompt).toContain('Avoid: texto, logos');
+  });
+
   it('usa 1:1 para feed y la extensión según el content type', async () => {
     const generate = vi.fn().mockResolvedValue({
       url: 'https://fal.test/media.jpg',

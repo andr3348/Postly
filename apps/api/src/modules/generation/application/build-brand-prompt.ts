@@ -133,14 +133,14 @@ export function buildBrandPrompt(
     if (input.format === 'REEL') {
       lines.push(
         '',
-        'The mediaPrompt must describe a 5-second vertical 9:16 video for a Reel.',
+        'The mediaPrompt must describe a short vertical 9:16 video for a Reel. Do not hardcode a duration: the exact length is configured in the media step.',
         'Include a concrete visual sequence, camera movement, pacing, subject action, and the brand look.',
         'Leave intentional negative space for the caption overlay; do not force rendered text or logos.',
       );
     } else if (input.format === 'FEED') {
       lines.push(
         '',
-        'The mediaPrompt must describe a feed image or video (1:1 or 4:5).',
+        'The mediaPrompt must describe a feed image or short video. Do not hardcode the aspect ratio or duration: the media step configures them.',
         'Include composition, framing, lighting, color palette, surface/material details, and intentional negative space.',
         'Do not force rendered words or logos inside the artwork.',
       );
