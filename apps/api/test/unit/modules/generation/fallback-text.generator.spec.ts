@@ -10,6 +10,7 @@ import { FallbackTextGenerator } from '../../../../src/modules/generation/infras
 import type { GeminiTextGenerator } from '../../../../src/modules/generation/infrastructure/gemini-text.generator.js';
 import type { OpenAiCompatibleTextGenerator } from '../../../../src/modules/generation/infrastructure/openai-compatible-text.generator.js';
 import {
+  AiGenerationInvalidResponseError,
   AiGenerationRejectedError,
   AiGenerationUnavailableError,
 } from '../../../../src/shared/errors.js';
@@ -119,6 +120,46 @@ describe('FallbackTextGenerator', () => {
 
     await expect(generator.generate(INPUT)).resolves.toBe(OPENAI_RESULT);
     expect(openAiGenerate).toHaveBeenCalledOnce();
+  });
+
+  it('usa el respaldo si Gemini responde 200 con JSON inválido', async () => {
+    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup();
+    const input: LlmTextGeneratorInput = {
+      ...INPUT,
+      validate: (result) => {
+        if (result.provider === 'GEMINI') {
+          throw new AiGenerationInvalidResponseError({
+            code: 'GEMINI_INVALID_RESPONSE',
+            message: 'Gemini devolvió un JSON inválido',
+            retryable: true,
+            model: result.model,
+          });
+        }
+      },
+    };
+
+    await expect(generator.generate(input)).resolves.toBe(OPENAI_RESULT);
+    expect(resolveOpenAiCompatible).toHaveBeenCalledWith('brand-1');
+    expect(openAiGenerate).toHaveBeenCalledWith(OPENAI_CONFIG, input);
+  });
+
+  it('no usa el respaldo si la validación de Gemini es un rechazo', async () => {
+    const rejection = new AiGenerationRejectedError({
+      code: 'AI_OUT_OF_SCOPE',
+      message: 'Fuera de alcance',
+      retryable: false,
+    });
+    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup();
+    const input: LlmTextGeneratorInput = {
+      ...INPUT,
+      validate: () => {
+        throw rejection;
+      },
+    };
+
+    await expect(generator.generate(input)).rejects.toBe(rejection);
+    expect(resolveOpenAiCompatible).not.toHaveBeenCalled();
+    expect(openAiGenerate).not.toHaveBeenCalled();
   });
 
   it('no usa el respaldo ante un rechazo de seguridad', async () => {

@@ -443,7 +443,8 @@ describe('Generation (e2e)', () => {
     const mediaCall = generateMedia.mock.calls.at(-1)?.[0] as {
       prompt: string;
     };
-    expect(mediaCall.prompt).toContain('Marca Generation');
+    expect(mediaCall.prompt).not.toContain('Marca Generation');
+    expect(mediaCall.prompt).toContain('Art direction');
     expect(mediaCall.prompt).toContain('1:1 square');
     expect(uploadMedia).toHaveBeenCalledWith({
       brandId,
@@ -668,7 +669,8 @@ describe('Generation (e2e)', () => {
     const mediaCall = generateMedia.mock.calls.at(-1)?.[0] as {
       prompt: string;
     };
-    expect(mediaCall.prompt).toContain('Marca Generation');
+    expect(mediaCall.prompt).not.toContain('Marca Generation');
+    expect(mediaCall.prompt).toContain('Art direction');
     expect(mediaCall.prompt).toContain('9:16 vertical');
     expect(uploadMedia).toHaveBeenCalledWith({
       brandId,

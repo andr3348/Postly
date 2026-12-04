@@ -46,7 +46,7 @@ describe('GenerateMediaUseCase', () => {
       aspectRatio: '9:16',
     });
     const generatedPrompt = generate.mock.calls[0]?.[0]?.prompt as string;
-    expect(generatedPrompt).toContain(BASE_BRAND.name);
+    expect(generatedPrompt).not.toContain(BASE_BRAND.name);
     expect(generatedPrompt).toContain(BASE_BRAND.brandColors[0]);
     expect(generatedPrompt).toContain(BASE_BRAND.visualStyle);
     expect(generatedPrompt).toContain('9:16 vertical');
@@ -125,7 +125,7 @@ describe('GenerateMediaUseCase', () => {
       aspectRatio: '1:1',
     });
     const generatedPrompt = generate.mock.calls[0]?.[0]?.prompt as string;
-    expect(generatedPrompt).toContain(BASE_BRAND.name);
+    expect(generatedPrompt).not.toContain(BASE_BRAND.name);
     expect(generatedPrompt).toContain('1:1 square');
     expect(uploadFromUrl).toHaveBeenCalledWith({
       brandId: 'brand-1',

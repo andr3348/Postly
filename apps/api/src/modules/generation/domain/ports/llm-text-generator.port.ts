@@ -10,6 +10,13 @@ export type LlmTextTask = GenerationMode | 'INSIGHTS';
 export type LlmTextProvider = 'GEMINI' | 'OPENAI_COMPATIBLE';
 
 /**
+ * Valida el texto estructurado que devolvió un proveedor. La cadena de
+ * respaldo la usa para reintentar con el siguiente proveedor cuando el
+ * anterior respondió 200 pero con JSON inválido o incompleto.
+ */
+export type LlmTextResponseValidator = (result: LlmTextGeneratorResult) => void;
+
+/**
  * Entrada mínima del puerto. El adaptador no conoce marcas ni HTTP:
  * recibe prompts ya armados y devuelve texto + metadatos.
  */
@@ -19,6 +26,11 @@ export interface LlmTextGeneratorInput {
   readonly systemPrompt: string;
   readonly userPrompt: string;
   readonly mode: LlmTextTask;
+  /**
+   * Validación opcional del contrato de la tarea. Si lanza un error de
+   * respuesta inválida, la cadena intenta el siguiente proveedor.
+   */
+  readonly validate?: LlmTextResponseValidator;
 }
 
 export interface LlmTextGeneratorResult {

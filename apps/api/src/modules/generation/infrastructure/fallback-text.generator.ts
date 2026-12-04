@@ -21,6 +21,9 @@ import { OpenAiCompatibleTextGenerator } from './openai-compatible-text.generato
  *
  * El respaldo solo se intenta ante fallos operativos (cuota, saturación,
  * timeout, red, respuesta inválida o credenciales/modelo mal configurados).
+ * La validación del contrato se ejecuta aquí para que un 200 con JSON
+ * inválido o incompleto también pase al siguiente proveedor; antes se
+ * validaba después de la cadena y el 502 ya no tenía respaldo.
  * Un rechazo explícito del modelo (seguridad o fuera de alcance) NO se
  * reintenta con otro proveedor: sería evadir una decisión de política.
  */
@@ -38,7 +41,9 @@ export class FallbackTextGenerator implements LlmTextGenerator {
     input: LlmTextGeneratorInput,
   ): Promise<LlmTextGeneratorResult> {
     try {
-      return await this.gemini.generate(input);
+      const result = await this.gemini.generate(input);
+      input.validate?.(result);
+      return result;
     } catch (error) {
       if (!shouldTryOpenAiCompatible(error)) {
         throw error;
@@ -54,7 +59,9 @@ export class FallbackTextGenerator implements LlmTextGenerator {
         `Gemini falló (${describeError(error)}); usando el proveedor compatible con OpenAI (${config.models[0]}).`,
       );
       try {
-        return await this.openAiCompatible.generate(config, input);
+        const result = await this.openAiCompatible.generate(config, input);
+        input.validate?.(result);
+        return result;
       } catch (fallbackError) {
         this.logger.error(
           `El proveedor compatible con OpenAI también falló (${describeError(fallbackError)}).`,
