@@ -7,13 +7,13 @@ package "Cliente" {
   [Navegador web\nHTTPS] as Browser
 }
 
-node "VPS Alma Quinta\nDocker Engine" {
-  [Nginx\nTLS] as Proxy
+package "Sistema Postly (lógico)" {
   [apps/web\nNext.js 16] as Web
   component "apps/api\nNestJS 12\nClean Architecture" as API
-  database "PostgreSQL 17\nPrisma 7.10" as DB
-  [n8n\n:5678] as N8N
+  [n8n\nOrquestación] as N8N
 }
+
+database "PostgreSQL 17\nPrisma 7.10" as DB
 
 cloud "Servicios externos" {
   [Gemini API] as Gemini
@@ -22,9 +22,8 @@ cloud "Servicios externos" {
   [Meta Graph API] as Meta
 }
 
-Browser --> Proxy : HTTPS
-Proxy --> Web : :3000
-Proxy --> API : /api
+Browser --> Web : HTTPS
+Web --> API : /api
 API --> DB : Prisma
 API --> Gemini : HTTPS
 API --> Fal : HTTPS

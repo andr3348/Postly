@@ -24,7 +24,7 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 | `07_estados_publication.puml` | Ilustración 9 | Máquina de estados de `Publication` |
 | `08_paquetes_monorepo.puml` | Ilustración 10 | Monorepo, módulos y capas |
 | `08b_paquetes_modulo.puml` | Anexo de Ilustración 10 | Detalle de un módulo Clean Architecture |
-| `09_despliegue.puml` | Ilustración 11 | Contenedores, VPS y servicios externos |
+| `09_despliegue.puml` | Ilustración 11 | Topología multi-cloud: Cloudflare Worker, Render, Supabase, R2 y n8n en Oracle (fuente: `docs/deployment.md`) |
 
 ## Render
 
@@ -50,9 +50,10 @@ PLANTUML_LIMIT_SIZE=8192 jbang --java 21 net.sourceforge.plantuml:plantuml:1.202
 > `03b`, `03c` y `08b` son anexos de defensa; no necesitan ocupar una página del
 > cuerpo si el texto ya explica el flujo.
 
-- **Clases:** `03` muestra el núcleo del dominio con atributos; `03b` mapea los
-  puertos y adaptadores reales; `03c` cubre generación/analítica. No se dibujan
-  DTOs, controladores ni tipos generados por Prisma.
+- **Clases:** `03` muestra el núcleo del dominio con atributos y las funciones de
+  dominio (ver «Operaciones» más abajo); `03b` mapea los puertos y adaptadores
+  reales; `03c` cubre generación/analítica. No se dibujan DTOs, controladores ni
+  tipos generados por Prisma.
 - **Secuencias:** un flujo por caso de uso; los objetos son los participantes
   reales del backend (`Controller → UseCase → Port → Adapter`).
 - **Casos de uso por procesos:** `02b` agrupa los CU en P1–P5. Cada paquete
@@ -69,7 +70,31 @@ PLANTUML_LIMIT_SIZE=8192 jbang --java 21 net.sourceforge.plantuml:plantuml:1.202
 - **Estados:** derivado de `PublicationStatus` y de las transiciones
   implementadas en `publication.entity.ts`, `ApprovePublicationUseCase`,
   `RejectPublicationUseCase`, `RetryPublicationUseCase` y `ReportTargetUseCase`.
-- **Despliegue:** topología de ejecución, no estructura de código.
+- **Despliegue:** topología de ejecución multi-cloud según `docs/deployment.md`
+  (Cloudflare Worker + Render + Supabase + R2 + n8n en Oracle Cloud Always Free);
+  no estructura de código. La arquitectura (`01`) es la vista lógica.
+
+### Operaciones (métodos) en el diagrama de clases
+
+Las operaciones de `03_clases_dominio.puml` son las **funciones de dominio reales**
+(`export function`) definidas en las carpetas `domain/` de `apps/api/src/modules`.
+No se inventan métodos ni se incluyen casos de uso, controladores, adaptadores,
+repositorios Prisma ni DTOs.
+
+Una entidad solo muestra métodos si su dominio tiene funciones exportadas; si no
+las tiene, se deja sin operaciones (por eso `Brand`, `AuthSession`,
+`PromptTemplate`, `TargetMetric`, etc. no llevan métodos).
+
+| Entidad | Métodos | Fuente |
+|---|---|---|
+| `Publication` | `canTransition` · `isOwner` · `isAdmin` · `resolveTerminalStatus` · `composeCaption` | `publication.entity.ts` · `caption.ts` |
+| `PublicationTarget` | `isRetryablePlatform` · `isReelPlatform` · `defaultTargetFormat` · `isTargetFormatValid` | `target.entity.ts` |
+| `TargetFailure` | `classifyTargetFailure` · `resolveTargetFailure` · `staleDispatchFailure` | `target-failure.ts` |
+| `User` | `toSafeUser` | `user.entity.ts` |
+| `BrandAiSettings` | `toSafeBrandAiSettings` · `emptyBrandAiSettings` | `brand-ai-settings.entity.ts` |
+| `LinkedInOrganizationAsset` | `isLinkedInPublishingRole` · `toLinkedInOrganizationUrn` · `toLinkedInOrganizationId` | `linkedin-oauth.constants.ts` |
+
+Los puertos y adaptadores se modelan aparte en `03b_puertos_adaptadores.puml`.
 
 ## Nota sobre Clean Architecture
 
