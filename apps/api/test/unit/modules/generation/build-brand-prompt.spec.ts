@@ -83,7 +83,10 @@ describe('buildBrandPrompt', () => {
     expect(prompts.systemPrompt).toContain('80 to 150 words');
     expect(prompts.systemPrompt).toContain('Write mediaPrompt in English');
     expect(prompts.systemPrompt).toContain('colors, visual style');
-    expect(prompts.systemPrompt).toContain('Do not force rendered words');
+    expect(prompts.systemPrompt).toContain('Do not include rendered words');
+    expect(prompts.systemPrompt).toContain(
+      'subject (product, service, person, or action)',
+    );
   });
 
   it('no fija aspecto ni duración en el mediaPrompt de Feed', () => {
@@ -122,6 +125,24 @@ describe('buildBrandPrompt', () => {
       'Do not copy the brand data block verbatim',
     );
     expect(prompts.systemPrompt).toContain('Do not list hashtags');
+  });
+
+  it('no filtra el logo ni pide presencia de marca en el mediaPrompt', () => {
+    const prompts = buildBrandPrompt(
+      { ...BASE_BRAND, logoUrl: 'https://cdn.test/logo.png' },
+      {
+        brandId: BASE_BRAND.id,
+        mode: 'COPY',
+        prompt: 'Lanzamiento de un curso',
+      },
+    );
+
+    expect(prompts.systemPrompt).not.toContain('Logo URL');
+    expect(prompts.systemPrompt).not.toContain('https://cdn.test/logo.png');
+    expect(prompts.systemPrompt).not.toContain('logo presence');
+    expect(prompts.systemPrompt).toContain(
+      'Never describe the brand name or logo as the subject',
+    );
   });
 
   it('describe el plan de publicación y la fuente de media en modo IDEAS', () => {

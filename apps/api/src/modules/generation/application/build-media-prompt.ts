@@ -5,6 +5,9 @@ import type {
   GenerationMediaType,
 } from '../domain/generated-content.entity.js';
 
+/** Límite del prompt del modelo de video por defecto (Kling v3 Turbo). */
+export const MAX_VIDEO_PROMPT_CHARS = 3072;
+
 export interface BuildMediaPromptInput {
   readonly brand: Brand;
   readonly prompt: string;
@@ -19,9 +22,12 @@ export interface BuildMediaPromptInput {
 }
 
 /**
- * Builds the final prompt received by fal.ai. The editable brief is preserved
- * but wrapped with brand visual identity and concrete technical rules so the
- * piece does not depend on a short or generic sentence.
+ * Builds the final prompt received by fal.ai. The editable brief is the hero:
+ * it goes first so the model renders the requested subject instead of the
+ * brand identity. Brand tone, palette and visual style are appended as
+ * secondary art direction, and the guardrails against rendering text or logos
+ * sit right after the subject. The brand name is deliberately omitted so the
+ * model does not turn the piece into a wordmark or logo.
  */
 export function buildMediaPrompt(input: BuildMediaPromptInput): string {
   const { brand, mediaType, format } = input;
@@ -36,20 +42,18 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
       ? `A ${durationSeconds}-second social media video`
       : 'A social media photograph';
 
-  const brandContext = [
-    `Brand: ${brand.name}.`,
-    `Tone: ${brand.aiTone}.`,
-    `Audience: ${brand.aiTargetAudience?.trim() || 'General social media audience'}.`,
-    `Brand voice: ${brand.aiBrandVoice?.trim() || 'Clear, credible, and consistent with the brand'}.`,
-    `Visual identity: ${
-      brand.visualStyle?.trim() ||
-      'Clean, modern, intentional, and aligned with the brand voice'
-    }.`,
-    `Brand palette: ${
-      brand.brandColors.length > 0
-        ? brand.brandColors.join(', ')
-        : 'Use a restrained, brand-consistent palette with one clear accent color'
-    }.`,
+  const subject = [
+    `${outputKind}.`,
+    `Subject and scene (the hero of the piece, as requested): ${brief}`,
+  ];
+
+  const guardrails = [
+    'Hard guardrails (highest priority):',
+    '- The subject above is the hero: do not replace it with the brand, a logo, or an element not described in the brief.',
+    '- Do not render words, letters, brand names, logos, wordmarks, watermarks, UI elements, or fake brand marks inside the artwork.',
+    '- Photorealistic or polished commercial art direction unless the creative brief explicitly asks for another medium.',
+    '- Avoid deformed hands, extra limbs, distorted faces, duplicate products, clutter, low resolution, and muddy lighting.',
+    '- Do not invent prices, dates, promotions, testimonials, results, or guarantees.',
   ];
 
   const craft =
@@ -74,25 +78,35 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
           '- Compose with clean negative space for a caption overlay.',
         ];
 
-  const guardrails = [
-    'Guardrails:',
-    '- Photorealistic or polished commercial art direction unless the creative brief explicitly asks for another medium.',
-    '- Do not render words, letters, logos, watermarks, UI elements, or fake brand marks inside the artwork.',
-    '- Avoid deformed hands, extra limbs, distorted faces, duplicate products, clutter, low resolution, and muddy lighting.',
-    '- Do not invent prices, dates, promotions, testimonials, results, or guarantees.',
+  const brandArtDirection = [
+    `- Visual style: ${
+      brand.visualStyle?.trim() ||
+      'Clean, modern, intentional, and aligned with the brand voice'
+    }.`,
+    `- Palette: ${
+      brand.brandColors.length > 0
+        ? brand.brandColors.join(', ')
+        : 'Use a restrained, brand-consistent palette with one clear accent color'
+    }.`,
+    `- Tone: ${brand.aiTone}.`,
+    `- Audience: ${
+      brand.aiTargetAudience?.trim() || 'General social media audience'
+    }.`,
+    `- Brand voice: ${
+      brand.aiBrandVoice?.trim() ||
+      'Clear, credible, and consistent with the brand'
+    }.`,
   ];
 
   return [
-    `${outputKind} for ${brand.name}.`,
+    ...subject,
     '',
-    'Brand context (use as art direction, not as text to render):',
-    ...brandContext,
-    '',
-    `Creative brief: ${brief}`,
+    ...guardrails,
     '',
     ...craft,
     '',
-    ...guardrails,
+    'Art direction (apply as subtle style cues only; never render the brand name or logo as text):',
+    ...brandArtDirection,
   ].join('\n');
 }
 

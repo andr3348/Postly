@@ -58,7 +58,6 @@ export function buildBrandPrompt(
         : 'Not defined'
     }`,
     `- Visual style: ${brand.visualStyle?.trim() || 'Not defined'}`,
-    `- Logo URL: ${brand.logoUrl?.trim() || 'Not defined'}`,
     `- Website: ${brand.websiteUrl?.trim() || 'Not defined'}`,
     `- Base hashtags: ${
       brand.defaultHashtags.length > 0
@@ -192,11 +191,12 @@ function outputInstructions(mode: GenerationMode): string {
     '',
     'mediaPrompt quality contract (mandatory for each variant):',
     '- Write mediaPrompt in English as a production-ready visual brief of 80 to 150 words, not a generic one-line description.',
-    '- Use the brand tone, voice, audience, colors, visual style, logo presence, and any selected template media guidance.',
+    '- Use the brand tone, voice, audience, colors, visual style, and any selected template media guidance.',
+    '- The requested subject (product, service, person, or action) must be the hero of the scene. Never describe the brand name or logo as the subject.',
     '- Describe the subject and action, environment, composition and framing, camera angle or lens, lighting, color palette, materials/textures, mood, and style.',
     '- For video, add a short sequence, camera movement, pacing, and the role of each visual beat.',
     '- Reserve clean negative space for the post copy or caption overlay.',
-    '- Do not force rendered words, brand names, logos, watermarks, or UI elements inside the image. If a brand mark is unavoidable, describe it as a small, clean brand cue rather than generated text.',
+    '- Do not include rendered words, brand names, logos, watermarks, or UI elements inside the image. If a brand cue is unavoidable, describe it as a small color or material accent, never as text or a logo.',
     '- Avoid vague adjectives on their own: every adjective must support a concrete visual choice.',
     '- Never invent prices, dates, promotions, testimonials, results, or guarantees inside the visual brief.',
   ].join('\n');

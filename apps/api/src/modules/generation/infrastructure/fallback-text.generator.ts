@@ -21,8 +21,10 @@ import { OpenAiCompatibleTextGenerator } from './openai-compatible-text.generato
  *
  * El respaldo solo se intenta ante fallos operativos (cuota, saturación,
  * timeout, red, respuesta inválida o credenciales/modelo mal configurados).
- * Un rechazo explícito del modelo (seguridad o fuera de alcance) NO se
- * reintenta con otro proveedor: sería evadir una decisión de política.
+ * La validación del contrato la ejecuta cada adaptador por modelo: un 200 con
+ * JSON inválido agota el modelo de respaldo del mismo proveedor antes de pasar
+ * al siguiente. Un rechazo explícito del modelo (seguridad o fuera de alcance)
+ * NO se reintenta con otro proveedor: sería evadir una decisión de política.
  */
 @Injectable()
 export class FallbackTextGenerator implements LlmTextGenerator {

@@ -27,6 +27,7 @@ import {
   InvalidPublicationTransitionError,
   InvalidRefreshTokenError,
   InvalidTargetFormatError,
+  MediaPromptTooLongError,
   MediaUploadTooLargeError,
   PromptTemplateNotFoundError,
   PublicationNotFoundError,
@@ -67,6 +68,7 @@ import {
   InvalidPublicationTransitionError,
   InvalidTargetFormatError,
   InvalidMediaUploadError,
+  MediaPromptTooLongError,
   MediaUploadTooLargeError,
   ForbiddenError,
   MissingConnectedAccountError,
@@ -144,7 +146,8 @@ export class DomainExceptionFilter implements ExceptionFilter {
     if (
       exception instanceof InvalidTargetReportError ||
       exception instanceof UnsupportedRetryPlatformError ||
-      exception instanceof InvalidMediaUploadError
+      exception instanceof InvalidMediaUploadError ||
+      exception instanceof MediaPromptTooLongError
     ) {
       throw new BadRequestException(exception.message);
     }

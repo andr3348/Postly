@@ -10,6 +10,7 @@ import { FallbackTextGenerator } from '../../../../src/modules/generation/infras
 import type { GeminiTextGenerator } from '../../../../src/modules/generation/infrastructure/gemini-text.generator.js';
 import type { OpenAiCompatibleTextGenerator } from '../../../../src/modules/generation/infrastructure/openai-compatible-text.generator.js';
 import {
+  AiGenerationInvalidResponseError,
   AiGenerationRejectedError,
   AiGenerationUnavailableError,
 } from '../../../../src/shared/errors.js';
@@ -119,6 +120,37 @@ describe('FallbackTextGenerator', () => {
 
     await expect(generator.generate(INPUT)).resolves.toBe(OPENAI_RESULT);
     expect(openAiGenerate).toHaveBeenCalledOnce();
+  });
+
+  it('usa el respaldo cuando Gemini agota sus modelos con respuesta inválida', async () => {
+    const geminiError = new AiGenerationInvalidResponseError({
+      code: 'GEMINI_INVALID_RESPONSE',
+      message: 'Gemini devolvió un JSON inválido',
+      retryable: true,
+      model: 'gemini-3.5-flash-lite',
+    });
+    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup({
+      geminiError,
+    });
+
+    await expect(generator.generate(INPUT)).resolves.toBe(OPENAI_RESULT);
+    expect(resolveOpenAiCompatible).toHaveBeenCalledWith('brand-1');
+    expect(openAiGenerate).toHaveBeenCalledWith(OPENAI_CONFIG, INPUT);
+  });
+
+  it('no usa el respaldo ante un rechazo fuera de alcance', async () => {
+    const rejection = new AiGenerationRejectedError({
+      code: 'AI_OUT_OF_SCOPE',
+      message: 'Fuera de alcance',
+      retryable: false,
+    });
+    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup({
+      geminiError: rejection,
+    });
+
+    await expect(generator.generate(INPUT)).rejects.toBe(rejection);
+    expect(resolveOpenAiCompatible).not.toHaveBeenCalled();
+    expect(openAiGenerate).not.toHaveBeenCalled();
   });
 
   it('no usa el respaldo ante un rechazo de seguridad', async () => {

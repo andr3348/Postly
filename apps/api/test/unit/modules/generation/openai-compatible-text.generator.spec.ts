@@ -1,5 +1,9 @@
 import type { OpenAiCompatibleConfig } from '../../../../src/modules/ai-settings/domain/ports/ai-config.resolver.js';
 import { OpenAiCompatibleTextGenerator } from '../../../../src/modules/generation/infrastructure/openai-compatible-text.generator.js';
+import {
+  AiGenerationInvalidResponseError,
+  AiGenerationRejectedError,
+} from '../../../../src/shared/errors.js';
 
 function config(
   overrides: Partial<OpenAiCompatibleConfig> = {},
@@ -200,6 +204,76 @@ describe('OpenAiCompatibleTextGenerator', () => {
     expect(result.model).toBe('fallback-model');
     expect(result.tokensUsed).toBe(30);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('reintenta con el siguiente modelo si la validación del primero falla', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        response({
+          choices: [{ message: { content: GENERATED_TEXT } }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        response({
+          choices: [{ message: { content: GENERATED_TEXT } }],
+          usage: { total_tokens: 44 },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const validate = vi.fn((result: { model: string }) => {
+      if (result.model === 'primary-model') {
+        throw new AiGenerationInvalidResponseError({
+          code: 'OPENAI_COMPATIBLE_INVALID_RESPONSE',
+          message: 'JSON inválido',
+          retryable: true,
+          model: result.model,
+          provider: 'OPENAI_COMPATIBLE',
+        });
+      }
+    });
+    const generator = new OpenAiCompatibleTextGenerator();
+    const result = await generator.generate(config(), {
+      systemPrompt: 's',
+      userPrompt: 'u',
+      mode: 'COPY',
+      validate,
+    });
+
+    expect(result.model).toBe('fallback-model');
+    expect(result.tokensUsed).toBe(44);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(validate).toHaveBeenCalledTimes(2);
+  });
+
+  it('no pasa al siguiente modelo si la validación es un rechazo', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      response({
+        choices: [{ message: { content: GENERATED_TEXT } }],
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const rejection = new AiGenerationRejectedError({
+      code: 'AI_OUT_OF_SCOPE',
+      message: 'Fuera de alcance',
+      retryable: false,
+      provider: 'OPENAI_COMPATIBLE',
+    });
+    const generator = new OpenAiCompatibleTextGenerator();
+
+    await expect(
+      generator.generate(config(), {
+        systemPrompt: 's',
+        userPrompt: 'u',
+        mode: 'COPY',
+        validate: () => {
+          throw rejection;
+        },
+      }),
+    ).rejects.toBe(rejection);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('clasifica 503 por alta demanda como reintentable', async () => {

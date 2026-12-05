@@ -75,6 +75,16 @@ export class MediaUploadTooLargeError extends Error {
   }
 }
 
+/** El prompt final enriquecido no cabe en el límite del modelo de media. */
+export class MediaPromptTooLongError extends Error {
+  constructor(maxLength: number, actualLength: number) {
+    super(
+      `El prompt final de la media supera el límite de ${maxLength} caracteres (${actualLength}). Acorta el brief, el prompt negativo o la configuración de marca e inténtalo de nuevo.`,
+    );
+    this.name = 'MediaPromptTooLongError';
+  }
+}
+
 export class PublicationWithoutTargetsError extends Error {
   constructor(id: string, action = 'submitted') {
     super(`Publication ${id} has no targets and cannot be ${action}`);

@@ -1,5 +1,6 @@
 import { BrandNotFoundError } from '../../../../src/shared/errors.js';
 import { GenerateTextUseCase } from '../../../../src/modules/generation/application/generate-text.use-case.js';
+import type { LlmTextGeneratorInput } from '../../../../src/modules/generation/domain/ports/llm-text-generator.port.js';
 import { stubPublicationsRepository } from '../publications/test-stubs.js';
 import {
   stubBrandsRepository,
@@ -68,6 +69,39 @@ describe('GenerateTextUseCase', () => {
     expect(result.brief).toBe('Brief refinado');
     expect(result.ideas).toEqual([]);
     expect(result.variants).toEqual([]);
+  });
+
+  it('pasa el validador al generador y propaga un JSON inválido', async () => {
+    const generate = vi.fn(async (input: LlmTextGeneratorInput) => {
+      const invalid = {
+        model: 'gemini-3.8-flash',
+        text: 'esto no es JSON',
+        tokensUsed: 1,
+        provider: 'GEMINI' as const,
+      };
+      if (input.validate === undefined) {
+        return { ...invalid, text: IDEAS_JSON };
+      }
+      input.validate(invalid);
+      return invalid;
+    });
+    const useCase = new GenerateTextUseCase(
+      stubBrandsRepository(),
+      { generate },
+      stubPromptTemplatesRepository(),
+      stubPublicationsRepository(),
+    );
+
+    await expect(
+      useCase.execute({
+        brandId: 'brand-1',
+        mode: 'IDEAS',
+        prompt: 'Curso de marketing',
+      }),
+    ).rejects.toMatchObject({ code: 'GEMINI_INVALID_RESPONSE' });
+    expect(generate).toHaveBeenCalledWith(
+      expect.objectContaining({ validate: expect.any(Function) }),
+    );
   });
 
   it('lanza BrandNotFoundError si la marca no existe', async () => {

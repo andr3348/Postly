@@ -61,6 +61,13 @@ export class GenerateTextUseCase {
       systemPrompt: prompts.systemPrompt,
       userPrompt: prompts.userPrompt,
       mode: input.mode,
+      validate: (result) =>
+        parseGeneratedText(
+          input.mode,
+          result.text,
+          result.model,
+          result.provider,
+        ),
     });
     const content = parseGeneratedText(
       input.mode,

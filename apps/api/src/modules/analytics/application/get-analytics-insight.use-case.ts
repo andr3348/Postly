@@ -130,6 +130,8 @@ export class GetAnalyticsInsightUseCase {
         systemPrompt: prompts.systemPrompt,
         userPrompt: prompts.userPrompt,
         mode: 'INSIGHTS',
+        validate: (result) =>
+          parseAnalyticsInsight(result.text, result.model, result.provider),
       });
       content = parseAnalyticsInsight(
         generated.text,
