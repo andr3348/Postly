@@ -1,5 +1,9 @@
 import { GeminiTextGenerator } from '../../../../src/modules/generation/infrastructure/gemini-text.generator.js';
 import type { AiConfigResolver } from '../../../../src/modules/ai-settings/domain/ports/ai-config.resolver.js';
+import {
+  AiGenerationInvalidResponseError,
+  AiGenerationRejectedError,
+} from '../../../../src/shared/errors.js';
 
 function config(values: Record<string, string | undefined>): AiConfigResolver {
   return {
@@ -84,10 +88,14 @@ describe('GeminiTextGenerator', () => {
     const body = JSON.parse(String(init.body)) as {
       generationConfig: {
         responseMimeType: string;
+        responseSchema: unknown;
         thinkingConfig: { thinkingLevel: string };
       };
     };
     expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(JSON.stringify(body.generationConfig.responseSchema)).toContain(
+      'Never describe the brand name or logo as the subject',
+    );
     expect(body.generationConfig.thinkingConfig).toEqual({
       thinkingLevel: 'low',
     });
@@ -123,6 +131,87 @@ describe('GeminiTextGenerator', () => {
 
     expect(result.model).toBe('gemini-3.5-flash-lite');
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('usa el modelo fallback cuando la validación del principal falla', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        response({
+          candidates: [{ content: { parts: [{ text: GENERATED_TEXT }] } }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        response({
+          candidates: [{ content: { parts: [{ text: GENERATED_TEXT }] } }],
+          usageMetadata: { totalTokenCount: 77 },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const validate = vi.fn((result: { model: string }) => {
+      if (result.model === 'gemini-3.8-flash') {
+        throw new AiGenerationInvalidResponseError({
+          code: 'GEMINI_INVALID_RESPONSE',
+          message: 'JSON inválido',
+          retryable: true,
+          model: result.model,
+        });
+      }
+    });
+    const generator = new GeminiTextGenerator(
+      config({
+        GEMINI_API_KEY: 'test-key',
+        GEMINI_TEXT_MODEL: 'gemini-3.8-flash',
+        GEMINI_TEXT_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
+      }),
+    );
+
+    const result = await generator.generate({
+      systemPrompt: 'sistema',
+      userPrompt: 'usuario',
+      mode: 'COPY',
+      validate,
+    });
+
+    expect(result.model).toBe('gemini-3.5-flash-lite');
+    expect(result.tokensUsed).toBe(77);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(validate).toHaveBeenCalledTimes(2);
+  });
+
+  it('no usa el fallback si la validación devuelve un rechazo', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      response({
+        candidates: [{ content: { parts: [{ text: GENERATED_TEXT }] } }],
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const rejection = new AiGenerationRejectedError({
+      code: 'AI_OUT_OF_SCOPE',
+      message: 'Fuera de alcance',
+      retryable: false,
+    });
+    const generator = new GeminiTextGenerator(
+      config({
+        GEMINI_API_KEY: 'test-key',
+        GEMINI_TEXT_MODEL: 'gemini-3.8-flash',
+        GEMINI_TEXT_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
+      }),
+    );
+
+    await expect(
+      generator.generate({
+        systemPrompt: 'sistema',
+        userPrompt: 'usuario',
+        mode: 'COPY',
+        validate: () => {
+          throw rejection;
+        },
+      }),
+    ).rejects.toBe(rejection);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('usa el fallback cuando el principal devuelve una respuesta vacía', async () => {

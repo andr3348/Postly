@@ -88,7 +88,9 @@ export class OpenAiCompatibleTextGenerator {
     for (let index = 0; index < config.models.length; index += 1) {
       const model = config.models[index];
       try {
-        return await this.generateWithModel(config, model, input);
+        const result = await this.generateWithModel(config, model, input);
+        input.validate?.(result);
+        return result;
       } catch (error) {
         lastError = error;
         this.logFailure(model, error, 'warn');

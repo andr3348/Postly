@@ -192,7 +192,7 @@ function outputInstructions(mode: GenerationMode): string {
     'mediaPrompt quality contract (mandatory for each variant):',
     '- Write mediaPrompt in English as a production-ready visual brief of 80 to 150 words, not a generic one-line description.',
     '- Use the brand tone, voice, audience, colors, visual style, and any selected template media guidance.',
-    '- The requested product, service or action must be the hero of the scene. Never describe the brand name or logo as the subject.',
+    '- The requested subject (product, service, person, or action) must be the hero of the scene. Never describe the brand name or logo as the subject.',
     '- Describe the subject and action, environment, composition and framing, camera angle or lens, lighting, color palette, materials/textures, mood, and style.',
     '- For video, add a short sequence, camera movement, pacing, and the role of each visual beat.',
     '- Reserve clean negative space for the post copy or caption overlay.',

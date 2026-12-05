@@ -84,6 +84,9 @@ describe('buildBrandPrompt', () => {
     expect(prompts.systemPrompt).toContain('Write mediaPrompt in English');
     expect(prompts.systemPrompt).toContain('colors, visual style');
     expect(prompts.systemPrompt).toContain('Do not include rendered words');
+    expect(prompts.systemPrompt).toContain(
+      'subject (product, service, person, or action)',
+    );
   });
 
   it('no fija aspecto ni duración en el mediaPrompt de Feed', () => {

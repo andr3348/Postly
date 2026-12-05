@@ -70,6 +70,21 @@ describe('buildMediaPrompt', () => {
     expect(prompt).toContain('Avoid: texto, logos, manos deformes');
   });
 
+  it('conserva el brief aunque mencione la marca y mantiene los guardrails', () => {
+    const prompt = buildMediaPrompt({
+      brand: BASE_BRAND,
+      prompt: 'Alma Quinta coffee on a wooden table, logo visible',
+      mediaType: 'IMAGE',
+      format: 'FEED',
+    });
+
+    // El nombre puede venir del brief del usuario; lo que no se inyecta es el
+    // contexto automático de la marca como sujeto.
+    expect(prompt).toContain('Alma Quinta coffee on a wooden table');
+    expect(prompt).not.toContain('Brand: Alma Quinta');
+    expect(prompt).toContain('Hard guardrails');
+  });
+
   it('usa un fallback cuando la marca no tiene paleta ni estilo visual', () => {
     const prompt = buildMediaPrompt({
       brand: {
@@ -86,6 +101,7 @@ describe('buildMediaPrompt', () => {
     expect(prompt).toContain('Clean, modern, intentional');
     expect(prompt).toContain('Portrait of a returning customer');
     expect(prompt).not.toContain(BASE_BRAND.name);
+    expect(prompt).toContain('element not described');
     expect(prompt).toContain('Do not render words');
   });
 });

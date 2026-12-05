@@ -86,11 +86,13 @@ export class GeminiTextGenerator implements LlmTextGenerator {
     }
 
     try {
-      return await this.generateWithModel(
+      const result = await this.generateWithModel(
         config.primaryModel,
         config.apiKey,
         input,
       );
+      input.validate?.(result);
+      return result;
     } catch (error) {
       this.logFailure(config.primaryModel, error, 'warn');
       if (!isRetryable(error) || config.fallbackModel === config.primaryModel) {
@@ -102,11 +104,13 @@ export class GeminiTextGenerator implements LlmTextGenerator {
     }
 
     try {
-      return await this.generateWithModel(
+      const result = await this.generateWithModel(
         config.fallbackModel,
         config.apiKey,
         input,
       );
+      input.validate?.(result);
+      return result;
     } catch (error) {
       this.logFailure(config.fallbackModel, error, 'error');
       throw toDomainError(error, config.fallbackModel);
@@ -489,7 +493,7 @@ function buildContentResponseSchema(
             mediaPrompt: {
               type: 'STRING',
               description:
-                'Detailed 80-150 word production brief in English for an image or video: subject, setting, composition, lighting, brand palette, camera/motion, and negative space. No forced text or logo rendering.',
+                'Detailed 80-150 word production brief in English for an image or video: make the requested subject (product, service, person, or action) the hero, then cover setting, composition, lighting, brand palette, camera/motion, and negative space. Never describe the brand name or logo as the subject; no forced text or logo rendering.',
             },
             altText: { type: 'STRING' },
           },

@@ -5,6 +5,9 @@ import type {
   GenerationMediaType,
 } from '../domain/generated-content.entity.js';
 
+/** Límite del prompt del modelo de video por defecto (Kling v3 Turbo). */
+export const MAX_VIDEO_PROMPT_CHARS = 3072;
+
 export interface BuildMediaPromptInput {
   readonly brand: Brand;
   readonly prompt: string;
@@ -46,7 +49,7 @@ export function buildMediaPrompt(input: BuildMediaPromptInput): string {
 
   const guardrails = [
     'Hard guardrails (highest priority):',
-    '- The subject above is the hero: do not replace it with the brand, a logo, or a product not described in the brief.',
+    '- The subject above is the hero: do not replace it with the brand, a logo, or an element not described in the brief.',
     '- Do not render words, letters, brand names, logos, wordmarks, watermarks, UI elements, or fake brand marks inside the artwork.',
     '- Photorealistic or polished commercial art direction unless the creative brief explicitly asks for another medium.',
     '- Avoid deformed hands, extra limbs, distorted faces, duplicate products, clutter, low resolution, and muddy lighting.',

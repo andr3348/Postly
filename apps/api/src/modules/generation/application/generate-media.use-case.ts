@@ -1,6 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { BrandNotFoundError } from '../../../shared/errors.js';
+import {
+  BrandNotFoundError,
+  MediaPromptTooLongError,
+} from '../../../shared/errors.js';
 import {
   BRANDS_REPOSITORY,
   type BrandsRepository,
@@ -18,7 +21,10 @@ import {
   MEDIA_STORAGE,
   type MediaStorage,
 } from '../domain/ports/media-storage.port.js';
-import { buildMediaPrompt } from './build-media-prompt.js';
+import {
+  buildMediaPrompt,
+  MAX_VIDEO_PROMPT_CHARS,
+} from './build-media-prompt.js';
 
 /** Entrada del paso de media: marca, prompt editable y destino. */
 export interface GenerateMediaInput {
@@ -100,17 +106,22 @@ export class GenerateMediaUseCase {
     const aspectRatio: GenerationAspectRatio =
       input.aspectRatio ?? (input.format === 'REEL' ? '9:16' : '1:1');
 
+    const prompt = buildMediaPrompt({
+      brand,
+      prompt: input.prompt,
+      mediaType: input.mediaType,
+      format: input.format,
+      duration: input.duration,
+      aspectRatio,
+      negativePrompt: input.negativePrompt,
+    });
+    if (input.mediaType === 'VIDEO' && prompt.length > MAX_VIDEO_PROMPT_CHARS) {
+      throw new MediaPromptTooLongError(MAX_VIDEO_PROMPT_CHARS, prompt.length);
+    }
+
     const media = await this.mediaGenerator.generate({
       brandId: input.brandId,
-      prompt: buildMediaPrompt({
-        brand,
-        prompt: input.prompt,
-        mediaType: input.mediaType,
-        format: input.format,
-        duration: input.duration,
-        aspectRatio,
-        negativePrompt: input.negativePrompt,
-      }),
+      prompt,
       mediaType: input.mediaType,
       aspectRatio,
       ...(input.duration === undefined ? {} : { duration: input.duration }),

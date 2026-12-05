@@ -122,42 +122,33 @@ describe('FallbackTextGenerator', () => {
     expect(openAiGenerate).toHaveBeenCalledOnce();
   });
 
-  it('usa el respaldo si Gemini responde 200 con JSON inválido', async () => {
-    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup();
-    const input: LlmTextGeneratorInput = {
-      ...INPUT,
-      validate: (result) => {
-        if (result.provider === 'GEMINI') {
-          throw new AiGenerationInvalidResponseError({
-            code: 'GEMINI_INVALID_RESPONSE',
-            message: 'Gemini devolvió un JSON inválido',
-            retryable: true,
-            model: result.model,
-          });
-        }
-      },
-    };
+  it('usa el respaldo cuando Gemini agota sus modelos con respuesta inválida', async () => {
+    const geminiError = new AiGenerationInvalidResponseError({
+      code: 'GEMINI_INVALID_RESPONSE',
+      message: 'Gemini devolvió un JSON inválido',
+      retryable: true,
+      model: 'gemini-3.5-flash-lite',
+    });
+    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup({
+      geminiError,
+    });
 
-    await expect(generator.generate(input)).resolves.toBe(OPENAI_RESULT);
+    await expect(generator.generate(INPUT)).resolves.toBe(OPENAI_RESULT);
     expect(resolveOpenAiCompatible).toHaveBeenCalledWith('brand-1');
-    expect(openAiGenerate).toHaveBeenCalledWith(OPENAI_CONFIG, input);
+    expect(openAiGenerate).toHaveBeenCalledWith(OPENAI_CONFIG, INPUT);
   });
 
-  it('no usa el respaldo si la validación de Gemini es un rechazo', async () => {
+  it('no usa el respaldo ante un rechazo fuera de alcance', async () => {
     const rejection = new AiGenerationRejectedError({
       code: 'AI_OUT_OF_SCOPE',
       message: 'Fuera de alcance',
       retryable: false,
     });
-    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup();
-    const input: LlmTextGeneratorInput = {
-      ...INPUT,
-      validate: () => {
-        throw rejection;
-      },
-    };
+    const { generator, openAiGenerate, resolveOpenAiCompatible } = setup({
+      geminiError: rejection,
+    });
 
-    await expect(generator.generate(input)).rejects.toBe(rejection);
+    await expect(generator.generate(INPUT)).rejects.toBe(rejection);
     expect(resolveOpenAiCompatible).not.toHaveBeenCalled();
     expect(openAiGenerate).not.toHaveBeenCalled();
   });

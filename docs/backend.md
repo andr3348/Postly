@@ -901,9 +901,9 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   las claves JSON permanecen en inglés.
 - `mediaPrompt` tiene un contrato de calidad obligatorio: 80–150 palabras en inglés
   con sujeto/acción, entorno, composición, encuadre, iluminación, paleta, cámara
-  o movimiento, materiales y espacio negativo. El producto, servicio o acción
-  pedidos son el héroe de la escena: el contrato prohíbe describir el nombre de
-  la marca o el logo como sujeto. Para `REEL` describe una secuencia
+  o movimiento, materiales y espacio negativo. El sujeto pedido (producto,
+  servicio, persona o acción) es el héroe de la escena: el contrato prohíbe
+  describir el nombre de la marca o el logo como sujeto. Para `REEL` describe una secuencia
   vertical sin fijar la duración: el paso de media configura la longitud real
   (3–15 s). Para `FEED` tampoco fija aspecto ni duración: el paso de media elige
   el aspecto (1:1 en imagen; 1:1, 9:16 o 16:9 en video) y la duración del video.
@@ -927,9 +927,10 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   `GeminiTextGenerator`: primero agota los dos modelos de Gemini y, si ambos
   fallan por causas operativas, intenta el proveedor global compatible con
   OpenAI (`OPENAI_COMPATIBLE_*`, §9.1.1). Aplica a Ideas, Copy, Brief, Agente e
-  Insights de Analytics. La validación del contrato (Zod) se ejecuta **dentro**
-  de la cadena: un `200` con JSON inválido o incompleto también pasa al
-  siguiente proveedor, no solo los fallos HTTP. Un rechazo explícito
+  Insights de Analytics. La validación del contrato (Zod) se ejecuta **dentro
+  de cada adaptador por modelo**: un `200` con JSON inválido o incompleto agota
+  el modelo de respaldo del mismo proveedor antes de pasar al siguiente
+  proveedor, no solo los fallos HTTP. Un rechazo explícito
   (`GEMINI_SAFETY_BLOCKED`, `AI_OUT_OF_SCOPE` o `OPENAI_COMPATIBLE_REJECTED`)
   **no** se reintenta con otro proveedor para no evadir una decisión de
   política. Si el respaldo no está configurado, se relanza el error original de
@@ -1008,8 +1009,9 @@ modelo ante timeout, error de red, `408`, `429`, `500`, `502`, `503`, `504`,
 respuesta vacía o contenido no utilizable; no se reintenta ante `401`/`403`,
 `404` ni `content_filter`. La respuesta se valida con los mismos schemas Zod y
 el `rejectOutOfScope` de Gemini **antes** de aceptarla, de modo que un `200`
-con JSON inválido o incompleto también prueba el siguiente eslabón. El
-contrato HTTP no cambia.
+con JSON inválido o incompleto también prueba el siguiente modelo del mismo
+proveedor. Si se agotan sus modelos, se devuelve el error final al cliente.
+El contrato HTTP no cambia.
 
 Errores propios (mismo formato `{ statusCode, code, provider, model?, message,
 retryable }` y `provider: "OPENAI_COMPATIBLE"`):
@@ -1052,8 +1054,9 @@ response: { url, key, model, contentType, mediaType }
   sujeto/escena (héroe de la pieza); justo después van los guardrails de “sin
   texto, nombre de marca ni logos”; y al final la identidad de marca (tono,
   audiencia, voz, paleta y estilo visual) como dirección de arte secundaria.
-  El nombre de la marca se omite del prompt para que el modelo no lo convierta
-  en wordmark. También agrega dirección técnica (composición, luz,
+  El nombre de la marca no se inyecta desde el contexto de marca; el brief
+  editable se conserva y los guardrails impiden representar el nombre o el logo
+  como texto. También agrega dirección técnica (composición, luz,
   cámara/movimiento, aspect ratio, duración y negativos). Luego genera la
   imagen (`FEED → 1:1`) o el video (`REEL → 9:16`; `FEED` por defecto `1:1` y
   permite `16:9` o `9:16`), la
@@ -1066,9 +1069,10 @@ response: { url, key, model, contentType, mediaType }
   acepta el parámetro separado, por eso el prompt es la vía efectiva para ese
   modelo. El modelo de video configurado debe aceptar `duration` (3–15) y
   `aspect_ratio` (16:9, 9:16, 1:1); el default Kling v3 Turbo los soporta. El
-  prompt final (brief + contexto de marca + negativos) debe caber en el límite
-  del modelo (Kling v3 Turbo: 3072 caracteres); un brief o negativo muy largo
-  puede ser rechazado por fal. El
+  prompt final de video (brief + contexto de marca + negativos) debe caber en
+  el límite del modelo (Kling v3 Turbo: 3072 caracteres); si lo supera, el caso
+  de uso responde 400 con un mensaje que pide acortar el brief o el prompt
+  negativo, antes de llamar a fal y sin gastar créditos. El
   preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal; si la
   marca no existe se responde `404` antes de gastar créditos.
 - **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando

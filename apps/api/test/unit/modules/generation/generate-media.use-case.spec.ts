@@ -4,6 +4,7 @@ import type { MediaStorage } from '../../../../src/modules/generation/domain/por
 import {
   AiGenerationUnavailableError,
   BrandNotFoundError,
+  MediaPromptTooLongError,
 } from '../../../../src/shared/errors.js';
 import { BASE_BRAND, stubBrandsRepository } from './test-stubs.js';
 
@@ -65,6 +66,21 @@ describe('GenerateMediaUseCase', () => {
       contentType: 'video/mp4',
       mediaType: 'VIDEO',
     });
+  });
+
+  it('rechaza el prompt final si supera el límite del modelo', async () => {
+    const { useCase, generate, uploadFromUrl } = buildUseCase();
+
+    await expect(
+      useCase.execute({
+        brandId: 'brand-1',
+        prompt: 'x'.repeat(4_000),
+        mediaType: 'VIDEO',
+        format: 'FEED',
+      }),
+    ).rejects.toBeInstanceOf(MediaPromptTooLongError);
+    expect(generate).not.toHaveBeenCalled();
+    expect(uploadFromUrl).not.toHaveBeenCalled();
   });
 
   it('aplica duración, aspecto y prompt negativo configurados para video', async () => {

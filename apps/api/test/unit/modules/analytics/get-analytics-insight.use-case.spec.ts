@@ -7,7 +7,10 @@ import {
 import type { GetAnalyticsSummaryUseCase } from '../../../../src/modules/analytics/application/get-analytics-summary.use-case.js';
 import type { AnalyticsSummary } from '../../../../src/modules/analytics/domain/analytics-summary.entity.js';
 import type { StoredAnalyticsInsight } from '../../../../src/modules/analytics/domain/analytics-insight.entity.js';
-import type { LlmTextGenerator } from '../../../../src/modules/generation/domain/ports/llm-text-generator.port.js';
+import type {
+  LlmTextGenerator,
+  LlmTextGeneratorInput,
+} from '../../../../src/modules/generation/domain/ports/llm-text-generator.port.js';
 import { BASE_BRAND, stubBrandsRepository } from '../brand/test-stubs.js';
 import {
   BASE_INSIGHT,
@@ -233,6 +236,35 @@ describe('GetAnalyticsInsightUseCase', () => {
       useCase.execute({ brandId: BASE_BRAND.id, now: NOW }),
     ).rejects.toBeInstanceOf(AnalyticsInsightUnavailableError);
     expect(generate.generate).not.toHaveBeenCalled();
+  });
+
+  it('pasa el validador al generador y propaga un JSON inválido', async () => {
+    const generate = vi.fn(async (input: LlmTextGeneratorInput) => {
+      const invalid = {
+        model: 'gemini-test',
+        text: 'esto no es JSON',
+        tokensUsed: 1,
+        provider: 'GEMINI' as const,
+      };
+      if (input.validate === undefined) {
+        return { ...invalid, text: INSIGHT_JSON };
+      }
+      input.validate(invalid);
+      return invalid;
+    });
+    const useCase = new GetAnalyticsInsightUseCase(
+      stubBrandsRepository({ findById: async () => BASE_BRAND }),
+      stubAnalyticsInsightRepository(),
+      { generate } as unknown as LlmTextGenerator,
+      summaryUseCase(() => BASE_SUMMARY),
+    );
+
+    await expect(
+      useCase.execute({ brandId: BASE_BRAND.id, now: NOW }),
+    ).rejects.toMatchObject({ code: 'GEMINI_INVALID_RESPONSE' });
+    expect(generate).toHaveBeenCalledWith(
+      expect.objectContaining({ validate: expect.any(Function) }),
+    );
   });
 
   it('rejects an unknown brand', async () => {
