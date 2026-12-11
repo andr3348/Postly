@@ -88,7 +88,7 @@ sea mismo origen. Esto también evita configurar CORS en el navegador.
 - Configurar `R2_MAX_UPLOAD_BYTES` y una política de limpieza si se generan
   videos grandes. No usar R2 como backup de la base.
 
-## 4. n8n: decisión pendiente
+## 4. n8n: Oracle Cloud Always Free (decidido y desplegado)
 
 Render free **no puede garantizar** los workflows programados:
 
@@ -102,7 +102,8 @@ Render free **no puede garantizar** los workflows programados:
 - El webhook `publish-now` puede despertarlo, pero el cold start (~1 min)
   supera el timeout de 5 s del API y no sirve para una demo fluida.
 
-Opciones, de mejor a peor para la muestra:
+**Decisión tomada: n8n está desplegado en Oracle Cloud Always Free** (VM
+siempre encendida, Docker, volumen persistente). Alternativas evaluadas:
 
 | Opción | Costo | Pros | Contras |
 | --- | --- | --- | --- |
@@ -111,9 +112,10 @@ Opciones, de mejor a peor para la muestra:
 | **n8n local + Cloudflare Tunnel** | $0 | Simple para los días de demo; misma base local | Depende de que la laptop esté encendida y online |
 | **Render free solo durante la demo** | $0 | Se puede mostrar publicación inmediata con `publish-now` | Sin cron fiable; no dejar la app “funcionando” para que los instructores la usen cuando quieran |
 
-Recomendación: **Render paid para n8n** si hay presupuesto; si no, **Oracle
-Cloud Always Free** o **n8n local + túnel** durante la demo. Para una muestra
-asíncrona (los instructores entran cuando quieran), no usar n8n Render free.
+Conclusión: se desplegó en **Oracle Cloud Always Free**. Render paid queda
+como respaldo si Oracle falla; n8n local + túnel solo sirve para una demo
+con la laptop encendida. Para una muestra asíncrona (los instructores
+entran cuando quieran), no usar n8n Render free.
 
 ## 5. Supabase
 
@@ -313,7 +315,7 @@ SET "mediaUrl" = replace("mediaUrl", 'https://<cuenta>.r2.cloudflarestorage.com/
 WHERE "mediaUrl" LIKE 'https://<cuenta>.r2.cloudflarestorage.com/postly-media%';
 ```
 
-## 9. n8n (si se usa Render paid u Oracle/local)
+## 9. n8n en Oracle Cloud Always Free
 
 Variables mínimas para n8n:
 
@@ -389,8 +391,8 @@ DB_POSTGRESDB_SCHEMA=n8n
       `LINKEDIN_CLIENT_SECRET` y redirect HTTPS exacto en Render.
 - [ ] Workflows de n8n importados con el host del API ya reemplazado
       (nada de `host.docker.internal` fuera de local).
-- [ ] n8n despierto y con `publish-now` funcionando; decidir si se usa paid,
-      Oracle o local.
+- [x] n8n desplegado en Oracle Cloud Always Free, despierto y con
+      `publish-now` funcionando.
 - [ ] `Collect Metrics` y Analytics con datos de demo.
 - [ ] R2 público y `R2_PUBLIC_BASE_URL` correcto.
 - [ ] Supabase con actividad y exportación/backup manual.
@@ -400,7 +402,6 @@ DB_POSTGRESDB_SCHEMA=n8n
 
 ## 12. Pendientes conocidos
 
-- Decidir el host definitivo de n8n (§4).
 - Configurar backups/exportación de Supabase (free no los incluye).
 - Evaluar límites de CPU del Worker con las vistas reales.
 - Los planes free no son producción: no usar esta configuración para datos
