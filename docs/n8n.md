@@ -170,6 +170,11 @@ Cada rama termina en un nodo de reporte:
   existe; no se debe convertir en fallo). En fotos de Facebook se reporta
   `post_id` (no el id interno de la foto) porque es el identificador que acepta
   `/insights` en la recolección de métricas.
+- El backend valida que, si viene `externalPostUrl`, sea HTTPS de la red del
+  canal (`isExternalPostUrlForPlatform`); el dashboard la enlaza desde el
+  navegador («Ver en …», pestaña nueva) como verificación humana del post.
+  Un `SUCCESS` de Instagram sin URL se muestra «sin enlace disponible» y uno
+  de Facebook puede derivar el permalink desde el `externalPostId`.
 - Error: `status=FAILED` + `stage` + `errorMessage` (mensaje de Graph o
   timeout) y, si se puede, `error` estructurado. El backend clasifica el fallo:
   causa, acción sugerida, código/subcódigo y si es seguro reintentar.

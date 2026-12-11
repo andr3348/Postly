@@ -361,6 +361,27 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
 - La bitácora es inmutable desde la aplicación: no hay endpoints de edición ni
   borrado; se escribe en la misma transacción que cada transición.
 
+### 4.10 Enlaces a las publicaciones en redes (detalle)
+
+- El detalle (`PublicationDetail`) muestra, bajo «Canales destino», la lista
+  **«Publicaciones en redes»** cuando al menos un canal está `SUCCESS`: cada
+  fila enlaza con **«Ver en Facebook/Instagram»** al permalink real en una
+  pestaña nueva (`target="_blank" rel="noopener noreferrer"`), botón de copiar
+  URL y fecha de publicación del canal. Es la verificación humana de que el
+  post existe más allá del estado interno `PUBLISHED`.
+- La URL sale de `resolveExternalPostUrl`
+  (`src/features/publications/external-post-url.ts`): usa el
+  `externalPostUrl` reportado por n8n solo si es HTTPS del dominio de la red
+  del canal; si falta, deriva el permalink de Facebook desde el
+  `externalPostId` (`<page>_<post>` → `/posts/<post>`, Reel → `/reel/<id>`).
+  Instagram sin `permalink` muestra «Publicado · sin enlace disponible» sin
+  inventar URL. Canales `PENDING`/`FAILED` no enlazan nunca.
+- Mientras la publicación está `SCHEDULED`/`PROCESSING`, el detalle hace
+  polling ligero (15 s / 5 s) de publicación y canales sin remontar la vista,
+  así los enlaces aparecen solos cuando n8n reporta cada canal. La bandeja
+  (`/dashboard/publications`) no muestra enlaces: su listado no incluye
+  targets (quedan en el detalle).
+
 ## 5. Analytics e Insights por IA (requisito de tesis)
 
 Pestaña **Analytics** con dos capas:
