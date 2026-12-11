@@ -107,7 +107,7 @@ async function main() {
             platform: Platform.LINKEDIN,
             status: PlatformStatus.SUCCESS,
             externalPostId: 'urn:li:share:99887766',
-            externalPostUrl: 'https://linkedin.com',
+            externalPostUrl: 'https://www.linkedin.com/feed/update/urn:li:share:99887766',
             metrics: {
               create: [
                 { impressions: 1420, likes: 85, comments: 12, shares: 18, clicks: 45 },
@@ -117,8 +117,8 @@ async function main() {
           {
             platform: Platform.FACEBOOK,
             status: PlatformStatus.SUCCESS,
-            externalPostId: 'fb_post_112233',
-            externalPostUrl: 'https://facebook.com',
+            externalPostId: '123456789_112233',
+            externalPostUrl: 'https://www.facebook.com/123456789/posts/112233',
             metrics: {
               create: [
                 { impressions: 2300, likes: 110, comments: 8, shares: 5, clicks: 20 },
