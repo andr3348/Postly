@@ -5,6 +5,9 @@ import * as argon2 from 'argon2';
 
 const { MediaType, Platform, PlatformStatus, PublicationStatus } = $Enums;
 
+/** Valores de ejemplo que nunca deben llegar a la BD como credenciales reales. */
+const PLACEHOLDER_VALUES = new Set(['cambia-esta-clave', 'your_encryption_key']);
+
 /** Env requerida con mensaje accionable (el seed no adivina credenciales). */
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -13,10 +16,23 @@ function requiredEnv(name: string): string {
       `[seed] Missing ${name}. Define it in packages/database/.env (see .env.example).`,
     );
   }
+  const normalized = value.trim().toLowerCase();
+  if (PLACEHOLDER_VALUES.has(normalized) || normalized.startsWith('your_')) {
+    throw new Error(
+      `[seed] ${name} tiene el valor de ejemplo del .env.example. ` +
+        'Define una credencial real en packages/database/.env antes de sembrar.',
+    );
+  }
   return value;
 }
 
 async function main() {
+  // Validar credenciales ANTES del wipe: si falta una o trae el valor de
+  // ejemplo, el seed debe fallar sin tocar la base.
+  requiredEnv('SEED_ADMIN_EMAIL');
+  requiredEnv('SEED_ADMIN_PASSWORD');
+  requiredEnv('SEED_MARKETING_PASSWORD');
+
   await prisma.targetMetric.deleteMany();
   await prisma.publicationTarget.deleteMany();
   await prisma.publication.deleteMany();
