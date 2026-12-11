@@ -23,7 +23,7 @@ POST /api/v1/dispatch/targets/:targetId/report
   body: {
     dispatchAttemptId: string,          // el del claim vigente
     status: "SUCCESS" | "FAILED",
-    stage?: "MEDIA_PREPARATION" | "PUBLISH",
+    stage: "MEDIA_PREPARATION" | "PUBLISH",    // obligatorio en FAILED; opcional en SUCCESS
     externalPostId?: string,            // obligatorio en SUCCESS
     externalPostUrl?: string,
     errorMessage?: string,              // obligatorio en FAILED (o error)
@@ -51,6 +51,12 @@ POST /api/v1/dispatch/targets/:targetId/metrics
 
 - Un claim vacío responde `200` con `{ publication: null, targets: [] }`; el
   workflow termina sin publicar.
+- Si la publicación vencida más antigua tiene un canal sin cuenta conectada,
+  el claim responde `400` (`MissingConnectedAccountError`) sin reclamar nada.
+  Como cada ciclo vuelve a tomar la misma pieza primero, ese `400` bloquea a
+  las siguientes vencidas hasta conectar la cuenta o quitarle el target: en
+  la práctica, no agendar destinos sin cuenta (los workflows actuales solo
+  publican en Facebook/Instagram).
 - El claim marca la publicación como `PROCESSING` con un lease de 15 minutos y
   genera un `dispatchAttemptId` nuevo. **Todos los reportes deben enviar ese
   mismo id**; uno de un intento anterior responde `409` y no toca la
@@ -205,10 +211,14 @@ Ejemplo de mapeo del error crudo de Graph en el nodo de reporte:
 `{ platforms: ["FACEBOOK" | "INSTAGRAM"] }`:
 
 - Solo acepta publicaciones `PARTIAL` o `FAILED`.
-- Solo selecciona targets `FAILED` con fallo clasificado como seguro y menos de
-  3 reintentos manuales.
-- Pone únicamente esos targets en `PENDING`, limpia su error y deja la
-  publicación en `SCHEDULED`. Los targets que ya salieron bien no se tocan.
+- Es todo-o-nada: todos los canales pedidos deben estar `FAILED`, con fallo
+  clasificado como seguro (reintentable) y menos de 3 reintentos manuales.
+  Si uno solo no cumple, la petición entera se rechaza (`409`, o `404` si el
+  canal no existe) y ningún target se reinicia.
+- Si pasa la validación, pone únicamente esos targets en `PENDING`, limpia su
+  error/`failure`, incrementa su `retryCount`, deja la publicación en
+  `SCHEDULED` y limpia el `dispatchAttemptId`. Los targets que ya salieron
+  bien no se tocan.
 - Reutiliza la aprobación original: no pide re-aprobación ni cambia
   `approvedBy`/`approvedAt`.
 - Despierta a n8n con el mismo webhook de “publicar ahora”; el cron de 1 minuto
