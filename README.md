@@ -148,6 +148,7 @@ Postly/
 pnpm install
 cp packages/database/.env.example packages/database/.env
 cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
 docker compose up -d
 
 # Cliente Prisma + dist de @postly/database (el api los resuelve en runtime):

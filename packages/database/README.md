@@ -1,35 +1,42 @@
-# Configuración Inicial de Base de Datos y Prisma
+# Base de datos — `@postly/database`
 
-Este documento detalla los pasos y configuraciones implementadas durante la creación del esquema inicial y la población de datos (seed).
+Cliente Prisma 7.10.0 + PostgreSQL 17. Es el **único dueño de
+`DATABASE_URL`** (su propio `.env`); el API nunca lee esa variable. El
+esquema completo (15 modelos, 12 enums) está descrito en
+[`docs/database.md`](../../docs/database.md) y la fuente de verdad es
+`prisma/schema.prisma`.
 
-## Esquema de Prisma (`prisma/schema.prisma`)
-Se definieron los modelos core (`User`, `Brand`, `ConnectedAccount`, `Publication`, `PublicationTarget`, `TargetMetric`) y sus respectivos enumeradores (`Role`, `MediaType`, `PublicationFormat`, `PublicationStatus`, `Platform`, `PlatformStatus`, `AccountStatus`).
+## Puesta en marcha (PostgreSQL local)
 
-`PublicationTarget.format` almacena `PublicationFormat` (`FEED` | `REEL`). El default de la BD es `FEED` (backfill de filas existentes); al adjuntar un canal, el API usa `REEL` para video de Facebook/Instagram y `FEED` para el resto.
-
-**Consideraciones importantes sobre Prisma 7:**
-- **Driver Adapter:** A partir de Prisma 7, ya no se soporta el atributo `url = env("DATABASE_URL")` directamente dentro del bloque `datasource db` en el `schema.prisma`. La configuración se maneja mediante adaptadores explícitos (en nuestro caso, `PrismaPg`).
-- **Generación de Cliente:** Para mantener la compatibilidad con el resto del monorepo, el cliente de Prisma está configurado para generarse en el directorio local:
-  ```prisma
-  generator client {
-    provider = "prisma-client"
-    output   = "../src/generated/prisma"
-  }
-  ```
-
-## Seed de Datos (`prisma/seed.ts`)
-El script `seed.ts` se encarga de poblar la base de datos con un usuario inicial y una publicación de prueba con métricas asociadas.
-
-**Detalles de la implementación:**
-- **Instanciación:** Para evitar errores de inicialización por falta del adaptador de conexión en Prisma 7, el script de seed no crea un nuevo `PrismaClient` vacío. En su lugar, importa la instancia global y preconfigurada que el propio paquete expone desde `../src/index.js`.
-- **Comando:** Se actualizó el `package.json` para ejecutar el script utilizando `tsx` en lugar de `ts-node`, ya que `tsx` forma parte de las dependencias de desarrollo y es mucho más rápido.
-  ```json
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  }
-  ```
-
-Para ejecutar el seed nuevamente:
 ```bash
-pnpm seed
+cp packages/database/.env.example packages/database/.env
+# DATABASE_URL local: postgresql://postly:postly@localhost:5433/postly
+# (la levanta `docker compose up -d` en la raíz del monorepo)
+# SEED_ADMIN_*/SEED_MARKETING_PASSWORD: el seed RECHAZA los valores de
+# ejemplo del .env.example — define claves reales antes de sembrarlo.
+pnpm --filter database run build                       # prisma generate + tsc
+pnpm --filter database exec prisma migrate deploy      # migraciones
+pnpm --filter database exec prisma db seed             # ⚠️ destructivo: borra y repuebla todo
 ```
+
+## Notas Prisma 7
+
+- `datasource db` ya no lleva `url = env(...)`: la conexión vive en el adapter
+  explícito (`PrismaPg`) que `src/index.ts` construye y exporta como singleton
+  `prisma`. El api consume ese cliente; nunca depende de `pg` directamente.
+- El generator `prisma-client` emite tipos `.ts` **y** las entradas runtime
+  `.js`/`.d.ts` que `src/index.ts` y el seed importan
+  (`./generated/prisma/client.js`). No borres esos archivos: si quedan viejos,
+  regenera con `pnpm --filter database run generate` (o `build`).
+- El seed usa `tsx` (`prisma.seed` en `package.json`), no `ts-node`.
+
+## Scripts
+
+| Script | Qué hace |
+| --- | --- |
+| `build` | `prisma generate` + `tsc` |
+| `generate` | regenera el cliente tras editar `schema.prisma` |
+| `migrate` | `prisma migrate dev` (nueva migración) |
+| `push` / `reset` | prototipado sin migración / reset total local (⚠️ borra datos) |
+| `studio` | inspector visual de Prisma |
+| `check-types` | `tsc --noEmit` |
