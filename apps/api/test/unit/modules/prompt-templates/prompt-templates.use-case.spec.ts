@@ -77,7 +77,7 @@ describe('SeedDefaultPromptTemplatesUseCase', () => {
   it('crea todas las plantillas base cuando la marca está vacía', async () => {
     const create = vi.fn(async (data) => ({ ...BASE, ...data }));
     const useCase = new SeedDefaultPromptTemplatesUseCase(
-      stubRepository({ countByBrand: async () => 0, create }),
+      stubRepository({ findManyByBrand: async () => [], create }),
     );
 
     const created = await useCase.execute('brand-1');
@@ -90,14 +90,24 @@ describe('SeedDefaultPromptTemplatesUseCase', () => {
     );
   });
 
-  it('no duplica si la marca ya tiene plantillas', async () => {
-    const create = vi.fn();
+  it('completa solo las plantillas que faltan, sin duplicar las existentes', async () => {
+    const create = vi.fn(async (data) => ({ ...BASE, ...data }));
+    const existing = DEFAULT_PROMPT_TEMPLATES.slice(0, 2).map((template) => ({
+      ...BASE,
+      name: template.name,
+    }));
     const useCase = new SeedDefaultPromptTemplatesUseCase(
-      stubRepository({ countByBrand: async () => 2, create }),
+      stubRepository({ findManyByBrand: async () => existing, create }),
     );
 
-    await expect(useCase.execute('brand-1')).resolves.toEqual([]);
-    expect(create).not.toHaveBeenCalled();
+    const created = await useCase.execute('brand-1');
+
+    expect(created).toHaveLength(DEFAULT_PROMPT_TEMPLATES.length - 2);
+    expect(create).toHaveBeenCalledTimes(DEFAULT_PROMPT_TEMPLATES.length - 2);
+    expect(create).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ brandId: 'brand-1', sortOrder: 2 }),
+    );
   });
 });
 
