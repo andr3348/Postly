@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Web — Postly (`apps/web`)
 
-## Getting Started
+Dashboard Next.js 16.3.5 (React 19, Tailwind 4, Shadcn + Recharts): login con
+cookies HttpOnly, prompt → generación IA → preview → aprobación, biblioteca
+de medios, cuentas conectadas, analítica con insights por IA y gestión de
+usuarios/marcas/plantillas.
 
-First, run the development server:
+El detalle de vistas y convenciones vive en
+[`docs/frontend.md`](../../docs/frontend.md) y las convenciones para agentes
+en [`AGENTS.md`](AGENTS.md).
+
+## Puesta en marcha
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp apps/web/.env.example apps/web/.env.local
+# API_ORIGIN por defecto: http://localhost:3001 (el API debe estar corriendo;
+# ver apps/api/README.md y el README raíz para BD + seed de cuentas demo)
+pnpm --filter web run dev   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+El navegador nunca llama al API directo: el cliente (`src/lib/api.ts`) usa la
+base `/api` y el route handler `src/app/api/[...path]/route.ts` reenvía
+same-origin a `API_ORIGIN`, conservando las cookies de sesión. La protección
+de rutas vive en `src/proxy.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | Qué hace |
+| --- | --- |
+| `dev` | `next dev` |
+| `build` | `next build` |
+| `lint` | `eslint` |
+| `check-types` | `tsc --noEmit` |
+| `preview` / `deploy` / `upload` | OpenNext → Cloudflare Workers (`wrangler.jsonc`; en producción `API_ORIGIN` va ahí, no en `.env.local`) |
 
-## Learn More
+## Estructura (`src/`)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `app/` — rutas App Router (delgadas: solo componen features).
+- `features/<feature>/` — negocio por dominio: `api.ts` tipado sobre el
+  cliente central + `schemas.ts` (Zod) + componentes. Sin fetch/axios crudo
+  en componentes.
+- `shared/` — UI (Shadcn), iconos, temas y utilidades.

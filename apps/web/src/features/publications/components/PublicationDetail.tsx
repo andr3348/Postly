@@ -47,6 +47,16 @@ const PLATFORMS: ReadonlyArray<{ readonly platform: PublicationPlatform; readonl
   { platform: "TIKTOK", Icon: TiktokIcon },
 ];
 
+/**
+ * Plataformas que n8n sí publica hoy. LinkedIn/TikTok se pueden conectar,
+ * pero sus workflows aún no existen: ofrecerlos como destino agregable
+ * dejaría publicaciones agendadas que nunca despachan.
+ */
+const PUBLISHABLE_PLATFORMS: ReadonlySet<PublicationPlatform> = new Set([
+  "FACEBOOK",
+  "INSTAGRAM",
+]);
+
 export function PublicationDetail({ id }: { id: string }) {
   const [version, setVersion] = useState(0);
 
@@ -468,7 +478,9 @@ function TargetsInner({
           />
         ))}
         {editable &&
-          PLATFORMS.filter(({ platform }) => !attached.has(platform)).map(({ platform, Icon }) => (
+          PLATFORMS.filter(
+            ({ platform }) => !attached.has(platform) && PUBLISHABLE_PLATFORMS.has(platform),
+          ).map(({ platform, Icon }) => (
             <button
               key={platform}
               type="button"
@@ -479,6 +491,20 @@ function TargetsInner({
               <Icon className="w-4 h-4" />
               Agregar {platformLabel(platform)}
             </button>
+          ))}
+        {editable &&
+          PLATFORMS.filter(
+            ({ platform }) => !attached.has(platform) && !PUBLISHABLE_PLATFORMS.has(platform),
+          ).map(({ platform, Icon }) => (
+            <span
+              key={platform}
+              aria-disabled="true"
+              title="Publicación aún no disponible: n8n solo publica en Facebook e Instagram"
+              className="flex items-center gap-2 text-xs font-medium rounded-full px-3.5 py-2 border border-dashed border-gray-300 dark:border-slate-600 text-gray-400 dark:text-gray-500 opacity-70 cursor-not-allowed select-none"
+            >
+              <Icon className="w-4 h-4" />
+              {platformLabel(platform)} · próximamente
+            </span>
           ))}
       </div>
     </section>

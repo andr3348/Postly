@@ -16,27 +16,27 @@ hasheado (SHA-256)** y se rota en cada refresh. Cada login crea una
 revocación inmediata.
 
 ```text
-POST   /auth/login                 → Set-Cookie access+refresh + { user }        (200; 401 credencial inválida; body: rememberMe?)
-POST   /auth/refresh               → lee Cookie refresh; rota el par + { user }  (200; 401 refresh inválido/reusado/ausente)
-POST   /auth/logout                → revoca la sesión y borra cookies            (204; público e idempotente)
-GET    /auth/me                    → SafeUser                                    (protegida; sonda del guard)
-GET    /auth/sessions              → AuthSessionView[]                           (protegida; marca la actual)
-DELETE /auth/sessions/:sessionId   → revoca una sesión propia                    (204; si es la actual, borra cookies)
-POST   /auth/sessions/revoke-others→ cierra todas menos la actual                (204)
-GET    /users                      → { users: SafeUser[] }                      (solo ADMIN; createdAt DESC)
-POST   /users                      → { user: SafeUser }                         (solo ADMIN; 201; 409 email;
+POST   /api/auth/login                 → Set-Cookie access+refresh + { user }        (200; 401 credencial inválida; body: rememberMe?)
+POST   /api/auth/refresh               → lee Cookie refresh; rota el par + { user }  (200; 401 refresh inválido/reusado/ausente)
+POST   /api/auth/logout                → revoca la sesión y borra cookies            (204; público e idempotente)
+GET    /api/auth/me                    → SafeUser                                    (protegida; sonda del guard)
+GET    /api/auth/sessions              → AuthSessionView[]                           (protegida; marca la actual)
+DELETE /api/auth/sessions/:sessionId   → revoca una sesión propia                    (204; si es la actual, borra cookies)
+POST   /api/auth/sessions/revoke-others→ cierra todas menos la actual                (204)
+GET    /api/users                      → { users: SafeUser[] }                      (solo ADMIN; createdAt DESC)
+POST   /api/users                      → { user: SafeUser }                         (solo ADMIN; 201; 409 email;
                                                                                 body: name,email,password,role,brandId?;
                                                                                 brandId obligatorio para MARKETING)
-PATCH  /users/:id                  → { user: SafeUser }                         (solo ADMIN; name/role/brandId/password?;
+PATCH  /api/users/:id                  → { user: SafeUser }                         (solo ADMIN; name/role/brandId/password?;
                                                                                 email inmutable; ADMIN no acepta brandId)
-POST   /users/:id/deactivate       → { user: SafeUser }                         (solo ADMIN; body: reason?)
-POST   /users/:id/reactivate       → { user: SafeUser }                         (solo ADMIN)
-GET    /users/:id/audit            → { events: UserAuditEvent[] }               (solo ADMIN)
+POST   /api/users/:id/deactivate       → { user: SafeUser }                         (solo ADMIN; body: reason?)
+POST   /api/users/:id/reactivate       → { user: SafeUser }                         (solo ADMIN)
+GET    /api/users/:id/audit            → { events: UserAuditEvent[] }               (solo ADMIN)
 ```
 
-El alta pública `POST /auth/register` se eliminó: solo un `ADMIN` crea cuentas
-desde `POST /users`. Esa ruta **no inicia sesión** ni fija cookies; el usuario
-creado entra después con `POST /auth/login`.
+El alta pública `POST /api/auth/register` se eliminó: solo un `ADMIN` crea cuentas
+desde `POST /api/users`. Esa ruta **no inicia sesión** ni fija cookies; el usuario
+creado entra después con `POST /api/auth/login`.
 
 **Pertenencia por rol.** `ADMIN` es **siempre global** (`brandId = null`);
 `MARKETING` **siempre pertenece a una marca**. Reglas:
@@ -44,7 +44,7 @@ creado entra después con `POST /auth/login`.
 - editar un ADMIN no permite asignarle marca; al promover un MARKETING a
   ADMIN se limpia la marca; al degradar un ADMIN a MARKETING se exige una
   marca existente;
-- `GET /brands` devuelve todas para ADMIN y solo la propia para MARKETING;
+- `GET /api/brands` devuelve todas para ADMIN y solo la propia para MARKETING;
 - `JwtAuthGuard` recarga rol/marca/estado desde la BD en cada petición;
 - publicaciones, cuentas, analytics, uploads y generación rechazan con 403 un
   `brandId`/`:brandId`/`:id` de otra marca. El guard de publicaciones valida
@@ -119,7 +119,7 @@ así que puede cortar el acceso cuando quiera.
    Sesión revocada/vencida o usuario inactivo ──→ 401 (aunque el JWT aún tenga firma válida)
 
 3. EL ACCESS EXPIRA (15 min)
-   frontend recibe 401 ──→ POST /auth/refresh (cookie refresh viaja sola)
+   frontend recibe 401 ──→ POST /api/auth/refresh (cookie refresh viaja sola)
    servidor:
      ├─ hashea el refresh recibido y lo busca
      ├─ valida que no esté usado/vencido y que la sesión siga activa
@@ -136,15 +136,15 @@ así que puede cortar el acceso cuando quiera.
    Como el guard valida `sid` en cada petición, la revocación es inmediata.
 
 5. LOGOUT
-   POST /auth/logout ──→ hashea el refresh y revoca su sesión en BD
+   POST /api/auth/logout ──→ hashea el refresh y revoca su sesión en BD
                      ──→ borra ambas cookies
    Es público para que funcione aunque el access ya haya expirado.
 
 6. MULTISESIÓN
    Cada login/dispositivo = una AuthSession independiente.
-   GET /auth/sessions lista las activas (marca la actual con el `sid`).
-   DELETE /auth/sessions/:id revoca una propia.
-   POST /auth/sessions/revoke-others cierra todas menos la actual.
+   GET /api/auth/sessions lista las activas (marca la actual con el `sid`).
+   DELETE /api/auth/sessions/:id revoca una propia.
+   POST /api/auth/sessions/revoke-others cierra todas menos la actual.
 ```
 
 **Cookies.** Los tokens jamás van en el JSON (un token en el cuerpo queda
@@ -190,12 +190,14 @@ ceremonia. Revisitar cuando una entidad necesite métodos
    Variables reales siempre ganan. Validación de forma con Zod en la factoría
    de opciones. `JWT_REFRESH_SECRET` ya no existe: el refresh no se firma.
    `JWT_REFRESH_EXPIRES_IN_SECONDS` es sliding: cada rotación renueva la
-   ventana (604800 = 7 días por defecto; 86400 = 24 h, como el `.env` local).
+   ventana (604800 = 7 días por defecto).
 2. **Validación Zod-first (NestJS v12):** schemas en `@Body({ schema })` +
    `StandardSchemaValidationPipe` como `APP_PIPE` en `AppModule` (aplica igual
    en prod que en tests, que no pasan por `main.ts`).
    `class-validator` no se usa en código nuevo.
-3. **Guard global:** todo queda protegido salvo rutas con `@Public()`.
+3. **Guard global:** todo queda protegido salvo rutas con `@Public()`
+   (`GET /api`, la raíz de `AppController`, es pública y responde
+   `Hello World!`; es la sonda de salud que usa Render).
 4. **Datos solo vía `this.prisma.client.<modelo>...`.** El api nunca depende de
    `pg` / `@prisma/adapter-pg`.
 5. **CORS con credenciales** (`setup-app.ts`, heredado por e2e): sin
@@ -220,25 +222,25 @@ Máquina de estados (transiciones permitidas en `domain/publication.entity.ts`
 via `canTransition`; n8n mueve `SCHEDULED → PROCESSING → PUBLISHED/PARTIAL/FAILED`):
 
 ```text
-POST   /publications            → crea DRAFT (verifica la marca: 404 si no existe)
-GET    /publications?brandId=&status= → bandeja (usa índice [brandId, status])
-GET    /publications/media?brandId=&mediaType=IMAGE|VIDEO&page=1&limit=24
+POST   /api/publications            → crea DRAFT (verifica la marca: 404 si no existe)
+GET    /api/publications?brandId=&status= → bandeja (usa índice [brandId, status])
+GET    /api/publications/media?brandId=&mediaType=IMAGE|VIDEO&page=1&limit=24
                                 → biblioteca de medios fal (solo modelMedia != null;
                                   orden createdAt DESC; página + hasMore)
-GET    /publications/:id        → detalle (404 si no existe)
-PATCH  /publications/:id        → edita title/copy/media solo en DRAFT (dueño o admin)
-POST   /publications/:id/submit → DRAFT → PENDING_APPROVAL (dueño o admin)
-POST   /publications/:id/approve→ PENDING_APPROVAL → SCHEDULED, solo ADMIN
+GET    /api/publications/:id        → detalle (404 si no existe)
+PATCH  /api/publications/:id        → edita title/copy/media solo en DRAFT (dueño o admin)
+POST   /api/publications/:id/submit → DRAFT → PENDING_APPROVAL (dueño o admin)
+POST   /api/publications/:id/approve→ PENDING_APPROVAL → SCHEDULED, solo ADMIN
                                    (body { scheduledAt }; exige ≥1 canal; fija
                                    approvedBy/approvedAt)
-POST   /publications/:id/publish-now → PENDING_APPROVAL → SCHEDULED con
+POST   /api/publications/:id/publish-now → PENDING_APPROVAL → SCHEDULED con
                                    scheduledAt=now y despierta a n8n (202; solo ADMIN)
-POST   /publications/:id/retry → PARTIAL/FAILED → SCHEDULED solo con los
+POST   /api/publications/:id/retry → PARTIAL/FAILED → SCHEDULED solo con los
                                    targets fallidos elegidos (202; solo ADMIN)
-POST   /publications/:id/reject → PENDING_APPROVAL → DRAFT, solo ADMIN
-GET    /publications/:id/audit?action=&actorUserId=&status=
+POST   /api/publications/:id/reject → PENDING_APPROVAL → DRAFT, solo ADMIN
+GET    /api/publications/:id/audit?action=&actorUserId=&status=
                                    → bitácora inmutable de la publicación, solo ADMIN
-GET    /publications/audit?limit=50 → últimos eventos (solo ADMIN; límite 1–100;
+GET    /api/publications/audit?limit=50 → últimos eventos (solo ADMIN; límite 1–100;
                                    un ADMIN scopeado solo ve su marca)
 ```
 
@@ -265,7 +267,7 @@ parámetro de título, así que el claim entrega la `caption` de cada target ya
 fusionada con `composeCaption` (título + descripción; ver §7). En la UI `copy`
 se muestra como «Descripción».
 
-**Biblioteca de medios (`GET /publications/media`):** solo lectura y fuente de
+**Biblioteca de medios (`GET /api/publications/media`):** solo lectura y fuente de
 verdad en la tabla `Publication` (`modelMedia != null`), nunca en un listado
 del bucket R2. `brandId` es obligatorio; `mediaType` es opcional; `page` es
 entero ≥ 1 (default 1) y `limit` entero entre 1 y 100 (default 24). La consulta
@@ -276,14 +278,15 @@ usa el índice `[brandId, createdAt]` y devuelve `{ items, page, hasMore }` con
 `/:id` para que no la capture el parámetro.
 
 **Destinos omnicanal (sin módulo propio):** la publicación decide *qué*,
-el target *dónde y cómo*. Anidados bajo la publicación (dueño o admin, solo
-antes de programar):
+el target *dónde y cómo*. Anidados bajo la publicación (la lectura pasa por
+el guard de marca; las mutaciones exigen dueño o admin, solo antes de
+programar):
 
 ```text
-GET    /publications/:id/targets                       → canales con estado y formato
-POST   /publications/:id/targets { platform, format? } → adjunta canal (409 si duplica)
-PATCH  /publications/:id/targets/:platform { format }  → cambia Feed/Reel
-DELETE /publications/:id/targets/:platform             → quita canal (404 si no existe)
+GET    /api/publications/:id/targets                       → canales con estado y formato
+POST   /api/publications/:id/targets { platform, format? } → adjunta canal (409 si duplica)
+PATCH  /api/publications/:id/targets/:platform { format }  → cambia Feed/Reel
+DELETE /api/publications/:id/targets/:platform             → quita canal (404 si no existe)
 ```
 
 `format` es `FEED | REEL`. Reglas:
@@ -319,7 +322,7 @@ HTTP/`is_transient`. Un timeout/5xx en `PUBLISH` sin código del proveedor es
 seguro y sí puede reintentarse. Los fallos históricos sin `failure` se
 clasifican al leer con etapa conservadora `PUBLISH`.
 
-`POST /publications/:id/retry` (ADMIN, body `{ platforms }`, solo
+`POST /api/publications/:id/retry` (ADMIN, body `{ platforms }`, solo
 `FACEBOOK | INSTAGRAM`) revalida bajo lock, exige `PARTIAL/FAILED`, fallo
 `retryable`, menos de 3 intentos y que el target siga `FAILED`. Reinicia solo
 esos targets a `PENDING`, incrementa `retryCount`, deja la publicación
@@ -340,8 +343,8 @@ de Analytics. Solo en destinos `SUCCESS` (medir lo no publicado es ruido;
 `TargetNotPublishedError` → 400):
 
 ```text
-GET    /publications/:id/targets/:platform/metrics → historial por capturedAt
-POST   /publications/:id/targets/:platform/metrics → registra snapshot
+GET    /api/publications/:id/targets/:platform/metrics → historial por capturedAt
+POST   /api/publications/:id/targets/:platform/metrics → registra snapshot
        { impressions?, likes?, comments?, shares?, clicks? } (enteros ≥0)
 ```
 
@@ -361,15 +364,15 @@ texto libre). Ambos campos alimentan los prompts de imagen/video para que la
 media generada respete la identidad visual de la marca.
 
 ```text
-POST   /brands         → crea una nueva marca (valida con Zod, 201)
-GET    /brands         → lista completa de marcas ordenadas por fecha descendente
+POST   /api/brands         → crea una nueva marca (valida con Zod, 201)
+GET    /api/brands         → lista completa de marcas ordenadas por fecha descendente
                         (envuelta: `{ brands }`; el detalle va como `{ brand }`)
-GET    /brands/:id     → obtiene los detalles de la marca (404 si no existe)
-PATCH  /brands/:id     → actualiza parcialmente la información de la marca
-DELETE /brands/:id     → elimina una marca de forma permanente (204)
+GET    /api/brands/:id     → obtiene los detalles de la marca (404 si no existe)
+PATCH  /api/brands/:id     → actualiza parcialmente la información de la marca
+DELETE /api/brands/:id     → elimina una marca de forma permanente (204)
 ```
 
-**Permisos:** `GET /brands` y `GET /brands/:id` están disponibles para cualquier
+**Permisos:** `GET /api/brands` y `GET /api/brands/:id` están disponibles para cualquier
 sesión, pero un usuario con marca solo ve/consulta la suya. `POST` exige el
 ADMIN global (`brandId = null`); `PATCH`/`DELETE` exigen ADMIN y respetan la
 marca asignada (`AdminGuard` + `assertBrandAccess`). MARKETING puede consultar
@@ -385,7 +388,7 @@ Capas (`src/modules/brand/`):
 **Traducción de Errores**:
 En caso de buscar o intentar actualizar/eliminar un ID inexistente, el caso de uso arroja `BrandNotFoundError`. El filtro global `DomainExceptionFilter` (en `src/shared/filters.ts`) atrapa esta excepción pura y devuelve automáticamente un `404 Not Found` al cliente.
 
-**Tests**: 8 unitarios (`test/unit/modules/brand/`) con repositorio stub tipado y
+**Tests**: 7 unitarios (`test/unit/modules/brand/`) con repositorio stub tipado y
 `test/rbac.e2e-spec.ts` para los permisos ADMIN/MARKETING de marcas y cuentas.
 
 ## 6. Módulo connected-accounts (ConnectedAccounts)
@@ -393,14 +396,14 @@ En caso de buscar o intentar actualizar/eliminar un ID inexistente, el caso de u
 Gestiona la vinculación de cuentas de redes sociales (Facebook, Instagram, LinkedIn, TikTok) pertenecientes a una marca (`Brand`). Punto de extensión para el despacho (n8n): hoy lo consume el claim de dispatch.
 
 ```text
-POST   /brands/:brandId/accounts            → conecta/actualiza una cuenta con token manual (Upsert, 201)
-GET    /brands/:brandId/accounts            → lista cuentas conectadas sanitizadas (sin tokens, 200)
-POST   /brands/:brandId/accounts/verify     → prueba el token contra la API real sin persistir (200 { valid, displayName }; 400 si el proveedor lo rechaza)
-DELETE /brands/:brandId/accounts/:platform  → desvincula la cuenta (204; 404 si no estaba vinculada)
-POST   /brands/:brandId/accounts/instagram/from-facebook → conecta Instagram reutilizando el Page token guardado de Facebook (201)
+POST   /api/brands/:brandId/accounts            → conecta/actualiza una cuenta con token manual (Upsert, 201)
+GET    /api/brands/:brandId/accounts            → lista cuentas conectadas sanitizadas (sin tokens, 200)
+POST   /api/brands/:brandId/accounts/verify     → prueba el token contra la API real sin persistir (200 { valid, displayName }; 400 si el proveedor lo rechaza)
+DELETE /api/brands/:brandId/accounts/:platform  → desvincula la cuenta (204; 404 si no estaba vinculada)
+POST   /api/brands/:brandId/accounts/instagram/from-facebook → conecta Instagram reutilizando el Page token guardado de Facebook (201)
 ```
 
-**Permisos:** `GET /brands/:brandId/accounts` está disponible para cualquier
+**Permisos:** `GET /api/brands/:brandId/accounts` está disponible para cualquier
 sesión (sin tokens), pero solo si `:brandId` coincide con la marca asignada.
 Todas las mutaciones (`POST`, `verify`, `DELETE`,
 `instagram/from-facebook`) y las rutas autenticadas de OAuth (`start`, `session`,
@@ -411,19 +414,19 @@ no puede iniciar ni completar la conexión.
 Endpoints del OAuth de Meta (solo Facebook Pages; Instagram depende de Facebook):
 
 ```text
-GET  /brands/:brandId/accounts/meta/oauth/start                     → URL del diálogo de Facebook Login for Business (200 { authorizationUrl })
-GET  /connected-accounts/meta/oauth/callback                        → callback público de Meta; siempre 302 al dashboard
-GET  /brands/:brandId/accounts/meta/oauth/sessions/:sessionId       → estado de la sesión y páginas elegibles (sin Page tokens)
-POST /brands/:brandId/accounts/meta/oauth/sessions/:sessionId/complete → persiste la página elegida y completa la sesión (201)
+GET  /api/brands/:brandId/accounts/meta/oauth/start                     → URL del diálogo de Facebook Login for Business (200 { authorizationUrl })
+GET  /api/connected-accounts/meta/oauth/callback                        → callback público de Meta; siempre 302 al dashboard
+GET  /api/brands/:brandId/accounts/meta/oauth/sessions/:sessionId       → estado de la sesión y páginas elegibles (sin Page tokens)
+POST /api/brands/:brandId/accounts/meta/oauth/sessions/:sessionId/complete → persiste la página elegida y completa la sesión (201)
 ```
 
 Endpoints del OAuth de LinkedIn (solo páginas de empresa):
 
 ```text
-GET  /brands/:brandId/accounts/linkedin/oauth/start                     → URL del diálogo de LinkedIn (200 { authorizationUrl })
-GET  /connected-accounts/linkedin/oauth/callback                        → callback público; siempre 302 al dashboard
-GET  /brands/:brandId/accounts/linkedin/oauth/sessions/:sessionId       → estado de la sesión y organizaciones (sin tokens)
-POST /brands/:brandId/accounts/linkedin/oauth/sessions/:sessionId/complete → persiste la organización elegida (201; body { organizationId })
+GET  /api/brands/:brandId/accounts/linkedin/oauth/start                     → URL del diálogo de LinkedIn (200 { authorizationUrl })
+GET  /api/connected-accounts/linkedin/oauth/callback                        → callback público; siempre 302 al dashboard
+GET  /api/brands/:brandId/accounts/linkedin/oauth/sessions/:sessionId       → estado de la sesión y organizaciones (sin tokens)
+POST /api/brands/:brandId/accounts/linkedin/oauth/sessions/:sessionId/complete → persiste la organización elegida (201; body { organizationId })
 ```
 
 Semántica: el dominio usa uniones locales (`AccountPlatform`, `AccountStatus`,
@@ -464,7 +467,9 @@ Facebook también se desvincula Instagram (regla de dependencia confirmada).
 - Configuración: ver **Conexión con una cuenta real** más abajo. Si faltan
   `META_APP_ID`, `META_APP_SECRET`, `META_OAUTH_REDIRECT_URI` o `WEB_APP_URL`,
   el API arranca y los endpoints responden 503 `META_OAUTH_NOT_CONFIGURED`
-  (no se tumba el resto del API).
+  (no se tumba el resto del API). Ojo: si una env está presente pero
+  malformada (p. ej. `WEB_APP_URL` sin esquema o `META_GRAPH_VERSION` vacío),
+  la validación Zod de opciones sí tumba el bootstrap.
 
 **Conexión con una cuenta real (checklist operativo)**
 
@@ -543,8 +548,10 @@ adquieren permisos nuevos sin reautorizar.
 `FAILED` (cancelación o error de Graph); `COMPLETED` al guardar la Page. El TTL
 es de **10 minutos desde `start`** y no se extiende. `start` invalida las
 sesiones activas anteriores del mismo usuario/marca. El callback es público y
-siempre responde 302: con `meta_session`/`meta_brand` para que la UI consulte
-el estado, o `meta_error=invalid_state|expired` si el state no existe. El state
+siempre responde 302: con `meta_session`/`meta_brand` si hay sesión (incluida
+una vencida, que se marca `FAILED` para que la UI muestre el error), o
+`meta_error=invalid_state` si falta el state y `meta_error=expired` si el
+state es desconocido o la sesión ya no está `PENDING`. El state
 se consume **antes** del intercambio; un fallo de red posterior obliga a
 iniciar el flujo de nuevo. `complete` revalida marca/usuario/TTL, exige
 `READY`, busca la Page en el payload, verifica el token con `debug_token` y
@@ -632,7 +639,9 @@ fallaría en n8n.
   fecha; el token nunca sale por HTTP.
 - **Refresh híbrido**: si hay refresh token, `RefreshLinkedInTokenUseCase`
   renueva el access token de forma perezosa (≤7 días para vencer) antes de
-  listar cuentas o entregar credenciales al dispatch. Si no hay refresh token,
+  listar cuentas o entregar credenciales al dispatch. Si el proveedor no
+  envió `expiresIn` (`expiresAt = null`), se trata como próximo a vencer y el
+  refresh se reintenta en cada listado/despacho. Si no hay refresh token,
   al vencer el access se marca `EXPIRED` y la UI pide reconectar cada ~60
   días. Si el refresh token venció o fue revocado, también se marca `EXPIRED`.
   No hay cron ni dependencia nueva.
@@ -651,7 +660,8 @@ fallaría en n8n.
   (default `202610`) y `LINKEDIN_OAUTH_SCOPES` (default
   `w_organization_social,rw_organization_admin`). Si faltan las obligatorias,
   el API arranca y los endpoints responden 503
-  `LINKEDIN_OAUTH_NOT_CONFIGURED`.
+  `LINKEDIN_OAUTH_NOT_CONFIGURED`. Una env presente pero malformada (p. ej.
+  `LINKEDIN_API_VERSION` que no sean 6 dígitos) sí tumba el bootstrap.
 
 Capas (`src/modules/connected-accounts/`):
 
@@ -684,7 +694,7 @@ Solo-lectura, sin publicar nada; el rechazo del proveedor es
   OAuth aplica la misma regla al completar la página.
 - **TikTok:** `GET open.tiktokapis.com/v2/user/info/` (Bearer).
 
-**Tests**: 76 unitarios (`test/unit/modules/connected-accounts/`: 48 previos de Meta + 28 del OAuth de LinkedIn) y tres flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir), `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso y `test/linkedin-oauth.e2e-spec.ts` con cliente de LinkedIn falso (start → callback 302 → sesión sin tokens → completar organización → cuenta `LINKEDIN_OAUTH` cifrada → refresh automático → expiración sin refresh token → desconexión; verifica cifrado en reposo y no reuso del state).
+**Tests**: 82 unitarios en 19 archivos (`test/unit/modules/connected-accounts/`) y tres flujos e2e: `test/connected-accounts.e2e-spec.ts` (conectar → listar sin secretos → desvincular → 404 → 400; verify con token falso → 400 sin persistir), `test/meta-oauth.e2e-spec.ts` con cliente de Meta falso y `test/linkedin-oauth.e2e-spec.ts` con cliente de LinkedIn falso (start → callback 302 → sesión sin tokens → completar organización → cuenta `LINKEDIN_OAUTH` cifrada → refresh automático → expiración sin refresh token → desconexión; verifica cifrado en reposo y no reuso del state).
 
 ## 7. Módulo dispatch (superficie n8n)
 
@@ -736,9 +746,10 @@ incluso cuando uno falle. El `dispatchAttemptId` del claim es obligatorio en
 cada reporte: un reporte del intento anterior no puede cerrar ni reabrir la
 publicación.
 
-Superficie versionada por URI (`VersioningType.URI` de Nest): `dispatch` y
-todas las rutas `generations/*` (`text`, `copy`, `media`, `agent`) llevan `v1`;
-el resto del API del dashboard sigue sin versión.
+Superficie versionada por URI (`VersioningType.URI` de Nest): `dispatch`,
+todas las rutas `generations/*` (`text`, `copy`, `media`, `agent`) y
+`prompt-templates` llevan `v1` (ver §9.4); el resto del API del dashboard
+sigue sin versión, bajo `/api`.
 
 Auth máquina-a-máquina: `N8nApiKeyGuard` (header `x-api-key`, comparación
 `timingSafeEqual` sobre hashes SHA-256, fail-fast sin la env). Las rutas son
@@ -749,7 +760,10 @@ Reglas: el reclamo es atómico (`markProcessing` condicional con intento nuevo:
 si otro worker la tomó, se intenta con la siguiente); sin nada vencido responde
 200 con `{ publication: null, targets: [] }` (nunca 204): el flujo espera una
 señal explícita de "sin trabajo"; sin credenciales para algún canal no se
-reclama (400 visible, la pieza queda SCHEDULED para reintento); el reporte con
+reclama (400 visible, la pieza queda SCHEDULED para reintento). Como el
+claim revisa las credenciales de la pieza más antigua antes de reclamar y
+corta ahí, esa publicación sin cuenta bloquea a las siguientes vencidas en
+cada ciclo hasta conectar la cuenta o quitarle el target; el reporte con
 `metrics` las registra en la misma transacción (compatibilidad), pero el
 workflow de publicación ya no las envía.
 
@@ -759,8 +773,10 @@ workflow de publicación ya no las envía.
 idempotente y no compite con otro worker, así que no cambia estados ni bloquea
 publicaciones. Filtros del repositorio: target `SUCCESS`, plataforma
 `FACEBOOK | INSTAGRAM`, `externalPostId` no nulo, `publishedAt` dentro de los
-últimos 30 días (`METRICS_LOOKBACK_DAYS`) y sin `TargetMetric` en las últimas 6
-horas (`METRICS_REFRESH_HOURS`). Las credenciales se agrupan por marca y
+últimos 30 días (constante `METRICS_LOOKBACK_DAYS` del código, no una
+variable de entorno) y sin `TargetMetric` en las últimas 6 horas (constante
+`METRICS_REFRESH_HOURS`, tampoco configurable por `.env`). Las credenciales
+se agrupan por marca y
 plataforma; si una cuenta está desconectada o el token no se puede descifrar,
 se omite ese grupo con log y las demás marcas siguen. El endpoint de registro
 solo acepta snapshots de targets ya `SUCCESS`; no se mide lo que no se publicó.
@@ -792,10 +808,10 @@ puertos exportados por Publications. Los Insights IA sí se persisten en
 `AnalyticsInsight` (cache por marca) para no llamar a Gemini en cada visita.
 
 ```text
-GET /analytics/summary?brandId= → { totalPublications, byStatus,
+GET /api/analytics/summary?brandId= → { totalPublications, byStatus,
   totalImpressions, totalInteractions, engagementRate, byPlatform[] }
 
-POST /analytics/insights
+POST /api/analytics/insights
   body: { brandId, refresh?: boolean }
   → 200 {
       insight: {
@@ -834,8 +850,9 @@ consulta ni por cada cambio de datos:
   cuando el usuario abre la vista.
 - **`refresh: true`** fuerza el análisis, salvo dentro de los 10 min posteriores
   a la última generación (cooldown).
-- Un `Map` de promesas en vuelo aplica *single-flight* por marca en la
-  instancia: dos pestañas con cache frío comparten la misma llamada.
+- Un `Map` de promesas en vuelo aplica *single-flight* por marca y tipo de
+  petición en la instancia: dos pestañas con cache frío comparten la misma
+  llamada, pero una petición `refresh` no comparte vuelo con una automática.
 - Sin destinos con métricas se responde `422` sin gastar cuota.
 
 Gemini usa el mismo adaptador de texto (`LlmTextTask = ... | 'INSIGHTS'`) con
@@ -888,8 +905,8 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
 - `COPY`: genera 3 variantes con `title`, `copy`, `hashtags`, `cta`,
   `mediaPrompt` y `altText`; es el paso 1 de la UI (`/copy`) y también lo
   reutiliza el Agente. El `title` (≤200) prellena el título del borrador.
-- `REEL` solo aplica a Facebook/Instagram; el schema de `/copy` lo valida con
-  Zod (→ 400).
+- `REEL` solo aplica a Facebook/Instagram. Lo validan con Zod `/copy` y el
+  Agente (→ 400); `text` (IDEAS/BRIEF) no aplica esa regla hoy.
 - El prompt de sistema se arma con `Brand.name`, `aiTone`, `aiBrandVoice`,
   `aiTargetAudience`, `defaultHashtags`, `brandColors`, `visualStyle` y
   `websiteUrl` (`application/build-brand-prompt.ts`). `logoUrl` se omite a
@@ -913,7 +930,7 @@ para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
   `responseSchema` por modo; la respuesta se valida con Zod y se rechaza si no
   cumple.
 - El panel conserva el `model` real de cada variante (incluido el fallback); al
-  crear el borrador lo envía como `modelText` en `POST /publications`. Si el
+  crear el borrador lo envía como `modelText` en `POST /api/publications`. Si el
   texto se escribe manualmente, la BD guarda `"manual"` en vez de atribuirlo a
   un modelo.
 - Modelo primario `gemini-3.8-flash`; si responde 404/429/5xx o una
@@ -1075,10 +1092,10 @@ response: { url, key, model, contentType, mediaType }
   negativo, antes de llamar a fal y sin gastar créditos. El
   preflight `assertConfigured(brandId)` es asíncrono y corre antes de fal; si la
   marca no existe se responde `404` antes de gastar créditos.
-- **Persistencia:** el `DRAFT` se crea con `POST /publications` enviando
+- **Persistencia:** el `DRAFT` se crea con `POST /api/publications` enviando
   `mediaUrl`, `mediaType`, `modelText` y `modelMedia` (id real del modelo de
   fal). La biblioteca filtra por `modelMedia`, así que una subida manual no
-  aparece como media generada. `PATCH /publications/:id` acepta
+  aparece como media generada. `PATCH /api/publications/:id` acepta
   `modelMedia: null` para limpiar la atribución al reemplazar una media de IA
   por un archivo manual. Si se usó una plantilla, también se envía
   `promptTemplateId` para dejarla auditada en la publicación.
@@ -1095,7 +1112,7 @@ guardado:
 ```text
 POST /api/v1/generations/agent
 body: { brandId, prompt, platform, format, mediaType?, templateId? }
-response 201: Publication (DRAFT)   // mismo formato que POST /publications
+response 201: Publication (DRAFT)   // mismo formato que POST /api/publications
 ```
 
 Reglas de entrada: `prompt`, `platform` y `format` son obligatorios; `REEL`
@@ -1115,7 +1132,8 @@ Etapas dentro del mismo request:
 2. **Media**: `MediaGenerator` (`FalMediaGenerator`) llama a la API de cola de
    fal.ai (`queue.fal.run`): encola, consulta el estado con
    `FAL_POLL_INTERVAL_MS` hasta `COMPLETED` y recién ahí lee el resultado. El
-   prompt parte del `mediaPrompt` de la variante (o del copy si viene vacío) y
+   prompt parte del `mediaPrompt` de la variante (obligatorio: el parser lo
+   exige no vacío y nunca se usa el copy como respaldo) y
    se enriquece con `buildMediaPrompt` usando la identidad visual de la marca;
    `REEL` → video `9:16` de 5 s por defecto, `FEED` → imagen `1:1`. El modo
    Agente no expone las opciones de video de `/media` (`duration`, `aspectRatio`,
@@ -1196,6 +1214,9 @@ Cada marca puede definir plantillas reutilizables con instrucciones de texto y
 de media. Se siembran 5 plantillas base al crear una marca nueva (Lanzamiento,
 Promoción, Educativo, Testimonio y Evento); las marcas existentes pueden
 crearlas desde `/dashboard/prompts` con `POST /api/v1/prompt-templates/seed-defaults`.
+La siembra es idempotente por nombre: crea solo las plantillas base que
+faltan, así que un intento anterior que falló a medias se puede completar
+volviéndola a ejecutar.
 
 ```text
 GET    /api/v1/prompt-templates?brandId=
@@ -1264,7 +1285,7 @@ El logo de una marca y la media manual de una publicación ya no se piden como
 URL: el dashboard sube el archivo real y el backend lo guarda en R2.
 
 ```text
-POST /uploads?kind=brand-logo|publication-media&brandId=<opcional>
+POST /api/uploads?kind=brand-logo|publication-media&brandId=<opcional>
   header: Cookie de sesión (guard JWT global)
   body: multipart/form-data con `file`
   → 201 {
@@ -1278,18 +1299,20 @@ POST /uploads?kind=brand-logo|publication-media&brandId=<opcional>
 Reglas:
 
 - `brand-logo`: solo PNG/JPG/WebP/GIF, máximo 5 MB. El `logoUrl` devuelto se
-  envía después en `POST/PATCH /brands`.
+  envía después en `POST/PATCH /api/brands`.
 - `publication-media`: imágenes PNG/JPG/WebP/GIF hasta 25 MB o videos
   MP4/MOV/WebM hasta 100 MB. La URL devuelta se envía como `mediaUrl` al crear
   o editar el borrador.
 - El tipo real se valida con `file-type` por magic bytes, no solo por el
   `Content-Type` del navegador. Un archivo desconocido → 400; demasiado grande
   → 413.
-- El archivo se escribe temporalmente en `/tmp`, se sube por stream a R2 y el
-  temporal se borra en un `finally` (Render free no tiene disco persistente).
-- Keys: `brands/{brandId}/logo/...` o
-  `brands/{brandId}/publications/...`; si la marca aún no existe al crear el
-  logo, `brands/logos/...`.
+- El archivo se escribe temporalmente en el directorio temporal del sistema
+  (`tmpdir()/postly-uploads`), se sube por stream a R2 y el temporal se borra
+  en un `finally` (Render free no tiene disco persistente).
+- Keys: `brands/{brandId}/logo/{YYYY}/{MM}/{uuid}.{ext}` o
+  `brands/{brandId}/publications/{YYYY}/{MM}/{uuid}.{ext}`; si la marca aún
+  no existe al crear el logo, `brands/logos/{YYYY}/{MM}/...`, y una media
+  manual sin `brandId` va a `publications/uploads/{YYYY}/{MM}/...`.
 - `brandId` se valida contra `BRANDS_REPOSITORY` cuando viene; marca
   inexistente → 404.
 - Reutiliza `MEDIA_STORAGE` (`R2MediaStorage.uploadFromStream`) y las mismas
@@ -1305,9 +1328,9 @@ default histórico del adaptador. Los secretos se guardan cifrados con
 `AES-256-GCM` y `ENCRYPTION_KEY` (mismo esquema que `ConnectedAccount`).
 
 ```text
-GET  /brands/:brandId/ai-settings        → { settings }  (vista segura, sin secretos)
-PUT  /brands/:brandId/ai-settings        → { settings }  (upsert; ADMIN)
-POST /brands/:brandId/ai-settings/verify → { valid, provider, detail } (ADMIN)
+GET  /api/brands/:brandId/ai-settings        → { settings }  (vista segura, sin secretos)
+PUT  /api/brands/:brandId/ai-settings        → { settings }  (upsert; ADMIN)
+POST /api/brands/:brandId/ai-settings/verify → { valid, provider, detail } (ADMIN)
      body: { provider: GEMINI | FAL | R2, ...credenciales opcionales }
 ```
 
@@ -1366,7 +1389,7 @@ inseguros y verificación sin persistir).
 - Unitarios en `test/unit/` como espejo de `src/` (nunca `.spec` junto al código);
   casos de uso con puertos stub tipados, sin DB. E2E en `test/*.e2e-spec.ts`
   (requieren `docker compose up -d`; secretos de prueba en `vitest.config.e2e.ts`).
-- Generación: 88 unitarios en `test/unit/modules/generation/` (prompt, parser,
+- Generación: 109 unitarios en 13 archivos (`test/unit/modules/generation/`; prompt, parser,
   casos de uso de texto y del agente, copy + hashtags, cadena Gemini → respaldo
   compatible con OpenAI, adaptadores fal.ai y R2 con `fetch`, cliente S3 y subida
   multipart mockeados) + e2e en
@@ -1379,7 +1402,7 @@ inseguros y verificación sin persistir).
   auth/archivo inválido) con `MEDIA_STORAGE` reemplazado por un fake.
 
 ```bash
-pnpm --filter api run start:dev     # backend en watch
+pnpm --filter api run dev           # backend en watch
 pnpm --filter api run test          # vitest unit
 pnpm --filter api run test:e2e      # e2e (DB levantada)
 pnpm --filter api run check-types   # tsc --noEmit

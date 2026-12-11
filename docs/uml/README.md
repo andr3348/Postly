@@ -9,7 +9,7 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 | Archivo | Ilustración del documento | Contenido |
 |---|---|---|
 | `01_arquitectura_componentes.puml` | Ilustración 3 | Componentes, módulos y servicios externos |
-| `02_casos_uso.puml` | Ilustración 4 | Actores y CU01–CU09 |
+| `02_casos_uso.puml` | Ilustración 4 | Actores y CU01–CU09 (numeración propia del resumen; ver nota de numeración abajo) |
 | `02b_casos_uso_procesos.puml` | Anexo de Ilustración 4 | Casos de uso agrupados por procesos, actores y relaciones `include`/`extend` |
 | `02c_casos_uso_marketing.puml` | Anexo de Ilustración 4 | Vista por actor MARKETING (P2 + envío a revisión + consulta) |
 | `02d_casos_uso_admin.puml` | Anexo de Ilustración 4 | Vista por actor ADMIN (hereda MARKETING + configuración, aprobación y reintento) |
@@ -24,7 +24,13 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 | `07_estados_publication.puml` | Ilustración 9 | Máquina de estados de `Publication` |
 | `08_paquetes_monorepo.puml` | Ilustración 10 | Monorepo, módulos y capas |
 | `08b_paquetes_modulo.puml` | Anexo de Ilustración 10 | Detalle de un módulo Clean Architecture |
-| `09_despliegue.puml` | Ilustración 11 | Topología multi-cloud: Cloudflare Worker, Render, Supabase, R2 y n8n en Oracle (fuente: `docs/deployment.md`) |
+| `09_despliegue.puml` | Ilustración 11 | Topología multi-cloud: Cloudflare Worker, Render, Supabase, R2 y n8n en Oracle Cloud Always Free (decidido y desplegado) (fuente: `docs/deployment.md`) |
+
+> **Numeración de casos de uso:** `02_casos_uso.puml` usa CU01–CU09 como
+> resumen (actores y frontera); `02b`–`02e` usan CU01–CU21 agrupados por
+> procesos (P1–P5) y por actor. Son numeraciones distintas a propósito: un
+> mismo código no significa lo mismo en ambos niveles, así que al citar un
+> CU hay que indicar de qué diagrama sale.
 
 ## Render
 
@@ -33,8 +39,11 @@ Con JBang (instalado por SDKMAN) y Java 21:
 ```bash
 # desde la raíz de Postly
 # --java 21 es necesario para 02b (layout ELK)
-jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tsvg docs/uml/*.puml
-jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
+# PLANTUML_LIMIT_SIZE es obligatorio para los PNG: sin él, PlantUML recorta
+# el lienzo a 4096 px y los diagramas densos (03, 03b, 03c, 06, 08) salen
+# cortados a la derecha/abajo a 300 dpi. 16384 basta, salvo 03b (32768).
+PLANTUML_LIMIT_SIZE=16384 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tsvg docs/uml/*.puml
+PLANTUML_LIMIT_SIZE=16384 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
 ```
 
 Si se requiere más resolución para el expediente:
@@ -71,8 +80,11 @@ PLANTUML_LIMIT_SIZE=8192 jbang --java 21 net.sourceforge.plantuml:plantuml:1.202
   implementadas en `publication.entity.ts`, `ApprovePublicationUseCase`,
   `RejectPublicationUseCase`, `RetryPublicationUseCase` y `ReportTargetUseCase`.
 - **Despliegue:** topología de ejecución multi-cloud según `docs/deployment.md`
-  (Cloudflare Worker + Render + Supabase + R2 + n8n en Oracle Cloud Always Free);
-  no estructura de código. La arquitectura (`01`) es la vista lógica.
+  (Cloudflare Worker + Render + Supabase + R2 + n8n en Oracle Cloud Always
+  Free, decisión cerrada y desplegado); no estructura de código. La
+  arquitectura (`01`) es la vista lógica. Ojo: n8n no se conecta a R2 en
+  ninguna de las dos vistas; publica la `mediaUrl` pública que ya almacenó
+  el API.
 
 ### Operaciones (métodos) en el diagrama de clases
 

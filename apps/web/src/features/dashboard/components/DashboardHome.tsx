@@ -112,9 +112,9 @@ function HomeSummary({ brandId }: { brandId: string }) {
       isPositive: true,
     },
     {
-      title: "Canales sincronizados",
+      title: "Canales con métricas",
       value: `${connected} de ${PLATFORMS.length}`,
-      change: pending > 0 ? `${pending} por conectar` : "todos conectados",
+      change: pending > 0 ? `${pending} sin métricas` : "todos con métricas",
       isPositive: pending === 0,
     },
   ];
@@ -125,7 +125,7 @@ function HomeSummary({ brandId }: { brandId: string }) {
       name,
       Icon,
       connected: synced,
-      status: synced ? "Conectado" : "Pendiente",
+      status: synced ? "Con métricas" : "Sin métricas",
     };
   });
 
@@ -202,48 +202,36 @@ function HomeSummary({ brandId }: { brandId: string }) {
           </div>
         </div>
 
-        {/* Panel de Rendimiento / Insights de IA (Placeholder alineado a docs/frontend.md) */}
+        {/* Insights reales: viven en Informes (POST /analytics/insights).
+            La home no fabrica cifras: solo enlaza a ese análisis. */}
         <div className="lg:col-span-2 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-3xl p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
               <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
                 Insights Estratégicos con IA
               </h2>
-              <span className="text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400 px-2.5 py-1 rounded-full">
-                Vista previa
-              </span>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-5">
-              Análisis predictivo omnicanal generado para optimizar el alcance ·{" "}
-              <Link
-                href="/dashboard/analytics"
-                className="font-medium text-[#2d79f3] hover:underline"
-              >
-                abrir informes reales
-              </Link>
+              El análisis estratégico de tus métricas se genera en Informes,
+              con datos reales de la marca y aviso cuando están desactualizados.
             </p>
 
-            <div className="space-y-3.5">
-              <div className="p-4 rounded-2xl bg-gray-50/90 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-                <span className="text-xs font-semibold text-[#083A3D] dark:text-emerald-400 block mb-1">
-                  💡 Mejor momento de publicación
-                </span>
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                  Las publicaciones realizadas en Instagram y Facebook los
-                  martes y jueves entre las 11:00 AM y 1:00 PM han obtenido un
-                  28% más de interacción en el sector.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-gray-50/90 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-                <span className="text-xs font-semibold text-[#083A3D] dark:text-emerald-400 block mb-1">
-                  📈 Formato destacado
-                </span>
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                  El contenido con imágenes de productos y descripciones
-                  concisas aumentó el CTR en un 18.4% respecto al mes anterior.
-                </p>
-              </div>
+            <div className="p-4 rounded-2xl bg-gray-50/90 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
+              <span className="text-xs font-semibold text-[#083A3D] dark:text-emerald-400 block mb-1">
+                💡 Sin datos inventados
+              </span>
+              <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                Aquí solo verás los totales reales de arriba. Para ver
+                recomendaciones, tendencias y formatos destacados generados
+                por IA,{" "}
+                <Link
+                  href="/dashboard/analytics"
+                  className="font-medium text-[#2d79f3] hover:underline"
+                >
+                  abre Informes
+                </Link>
+                .
+              </p>
             </div>
           </div>
         </div>

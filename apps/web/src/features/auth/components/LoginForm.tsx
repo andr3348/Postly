@@ -143,7 +143,7 @@ export function LoginForm() {
           </div>
         </div>
 
-        {/* Fila: Mantener sesión activa y ¿Olvidó su contraseña? */}
+        {/* Fila: Mantener sesión activa (sin enlace de recuperación: aún no existe) */}
         <div className="flex flex-row items-center justify-between gap-2 my-2 text-xs sm:text-[13px]">
           <label className="flex items-center cursor-pointer select-none">
             <input
@@ -157,12 +157,6 @@ export function LoginForm() {
               Mantener sesión activa
             </span>
           </label>
-          <a
-            href="#forgot-password"
-            className="text-[#2070d6] dark:text-[#4294f8] hover:underline font-normal whitespace-nowrap"
-          >
-            ¿Olvidó su contraseña?
-          </a>
         </div>
 
         {/* Botón Acceder centrado */}

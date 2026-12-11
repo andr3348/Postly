@@ -40,6 +40,11 @@ note right of Postly
   de MARKETING (hereda sus permisos).
   Human-in-the-loop: ninguna pieza
   se publica sin aprobación de ADMIN.
+  La numeración CU01–CU09 de este resumen
+  es propia de este diagrama: los anexos
+  02b–02e usan otra (CU01–CU21 por procesos
+  y actores). No mezclar códigos entre
+  diagramas sin aclarar la fuente.
 end note
 
 note bottom of N

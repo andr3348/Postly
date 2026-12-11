@@ -20,23 +20,25 @@ Esta capa pertenece exclusivamente al **Next.js App Router** y sus rutas se nomb
 
 ### B. Capa de Negocio / Módulos (`src/features/`)
 
-Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `users`, `dashboard`, `brands`, `publications`, `library`, `analytics`):
+Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `users`, `dashboard`, `brands`,
+`publications`, `library`, `analytics`, `ai`, `ideas`, `prompts`, `uploads`,
+`ai-settings`, `connected-accounts`):
 
 - **`src/features/auth`:**
-  - Componentes de UI: `LoginForm.tsx` (incluye “Mantener sesión activa” y “¿Olvidó su contraseña?”), `ProfileCard.tsx` y `SessionsCard.tsx` (perfil y sesiones activas en `/dashboard/profile`). El alta pública no existe.
+  - Componentes de UI: `LoginForm.tsx` (incluye “Mantener sesión activa”; sin recuperación de contraseña, aún no implementada), `ProfileCard.tsx` y `SessionsCard.tsx` (perfil y sesiones activas en `/dashboard/profile`). El alta pública no existe.
   - Servicios API: `api.ts` (expone `login`, `getMe`, `logout`, `listAuthSessions`, `revokeAuthSession` y `revokeOtherAuthSessions`), `schemas.ts` (esquemas Zod).
-  - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth, se auto-sincroniza con `GET /auth/me` y reacciona al evento `postly:session-expired` limpiando el usuario local), `role-label.ts` (etiquetas en español para roles).
+  - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth, se auto-sincroniza con `GET /api/auth/me` y reacciona al evento `postly:session-expired` limpiando el usuario local), `role-label.ts` (etiquetas en español para roles).
 - **`src/features/users`:**
-  - `api.ts`: contrato tipado de `GET /users`, `POST /users`, desactivación, reactivación y auditoría, con caché invalidable.
-  - `components/UserForm.tsx` y `UsersManager.tsx`: alta y **edición** de cuentas. El selector de **marca** solo aparece para MARKETING (ADMIN es global); el listado incluye filtros por marca y rol, estado Activo/Inactivo, menú de acciones de tres puntos (Editar, Historial, Desactivar/Reactivar), desactivación con motivo, reactivación e historial (`GET /users/:id/audit`). La vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`; no existe acción de borrado.
+  - `api.ts`: contrato tipado de `GET /api/users`, `POST /api/users`, desactivación, reactivación y auditoría, con caché invalidable.
+  - `components/UserForm.tsx` y `UsersManager.tsx`: alta y **edición** de cuentas. El selector de **marca** solo aparece para MARKETING (ADMIN es global); el listado incluye filtros por marca y rol, estado Activo/Inactivo, menú de acciones de tres puntos (Editar, Historial, Desactivar/Reactivar), desactivación con motivo, reactivación e historial (`GET /api/users/:id/audit`). La vista se oculta y se bloquea para cualquier rol distinto de `ADMIN`; no existe acción de borrado.
 - **`src/features/dashboard`:**
   - `DashboardShell.tsx`: Cascarón orquestador responsive (soporte para colapso y menú móvil).
   - `DashboardSidebar.tsx`: Barra lateral flotante con bordes redondeados (`rounded-[28px]`), estado expandido y colapsado, logo de la marca activa (con inicial como fallback), visualización de avatar, nombre y rol del usuario, cierre de sesión y alternancia de tema. Los items “Configuración IA”, “Usuarios” y
   “Auditoría” solo aparecen con rol `ADMIN`.
-  - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /brands`). El backend filtra la lista: un usuario con marca solo ve la suya y el switcher la selecciona automáticamente.
+  - `DashboardNavbar.tsx`: Barra superior flotante con pestañas que navegan (`Analítica` → `/dashboard`, `Planificación` → `/dashboard/publications`) y selector de marcas con datos reales (`BrandSwitcher`, `GET /api/brands`). El backend filtra la lista: un usuario con marca solo ve la suya y el switcher la selecciona automáticamente.
   - `DashboardHome.tsx`: Vista principal con resumen de KPIs omnicanal e Insights con IA.
 - **`src/features/publications`:**
-  - `api.ts`: contrato de publicaciones, targets, métricas y bitácora (`GET /publications/:id/audit` y `GET /publications/audit`), con caché invalidable.
+  - `api.ts`: contrato de publicaciones, targets, métricas y bitácora (`GET /api/publications/:id/audit` y `GET /api/publications/audit`), con caché invalidable.
   - `components/AuditLogView.tsx`, `PublicationAuditSection.tsx` y `PublicationAuditTimeline.tsx`: vista ADMIN global, historial embebido en el detalle y línea de tiempo reutilizable; acciones, actor, estado origen/destino y motivo.
 - **`src/features/ai`:**
   - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (solo `IDEAS`), `/copy` (variantes de texto), `/media` (imagen/video fal + R2) y `/agent` (atajo encadenado API-only).
@@ -44,15 +46,15 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
   - `components/MediaGeneratorPanel.tsx`: paso 2; genera imagen/video, lo sube a R2 y actualiza la media del formulario.
   - `components/AiAssistantPanel.tsx`: panel de ideas para el editor; las ideas son acumulativas con "Más ideas". La pestaña Agente solo queda como compatibilidad API, no se usa en la UI nueva.
 - **`src/features/prompts`:**
-  - `api.ts`: contrato tipado de `GET/POST/PATCH/DELETE /v1/prompt-templates` y `POST .../seed-defaults`, con caché invalidable por marca.
+  - `api.ts`: contrato tipado de `GET/POST/PATCH/DELETE /api/v1/prompt-templates` y `POST .../seed-defaults`, con caché invalidable por marca.
   - `components/PromptsManager.tsx` y `PromptForm.tsx`: CRUD de plantillas por marca, activación/desactivación, carga de las 5 plantillas sugeridas y defaults de plataforma/formato/media.
 - **`src/features/library`:**
-  - `api.ts`: contrato tipado de `GET /publications/media` (solo publicaciones con media fal, paginadas de 24 en 24).
+  - `api.ts`: contrato tipado de `GET /api/publications/media` (solo publicaciones con media fal, paginadas de 24 en 24).
   - `components/MediaLibrary.tsx`: grid responsive con filtros por tipo, previews, paginación y modal de detalle; solo lectura y copia de URL.
 - **`src/features/uploads`:**
   - `api.ts`: `POST /uploads` multipart para logos de marca y media manual; devuelve la URL pública de R2, el `key` y el `mediaType` detectado.
 - **`src/features/ai-settings`:**
-  - `api.ts` y `schemas.ts`: contrato tipado de `GET/PUT /brands/:id/ai-settings` y `POST .../verify`, con la semántica `undefined` = conservar y `null` = limpiar.
+  - `api.ts` y `schemas.ts`: contrato tipado de `GET/PUT /api/brands/:id/ai-settings` y `POST .../verify`, con la semántica `undefined` = conservar y `null` = limpiar.
   - `components/AiSettingsManager.tsx` y `AiSettingsForm.tsx`: configuración por marca de Gemini, fal.ai y R2, con secretos enmascarados, prueba de conexión por proveedor y guardado único.
 - **Beneficio (Tesis):** Este enfoque refleja exactamente cómo NestJS divide sus responsabilidades en `apps/api/src/modules/`, permitiendo que frontend y backend evolucionen con el mismo lenguaje de dominio, previniendo el "código espagueti".
 
@@ -69,11 +71,11 @@ Aquí viven los componentes UI agnósticos, tokens y utilidades puras usadas tra
 El frontend delega por completo la seguridad y emisión de JWT al backend (tal como se define en `docs/backend.md`), mediante los siguientes mecanismos:
 
 1. **Proxy a la API:** `src/app/api/[...path]/route.ts` reenvía `/api/*` al backend (`API_ORIGIN`; en local `http://localhost:3001`) manteniendo el mismo origen. Reenvía cookies, body y `Set-Cookie` (access y refresh) para que la sesión funcione en Cloudflare Workers; no se usa un rewrite a otro dominio.
-2. **Peticiones Axios:** Los componentes usan el cliente central (`src/lib/api.ts`, axios con `withCredentials`) con interceptor de refresh-on-401. Ante un 401 intenta `POST /auth/refresh` una sola vez y reintenta la petición original. El refresh es **single-flight**: si varias peticiones fallan a la vez, todas comparten la misma promesa y solo se rota el refresh una vez. La respuesta de éxito de NestJS inyecta los tokens como cookies `HttpOnly` (`accessToken` y `refreshToken`) directamente en el navegador.
+2. **Peticiones Axios:** Los componentes usan el cliente central (`src/lib/api.ts`, axios con `withCredentials`) con interceptor de refresh-on-401. Ante un 401 intenta `POST /api/auth/refresh` una sola vez y reintenta la petición original. El refresh es **single-flight**: si varias peticiones fallan a la vez, todas comparten la misma promesa y solo se rota el refresh una vez. La respuesta de éxito de NestJS inyecta los tokens como cookies `HttpOnly` (`accessToken` y `refreshToken`) directamente en el navegador.
 3. **Middleware de Protección (`src/proxy.ts`):** Adaptado al estándar de Next.js 16.3.5 (que depreca `middleware.ts` en favor de `proxy.ts`). Intercepta cada solicitud y verifica la existencia de las cookies reales de NestJS. Redirige a `/login` si no hay sesión, y a `/dashboard` si el usuario intenta acceder al login estando logueado.
-4. **Cierre de Sesión real:** `logout()` llama a `POST /auth/logout` (público, revoca la sesión y borra las cookies en el backend), limpia el usuario local y navega a `/login`. Un server action mínimo (`clearAuthCookiesAction`) borra las cookies `HttpOnly` como respaldo si la llamada al backend falla por red, de modo que el proxy no deje al usuario atrapado en el dashboard.
-5. **Sesión Cliente y Sonda `/auth/me`:** Al autenticarse, el backend entrega `{ user: { id, email, name, role } }`. Si se accede directamente o se recarga la página, `useSessionUser()` en `src/features/auth/session.ts` consulta automáticamente la sonda protegida `GET /auth/me` para mantener el nombre y rol visibles en la barra lateral y en la vista de perfil. Si el refresh falla (sesión revocada desde otro dispositivo o refresh vencido), el cliente emite `postly:session-expired`; `session.ts` limpia el usuario local y redirige al login si estaba en el dashboard.
-6. **Multisesión en `/dashboard/profile`:** `SessionsCard` lista las sesiones activas (`GET /auth/sessions`), marca la actual y permite cerrar una (`DELETE /auth/sessions/:id`) o todas las demás (`POST /auth/sessions/revoke-others`). Si se cierra la sesión actual, el backend borra las cookies y el frontend limpia su estado y vuelve a `/login`. La revocación es inmediata porque el guard valida el `sid` contra la BD en cada petición.
+4. **Cierre de Sesión real:** `logout()` llama a `POST /api/auth/logout` (público, revoca la sesión y borra las cookies en el backend), limpia el usuario local y navega a `/login`. Un server action mínimo (`clearAuthCookiesAction`) borra las cookies `HttpOnly` como respaldo si la llamada al backend falla por red, de modo que el proxy no deje al usuario atrapado en el dashboard.
+5. **Sesión Cliente y Sonda `/auth/me`:** Al autenticarse, el backend entrega `{ user: { id, email, name, role, brandId } }`. Si se accede directamente o se recarga la página, `useSessionUser()` en `src/features/auth/session.ts` consulta la sonda protegida `GET /api/auth/me` cuando no hay usuario cacheado y la revalida periódicamente (single-flight, throttle de 60 s) aun con usuario cacheado, para mantener nombre, rol y marca visibles y frescos en la barra lateral y en la vista de perfil. Si el refresh falla (sesión revocada desde otro dispositivo o refresh vencido), el cliente emite `postly:session-expired`; `session.ts` limpia el usuario local y redirige al login si estaba en el dashboard.
+6. **Multisesión en `/dashboard/profile`:** `SessionsCard` lista las sesiones activas (`GET /api/auth/sessions`), marca la actual y permite cerrar una (`DELETE /api/auth/sessions/:id`) o todas las demás (`POST /api/auth/sessions/revoke-others`). Si se cierra la sesión actual, el backend borra las cookies y el frontend limpia su estado y vuelve a `/login`. La revocación es inmediata porque el guard valida el `sid` contra la BD en cada petición.
 
 ## 3. Convenciones frontend (alineadas al backend)
 
@@ -83,29 +85,29 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 - **Eventos de form**: `React.SubmitEvent` (`FormEvent` está deprecado en `@types/react`).
 - **`src/lib/api.ts`**: cliente axios (`withCredentials` + baseURL `/api`) con interceptor refresh-on-401 single-flight (un reintento) y `apiJson<T>` (errores → `ApiError` con mensaje, `code`, `model` y `retryable` en español; los componentes llaman vía la capa `api.ts` de cada feature). Si el refresh falla emite `postly:session-expired`. Verificado en vivo: login → cookies → refresh → `/me` 200/401 y multisesión (listar/revocar).
 - **Sin `any` en `catch`**: `unknown` + narrowing (`err instanceof Error`).
-- **Rol y marca solo en la vista ADMIN**: el alta pública no existe; solo `/dashboard/users` (`GET/POST /users`) permite elegir `ADMIN` o `MARKETING`. El backend exige marca para MARKETING, mantiene a ADMIN global y limpia la marca al promover un usuario a ADMIN.
+- **Rol y marca solo en la vista ADMIN**: el alta pública no existe; solo `/dashboard/users` (`GET/POST /api/users`) permite elegir `ADMIN` o `MARKETING`. El backend exige marca para MARKETING, mantiene a ADMIN global y limpia la marca al promover un usuario a ADMIN.
 - **Estilos de tema**: Paleta institucional en modo claro (fondo `#e9edf2`, texto `#083A3D`) y modo oscuro (fondo `#151922`, tarjetas `#232a3e`, texto blanco).
 
 ## 4. Mapa de vistas
 
 | Vista                              | Ruta                            | Estado        | Consume (backend)                                                                                  |
 | ---------------------------------- | ------------------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
-| Login institucional                | `/login`                        | Completado    | `POST /auth/login` — Set-Cookie + `{ user }`; `rememberMe` define cookie persistente vs de sesión |
-| Dashboard home (Shell + Resumen)   | `/dashboard`                    | Completado    | `GET /analytics/summary` — KPIs y canales reales; `not-found.tsx` global para rutas sin vista |
-| Perfil de usuario                  | `/dashboard/profile`            | Completado    | `GET /auth/me` (nombre y rol) + `GET /auth/sessions`, `DELETE /auth/sessions/:id` y `POST /auth/sessions/revoke-others` |
-| Usuarios (solo ADMIN)              | `/dashboard/users`              | Completado    | `GET /users` + `POST /users` (alta con `name`, `email`, `password`, `role`; `brandId` solo para MARKETING) + `PATCH /users/:id` (edición de nombre/rol/marca/contraseña) + `POST /users/:id/deactivate` (motivo opcional) + `POST /users/:id/reactivate` + `GET /users/:id/audit`; filtros por marca/rol, menú de acciones y cuentas que se desactivan, nunca se borran |
-| Marcas                             | `/dashboard/brands`             | Completado    | `GET /brands` para ambos roles; crear/editar/eliminar, logo (`POST /uploads?kind=brand-logo` + `PATCH /brands/:id`), paleta de colores y estilo visual solo ADMIN. MARKETING ve las tarjetas en modo lectura + contexto global (`BrandProvider`) que consume el switcher |
-| Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
-| Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
-| Crear publicación                  | `/dashboard/publications/new`   | Completado    | Flujo en 3 pasos: `/api/v1/generations/copy` (texto stateless) → `/api/v1/generations/media` (imagen/video fal + R2) → `POST /publications` (DRAFT de la marca activa con `modelText`/`modelMedia`). La media manual sigue usando `POST /uploads?kind=publication-media`; el Agente (`/api/v1/generations/agent`) queda como atajo API-only. Acepta handoff de un solo uso desde Ideas (`?idea=1` + `sessionStorage postly:idea-handoff`, leído en efecto tras hidratar): prellena brief/plantilla/plataforma/formato/media para que el usuario revise y pulse “Generar texto” |
+| Login institucional                | `/login`                        | Completado    | `POST /api/auth/login` — Set-Cookie + `{ user }`; `rememberMe` define cookie persistente vs de sesión |
+| Dashboard home (Shell + Resumen)   | `/dashboard`                    | Completado    | `GET /api/analytics/summary` — KPIs y canales reales; `not-found.tsx` global para rutas sin vista |
+| Perfil de usuario                  | `/dashboard/profile`            | Completado    | `GET /api/auth/me` (nombre y rol) + `GET /api/auth/sessions`, `DELETE /api/auth/sessions/:id` y `POST /api/auth/sessions/revoke-others` |
+| Usuarios (solo ADMIN)              | `/dashboard/users`              | Completado    | `GET /api/users` + `POST /api/users` (alta con `name`, `email`, `password`, `role`; `brandId` solo para MARKETING) + `PATCH /api/users/:id` (edición de nombre/rol/marca/contraseña) + `POST /api/users/:id/deactivate` (motivo opcional) + `POST /api/users/:id/reactivate` + `GET /api/users/:id/audit`; filtros por marca/rol, menú de acciones y cuentas que se desactivan, nunca se borran |
+| Marcas                             | `/dashboard/brands`             | Completado    | `GET /api/brands` para ambos roles; crear/editar/eliminar, logo (`POST /api/uploads?kind=brand-logo` + `PATCH /api/brands/:id`), paleta de colores y estilo visual solo ADMIN. MARKETING ve las tarjetas en modo lectura + contexto global (`BrandProvider`) que consume el switcher |
+| Publicaciones (bandeja por estado) | `/dashboard/publications?status=` | Completado | `GET /api/publications?brandId=&status=` + chips `?status=` sincronizados con la URL                                   |
+| Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /api/publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
+| Crear publicación                  | `/dashboard/publications/new`   | Completado    | Flujo en 3 pasos: `/api/v1/generations/copy` (texto stateless) → `/api/v1/generations/media` (imagen/video fal + R2) → `POST /api/publications` (DRAFT de la marca activa con `modelText`/`modelMedia`). La media manual sigue usando `POST /api/uploads?kind=publication-media`; el Agente (`/api/v1/generations/agent`) queda como atajo API-only. Acepta handoff de un solo uso desde Ideas (`?idea=1` + `sessionStorage postly:idea-handoff`, leído en efecto tras hidratar): prellena brief/plantilla/plataforma/formato/media para que el usuario revise y pulse “Generar texto” |
 | Ideas (chat)                       | `/dashboard/ideas`              | Completado    | Chat de ideación con `POST /api/v1/generations/text` (`IDEAS`: plan de texto + plan de media + fuente `AI`/`REAL` según assets reales de la marca + objetivo + `reply` conversacional; `history` de sesión, `excludeIdeas` para “Más ideas”, chips de refinamiento deterministas (`Más cortas`, `Más cercanas`, `Con material real disponible`, `Enfocadas en comunidad`, sin arrastre de plataforma ni invención de precios) y “Variar” por tarjeta); “Usar esta idea” genera el brief con `mode: BRIEF` y pide confirmación antes de redirigir a `/dashboard/publications/new?idea=1` con handoff en `sessionStorage` (sin cortar-pegar, sin persistir nada). Métricas de tiempos (`ideas_generated → brief_generated → handoff_accepted → draft_created`) en `localStorage postly:idea-metrics` para la medición de tesis. Los rechazos fuera de alcance (`422` `AI_OUT_OF_SCOPE`) se muestran en una alerta ámbar “Fuera del alcance del asistente”, sin botón de reintento. |
-| Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /publications/:id` + `PATCH /publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
+| Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /api/publications/:id` + `PATCH /api/publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
-| Auditoría (solo ADMIN)             | `/dashboard/audit`              | Completado    | `GET /publications/audit?limit=100` (ADMIN global ve todas las marcas; ADMIN scopeado solo la suya) + `GET /publications/:id/audit` (filtros `action`, `actorUserId` y `status` disponibles en la API); timeline inmutable de eventos y acceso desde el detalle |
-| Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | `GET /brands/:id/accounts` para ambos roles; conectar/renovar/desvincular (OAuth de Meta y LinkedIn, CRUD anidado, `POST /verify` manual) solo ADMIN. MARKETING ve el estado y los badges `EXPIRED` en modo lectura |
-| Plantillas IA                     | `/dashboard/prompts`            | Completado    | `GET /v1/prompt-templates?brandId=` + `POST`/`PATCH`/`DELETE` de plantillas por marca + `POST /v1/prompt-templates/seed-defaults`; defaults opcionales de plataforma/formato/media |
-| Configuración de IA (solo ADMIN)   | `/dashboard/ai-settings`        | Completado    | `GET /brands/:id/ai-settings` + `PUT` (claves/modelos de Gemini, fal.ai y R2 por marca) + `POST .../verify` por proveedor. Secretos cifrados y nunca devueltos; MARKETING no ve la vista |
-| Analytics                          | `/dashboard/analytics`          | Completado    | `GET /analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /analytics/insights` (Gemini cacheado por hash); la tarjeta respeta `retryable` y oculta “Reintentar” en rechazos no reintentables |
+| Auditoría (solo ADMIN)             | `/dashboard/audit`              | Completado    | `GET /api/publications/audit?limit=100` (ADMIN es global: ve todas las marcas) + `GET /api/publications/:id/audit` (filtros `action`, `actorUserId` y `status` disponibles en la API); timeline inmutable de eventos y acceso desde el detalle |
+| Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | `GET /api/brands/:id/accounts` para ambos roles; conectar/renovar/desvincular (OAuth de Meta y LinkedIn, CRUD anidado, `POST /verify` manual) solo ADMIN. MARKETING ve el estado y los badges `EXPIRED` en modo lectura |
+| Plantillas IA                     | `/dashboard/prompts`            | Completado    | `GET /api/v1/prompt-templates?brandId=` + `POST`/`PATCH`/`DELETE` de plantillas por marca + `POST /api/v1/prompt-templates/seed-defaults`; defaults opcionales de plataforma/formato/media |
+| Configuración de IA (solo ADMIN)   | `/dashboard/ai-settings`        | Completado    | `GET /api/brands/:id/ai-settings` + `PUT` (claves/modelos de Gemini, fal.ai y R2 por marca) + `POST .../verify` por proveedor. Secretos cifrados y nunca devueltos; MARKETING no ve la vista |
+| Analytics                          | `/dashboard/analytics`          | Completado    | `GET /api/analytics/summary` (brandId del switcher) — KPIs, pipeline por estado y barras por canal con Shadcn cards + Recharts; Insights Estratégicos con `POST /api/analytics/insights` (Gemini cacheado por hash); la tarjeta respeta `retryable` y oculta “Reintentar” en rechazos no reintentables |
 
 Sin vista: `/dispatch` (superficie máquina de n8n, sin UI).
 
@@ -123,7 +125,7 @@ contenido) para que el logo reaccione al switcher y a las ediciones.
 - `addTarget(id, platform)` no envía `format`: el backend aplica el default
   (video de Facebook/Instagram → `REEL`; resto → `FEED`).
   `updateTargetFormat(id, platform, format)` hace
-  `PATCH /publications/:id/targets/:platform` y solo se ofrece en
+  `PATCH /api/publications/:id/targets/:platform` y solo se ofrece en
   `DRAFT`/`PENDING_APPROVAL` (antes de programar).
 - El selector solo aparece para `VIDEO` en Facebook/Instagram; las imágenes y
   las demás plataformas muestran el badge de formato sin edición.
@@ -155,14 +157,14 @@ La creación (`/dashboard/publications/new`) usa tres pasos en la misma vista:
   negativo se suma a la dirección de arte del prompt final y también se envía
   como `negative_prompt`; los modelos que no lo soportan usan la indicación del
   prompt.
-- **Paso 3 — `PublicationForm`:** revisar/editar y `POST /publications` con
+- **Paso 3 — `PublicationForm`:** revisar/editar y `POST /api/publications` con
   `modelText` y `modelMedia`. La biblioteca lista solo publicaciones con
   `modelMedia`, es decir, media generada por IA.
 
 En el editor (`/dashboard/publications/:id/edit`) se mantiene
 `AiAssistantPanel` en modo Ideas (sin Agente) y se agrega
 `MediaGeneratorPanel` para regenerar la media del borrador; guardar hace
-`PATCH /publications/:id`.
+`PATCH /api/publications/:id`.
 
 - **Copy y media son stateless:** no crean publicaciones ni escriben en la base
   de datos. El `DRAFT` se crea recién en el paso 3. El modo Agente
@@ -181,9 +183,9 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
 - El formulario manual (`PublicationForm`) expone **Título (opcional)**,
   **Descripción** (el campo `copy`, que es la caption pública), **media como
   archivo local** (imagen hasta 25 MB o video hasta 100 MB) y tipo. Al guardar,
-  el frontend sube el archivo a `POST /uploads?kind=publication-media` y usa la
+  el frontend sube el archivo a `POST /api/uploads?kind=publication-media` y usa la
   URL pública de R2 como `mediaUrl`; ya no se pide una URL manual. El logo de
-  la marca se sube igual con `POST /uploads?kind=brand-logo` (PNG/JPG/WebP/GIF
+  la marca se sube igual con `POST /api/uploads?kind=brand-logo` (PNG/JPG/WebP/GIF
   hasta 5 MB) y se guarda en `Brand.logoUrl`.
 
 ### 4.3 Editor unificado (crear/editar)
@@ -196,19 +198,19 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
   agrega `MediaGeneratorPanel` para regenerar la media y precarga todos los
   campos (incluido el título). Solo se edita `DRAFT`: si el estado avanzó,
   muestra un aviso con enlace al detalle.
-- Guardar hace `PATCH /publications/:id` con `updateDraftFormSchema`, invalida
+- Guardar hace `PATCH /api/publications/:id` con `updateDraftFormSchema`, invalida
   el caché de publicaciones y vuelve al detalle. El botón "Editar borrador" del
   detalle es ahora un `Link` a esta vista (visible para dueño/ADMIN en `DRAFT`).
 
 ### 4.4 Conexión de Meta y LinkedIn por OAuth
 
 - Botones separados por plataforma (estilo Metricool). **Facebook** lanza
-  `GET /brands/:id/accounts/meta/oauth/start` y navega con
+  `GET /api/brands/:id/accounts/meta/oauth/start` y navega con
   `window.location.assign` al diálogo de Meta. **Instagram** no inicia OAuth:
   queda deshabilitado hasta que haya Facebook conectado y usa
-  `POST /brands/:id/accounts/instagram/from-facebook` con el Page token ya
+  `POST /api/brands/:id/accounts/instagram/from-facebook` con el Page token ya
   guardado.
-- **LinkedIn** lanza `GET /brands/:id/accounts/linkedin/oauth/start`, navega a
+- **LinkedIn** lanza `GET /api/brands/:id/accounts/linkedin/oauth/start`, navega a
   `linkedin.com` y vuelve a `/dashboard/accounts` con
   `linkedin_session`/`linkedin_brand` (o `linkedin_error`). El manager consulta
   la sesión (sin tokens) y abre **siempre** `LinkedInOrgPicker` para confirmar
@@ -290,13 +292,13 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
   no ADMIN ven que solo un administrador puede reintentar. LinkedIn/TikTok no
   tienen reintento en esta fase.
 - El backend es la autoridad: aunque la UI oculte el botón, el endpoint
-  `POST /publications/:id/retry` valida estado, plataforma, fallo seguro y
+  `POST /api/publications/:id/retry` valida estado, plataforma, fallo seguro y
   límite de intentos (ver `docs/backend.md` §7).
 
-### 4.5 Biblioteca de medios (`/dashboard/library`)
+### 4.6 Biblioteca de medios (`/dashboard/library`)
 
 - Vista **solo lectura** de la media generada por fal.ai. Consume
-  `GET /publications/media?brandId=&mediaType=&page=&limit=24` con la marca
+  `GET /api/publications/media?brandId=&mediaType=&page=&limit=24` con la marca
   activa del `BrandSwitcher`; el backend solo devuelve publicaciones con
   `modelMedia != null`, de la más reciente a la más antigua.
 - Chips **Todos / Imágenes / Videos** sincronizados con
@@ -312,7 +314,7 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
   generada en el paso 2 de creación o en el editor. El estado vacío lo explica
   y enlaza a `/dashboard/publications/new`.
 
-### 4.6 Configuración de IA por marca (`/dashboard/ai-settings`)
+### 4.7 Configuración de IA por marca (`/dashboard/ai-settings`)
 
 - Vista exclusiva de **ADMIN** (el ítem del sidebar se oculta para MARKETING;
   la API también responde 403 a mutaciones de otras cuentas). Usa la marca
@@ -330,13 +332,13 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
   secretos. La prioridad efectiva es `DB → .env → default` (ver
   `docs/backend.md` §11).
 
-### 4.7 Plantillas IA (`/dashboard/prompts`)
+### 4.8 Plantillas IA (`/dashboard/prompts`)
 
 - Vista por marca para crear, editar, activar/desactivar y eliminar plantillas
   de prompt. Cada plantilla define `textPrompt`, `mediaPrompt` y defaults
   opcionales (`defaultPlatform`, `defaultFormat`, `defaultMediaType`).
 - Si la marca no tiene plantillas, la vista ofrece **Cargar plantillas
-  sugeridas** (`POST /v1/prompt-templates/seed-defaults`). Las marcas nuevas
+  sugeridas** (`POST /api/v1/prompt-templates/seed-defaults`). Las marcas nuevas
   reciben 5 plantillas base al crearse.
 - En la creación de publicaciones, el selector de plantilla del paso 1 envía
   `templateId` a `/generations/copy` y usa el `mediaPrompt` de la plantilla como
@@ -346,16 +348,16 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
 - Los cambios invalidan la caché de plantillas de la marca, así que el selector
   de creación ve la lista actualizada sin recargar la página.
 
-### 4.8 Auditoría de publicaciones (`/dashboard/audit`)
+### 4.9 Auditoría de publicaciones (`/dashboard/audit`)
 
-- Vista exclusiva de **ADMIN**. El ADMIN bootstrap global (`brandId = null`) ve
-  eventos de todas las marcas; un ADMIN con marca solo ve la suya. El backend
-  vuelve a validar rol y marca en cada consulta.
+- Vista exclusiva de **ADMIN**. El ADMIN es siempre global (`brandId = null`):
+  ve eventos de todas las marcas (no existen ADMIN con marca asignada). El
+  backend vuelve a validar el rol en cada consulta.
 - `PublicationAuditTimeline` muestra acción (`CREATED`, `SUBMITTED`, `APPROVED`,
   `REJECTED`, `RETRIED`, `DISPATCHED`, `REPORTED`, `EXPIRED`), fecha, actor
   humano o «Sistema» para procesos de n8n/lease, transición de estado y motivo.
 - El detalle de una publicación incluye `PublicationAuditSection` con su
-  historial cronológico; la vista global usa `GET /publications/audit`.
+  historial cronológico; la vista global usa `GET /api/publications/audit`.
 - La bitácora es inmutable desde la aplicación: no hay endpoints de edición ni
   borrado; se escribe en la misma transacción que cada transición.
 
@@ -363,10 +365,15 @@ En el editor (`/dashboard/publications/:id/edit`) se mantiene
 
 Pestaña **Analytics** con dos capas:
 
-**a) Muestra de datos.** Gráficos de:
+**a) Muestra de datos.** La vista renderiza, desde `GET /api/analytics/summary`:
 
-- Métricas de publicaciones: impresiones, clics, reacciones, tasa de engagement (LinkedIn API o registradas tras la publicación → modelo `TargetMetric`, ver `docs/database.md`).
-- Métricas operativas: posts generados vs. aprobados, tiempo promedio de generación, volumen por canal.
+- KPIs del periodo/marca: publicaciones totales, impresiones, interacciones y tasa de engagement (último snapshot por destino → modelo `TargetMetric`, ver `docs/database.md`);
+- pipeline por estado de publicación;
+- barras de impresiones/interacciones por canal (Recharts).
+
+No existen hoy gráficos de series temporales por destino ni métricas
+operativas (posts generados vs. aprobados, tiempo promedio de generación):
+el backend no publica esos agregados y la vista no los muestra.
 
 **b) Interpretación de datos (el componente estrella de IA).** El backend envía el
 resumen agregado de Analytics (KPI, pipeline y rendimiento por canal) a Gemini,
@@ -384,7 +391,7 @@ causas que el agregado no demuestra.
 **Decisión de librería:** Shadcn UI **no es** un motor de gráficos — sus componentes `chart` (`ui.shadcn.com/docs/components/base/chart`) son envoltorios declarativos sobre **Recharts** (hoy Recharts v3). Por tanto el stack es **Shadcn UI (shell: cards, tabs, theming) + Recharts (motor de render, vía primitivas `chart` de Shadcn) + Tailwind**. Se descarta Chart.js: API imperativa y sin integración de primera clase con el theming Shadcn, mientras Recharts es React declarativo y el camino oficialmente documentado por Shadcn. Estado: **instalado y en uso** (capa a: KPIs + pipeline por estado + barras impresiones/interacciones por canal en `/dashboard/analytics`; series por destino quedan para la fase fina — el backend aún no publica ese endpoint; capa b: **implementada**).
 
 **Implementación de la capa b (`StrategicInsightsCard`).** La tarjeta se ubica
-entre los KPIs y los gráficos y consume `POST /analytics/insights` con la marca
+entre los KPIs y los gráficos y consume `POST /api/analytics/insights` con la marca
 activa. Muestra:
 
 - un titular corto y un resumen ejecutivo interpretando los gráficos;
@@ -402,5 +409,7 @@ Gemini. El texto generado es una interpretación del agregado (no series
 temporales): el prompt prohíbe inventar horarios, tendencias o causas.
 
 ```bash
-pnpm --filter web run dev     # frontend en desarrollo
+pnpm --filter web run dev          # frontend en desarrollo
+pnpm --filter web run check-types  # tsc --noEmit (lo corre turbo en la raíz)
+pnpm --filter web run lint         # eslint
 ```

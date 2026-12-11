@@ -2,8 +2,8 @@ import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 
 /**
  * Cliente HTTP base del frontend (axios). Todas las llamadas a la API (vía
- * el rewrite `/api/*` de `next.config.ts`, mismo origen: sin CORS) pasan por
- * aquí para heredar credenciales + rotación silenciosa.
+ * el proxy same-origin `/api/*` de `src/app/api/[...path]/route.ts`: sin CORS)
+ * pasan por aquí para heredar credenciales + rotación silenciosa.
  */
 export interface ApiErrorMetadata {
   readonly code?: string | null;

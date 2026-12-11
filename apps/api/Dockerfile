@@ -19,9 +19,6 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/database/package.json packages/database/
-COPY packages/eslint-config/package.json packages/eslint-config/
-COPY packages/typescript-config/package.json packages/typescript-config/
-COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile
 
 COPY . .

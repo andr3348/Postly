@@ -43,7 +43,7 @@ C --> N8N : 200 {publication, targets}
 N8N -> Meta : publica cada target\n(Facebook / Instagram)
 Meta --> N8N : externalPostId / URL\no error
 
-N8N -> C : POST /dispatch/targets/:id/report\nx-api-key
+N8N -> C : POST /api/v1/dispatch/targets/:id/report\nx-api-key
 C -> Report : execute(dispatchAttemptId, status, metrics)
 Report -> UoW : run(tx)
 UoW -> UoW : lockPublication(id)\nSELECT ... FOR UPDATE
@@ -52,10 +52,10 @@ UoW --> Report : Publication + terminal
 Report --> C : resultado
 C --> N8N : 200
 
-alt Faltan targets PENDING
-  N8N --> N8N : continúa con el siguiente target
-else Todos reportados
-  N8N --> N8N : PUBLISHED / PARTIAL / FAILED
+alt Aún quedan targets PENDING
+  C --> N8N : 200 (la publicación sigue PROCESSING)
+else Contrato terminado
+  C --> N8N : 200 con el estado recalculado\npor el backend: PUBLISHED /\nPARTIAL / FAILED
 end
 
 note over C, Claim
@@ -68,6 +68,15 @@ note over Report, UoW
   Reporte con intento viejo → 409.
   Un duplicado con el mismo estado
   es idempotente.
+end note
+
+note over N8N, C
+  Flujos hermanos no detallados aquí:
+  el webhook publish-now (API → n8n)
+  despierta este mismo claim, y
+  Collect Metrics usa GET
+  /api/v1/dispatch/metrics-targets +
+  POST .../targets/:id/metrics.
 end note
 
 @enduml

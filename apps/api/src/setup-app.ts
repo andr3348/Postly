@@ -7,7 +7,8 @@ import { VersioningType, type INestApplication } from '@nestjs/common';
  */
 export function setupApp(app: INestApplication): void {
   // Versionado por URI solo para controllers que declaren `version`
-  // (hoy: dispatch → /api/v1/dispatch/*). El resto del API sigue en /api.
+  // (hoy: dispatch, generations y prompt-templates → /api/v1/*).
+  // El resto del API sigue en /api.
   app.enableVersioning({ type: VersioningType.URI });
   // Cookies HttpOnly = transporte de los JWT (ver modules/auth).
   app.use(cookieParser());

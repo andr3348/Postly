@@ -57,6 +57,7 @@ export class ConnectedAccountsController {
   }
 
   @Post('verify')
+  @HttpCode(HttpStatus.OK)
   @UseGuards(AdminGuard)
   async verifyAccount(
     @Param('brandId') brandId: string,

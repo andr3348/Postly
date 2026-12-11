@@ -8,8 +8,9 @@ import {
 } from '../domain/ports/prompt-templates.repository.js';
 
 /**
- * Crea las plantillas base de una marca. Es idempotente: si la marca ya tiene
- * alguna plantilla (incluidas las creadas a mano), no inserta nada.
+ * Crea las plantillas base de una marca. Es idempotente por nombre: inserta
+ * solo las que faltan, sin duplicar las ya existentes. Así, si una siembra
+ * anterior quedó a medias, volver a ejecutarlo la completa.
  */
 @Injectable()
 export class SeedDefaultPromptTemplatesUseCase {
@@ -22,13 +23,15 @@ export class SeedDefaultPromptTemplatesUseCase {
     if (!(await this.templates.brandExists(brandId))) {
       throw new BrandNotFoundError(brandId);
     }
-    const existing = await this.templates.countByBrand(brandId);
-    if (existing > 0) {
-      return [];
-    }
+    const existingNames = new Set(
+      (await this.templates.findManyByBrand(brandId)).map((template) => template.name),
+    );
 
     const created: PromptTemplate[] = [];
     for (const [index, template] of DEFAULT_PROMPT_TEMPLATES.entries()) {
+      if (existingNames.has(template.name)) {
+        continue;
+      }
       created.push(
         await this.templates.create({
           ...template,

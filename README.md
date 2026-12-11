@@ -43,26 +43,26 @@ solo orquesta estas llamadas (sin lógica propia). Leyenda de estados:
 ```text
 MARKETING                          ADMIN                              n8n (x-api-key)
    |                                 |                                   |
-   |-- login: POST /auth/login       |                                   |
+   |-- login: POST /api/auth/login       |                                   |
    |   (cookies HttpOnly)            |                                   |
-   |-- crear: POST /publications     |                                   |
+   |-- crear: POST /api/publications     |                                   |
    |   --> DRAFT (generado, editable)|                                   |
-   |-- canales: POST /:id/targets    |                                   |
+   |-- canales: POST /api/publications/:id/targets    |                                   |
    |   (platform + format FEED/REEL) |                                   |
    |   --> (409 si duplica)          |                                   |
-   |-- enviar: POST /:id/submit      |                                   |
+   |-- enviar: POST /api/publications/:id/submit      |                                   |
    |   --> PENDING_APPROVAL          |                                   |
    |       (>= 1 canal, si no 400)   |                                   |
    |                                 |                                   |
    |                                 |-- bandeja:                        |
-   |                                 |   GET /publications               |
+   |                                 |   GET /api/publications               |
    |                                 |   ?status=PENDING_APPROVAL        |
-   |                                 |-- aprobar: POST /:id/approve      |
+   |                                 |-- aprobar: POST /api/publications/:id/approve      |
    |                                 |   --> SCHEDULED (+auditoría)      |
-   |                                 |-- rechazar: POST /:id/reject      |
+   |                                 |-- rechazar: POST /api/publications/:id/reject      |
    |                                 |   --> DRAFT (re-trabajo)          |
    |                                 |-- publicar ahora:                 |
-   |                                 |   POST /:id/publish-now           |
+   |                                 |   POST /api/publications/:id/publish-now           |
    |                                 |   --> SCHEDULED (now) + webhook   |
    |                                 |       n8n (x-webhook-secret)      |
    |                                 |                                   |
@@ -86,7 +86,7 @@ MARKETING                          ADMIN                              n8n (x-api
    |                                 |                                   |   POST /api/v1/dispatch/targets/:id/metrics
    |                                 |                                   |   --> TargetMetric (Analytics)
    |                                 |                                   |
-   |-- GET /analytics/summary (ambos roles: totales, engagement, por plataforma)
+   |-- GET /api/analytics/summary (ambos roles: totales, engagement, por plataforma)
 ```
 
 El webhook de "publicar ahora" solo despierta a n8n (header `x-webhook-secret`,
@@ -100,8 +100,8 @@ En Instagram ambos formatos (`FEED` y `REEL`) se publican como `REELS` con
 Facebook el formato sí elige el flujo (`/videos` o `video_reels`).
 
 **Caso extremo ADMIN** (todo lo de MARKETING, más): aprueba/rechaza/publica
-ahora, gestiona marcas (`/brands`), cuentas (`/brands/:id/accounts`, incluyendo
-desconectar `EXPIRED`) y usuarios (`/users`: alta, edición, desactivación con
+ahora, gestiona marcas (`/api/brands`), cuentas (`/api/brands/:id/accounts`, incluyendo
+desconectar `EXPIRED`) y usuarios (`/api/users`: alta, edición, desactivación con
 motivo, reactivación y auditoría; no hay borrado), y ve todo sin filtro de
 autor. El
 sistema es privado: no hay auto-registro; el primer ADMIN nace del seed y es
@@ -148,6 +148,7 @@ Postly/
 pnpm install
 cp packages/database/.env.example packages/database/.env
 cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
 docker compose up -d
 
 # Cliente Prisma + dist de @postly/database (el api los resuelve en runtime):
@@ -194,8 +195,8 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 - [x] Obj. 4: dashboard — prompt → preview → aprobación + Analytics/Insights.
       Hecho: Marcas, Cuentas y Publicaciones (bandeja, crear con asistente IA,
       detalle con flujo DRAFT → … → PUBLICADO y métricas) + vista Analytics —
-      contra los contratos reales (`GET /analytics/summary` + CORS con credenciales)
-      + **Insights Estratégicos por IA** (`POST /analytics/insights`): Gemini
+      contra los contratos reales (`GET /api/analytics/summary` + proxy same-origin)
+      + **Insights Estratégicos por IA** (`POST /api/analytics/insights`): Gemini
       interpreta KPIs y gráficos, con cache por hash en `AnalyticsInsight`,
       aviso de datos desactualizados y actualización manual con cooldown.
 - [ ] Obj. 5: n8n — **Facebook/Instagram completo; faltan LinkedIn/TikTok y
@@ -218,10 +219,10 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 ### 7.1 TODO — cierre del MVP (orden acordado)
 
 1. [x] **Vista Analytics** (`/dashboard/analytics`): la última vista planificada
-   (`docs/frontend.md` §4). Resumen con `GET /analytics/summary` + gráficos de
+   (`docs/frontend.md` §4). Resumen con `GET /api/analytics/summary` + gráficos de
    engagement por canal; **Shadcn + Recharts** ya instalados y en uso.
 2. [ ] **Pulido general** (post-MVP, sobre lo ya hecho): restricciones por rol
-   en `/brands` y `/brands/:id/accounts` **[hecho]**; gestión de usuarios con
+   en `/api/brands` y `/api/brands/:id/accounts` **[hecho]**; gestión de usuarios con
    desactivación/auditoría **[hecho]**; pendientes: paginación de la bandeja de
    publicaciones, cambio de contraseña propio y Swagger.
 3. [x] **Generación de ideas con Gemini (MVP)** — `POST /api/v1/generations/text`

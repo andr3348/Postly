@@ -23,7 +23,7 @@ POST /api/v1/dispatch/targets/:targetId/report
   body: {
     dispatchAttemptId: string,          // el del claim vigente
     status: "SUCCESS" | "FAILED",
-    stage?: "MEDIA_PREPARATION" | "PUBLISH",
+    stage: "MEDIA_PREPARATION" | "PUBLISH",    // obligatorio en FAILED; opcional en SUCCESS
     externalPostId?: string,            // obligatorio en SUCCESS
     externalPostUrl?: string,
     errorMessage?: string,              // obligatorio en FAILED (o error)
@@ -51,6 +51,12 @@ POST /api/v1/dispatch/targets/:targetId/metrics
 
 - Un claim vacío responde `200` con `{ publication: null, targets: [] }`; el
   workflow termina sin publicar.
+- Si la publicación vencida más antigua tiene un canal sin cuenta conectada,
+  el claim responde `400` (`MissingConnectedAccountError`) sin reclamar nada.
+  Como cada ciclo vuelve a tomar la misma pieza primero, ese `400` bloquea a
+  las siguientes vencidas hasta conectar la cuenta o quitarle el target: en
+  la práctica, no agendar destinos sin cuenta (los workflows actuales solo
+  publican en Facebook/Instagram).
 - El claim marca la publicación como `PROCESSING` con un lease de 15 minutos y
   genera un `dispatchAttemptId` nuevo. **Todos los reportes deben enviar ese
   mismo id**; uno de un intento anterior responde `409` y no toca la
@@ -101,23 +107,26 @@ El webhook:
 Después del claim, el workflow normaliza la respuesta, hace `Split Out` de
 `targets` y ramifica con `platform + format + mediaType`:
 
-- El nodo `Split Out` debe apuntar al campo `targets` y, si el flujo usa
-  `$json.targets.*` aguas abajo, configurar
-  `options.destinationFieldName = "targets"`. Sin eso, cada item sale como
-  `{ target, credentials }` y `$json.targets.target` queda vacío.
-- La alternativa es dejar el `Split Out` por defecto y cambiar las expresiones
-  de las ramas a `$json.target.*` y `$json.credentials.*`.
+- El snapshot ya trae el nodo `Split Out` configurado así: campo a dividir
+  `targets`, `include: allOtherFields` y
+  `options.destinationFieldName = "targets"`, de modo que cada item conserva
+  `publication` y agrega `targets: { target, credentials, caption }`. Si se
+  reconstruye el flujo a mano, hay que replicar esa configuración o cambiar
+  las expresiones de las ramas a `$json.target.*`/`$json.credentials.*`.
 - El `dispatchAttemptId` vive en la publicación del claim, no en cada target.
-  Los nodos de reporte deben leerlo con una expresión del nodo de claim, por
-  ejemplo `$('Claim').item.json.publication.dispatchAttemptId`, o propagarlo en
-  un nodo `Set` antes de la bifurcación.
+  Los nodos de reporte lo leen del item ya dividido, p. ej.
+  `$('Split Out').item.json.publication.dispatchAttemptId`. Ojo al copiar
+  ejemplos viejos: el nodo del claim en el snapshot se llama `HTTP Request`
+  (no `Claim`) y responde con `fullResponse`, así que su cuerpo llega en
+  `item.json.body.publication`; quien lea el claim directamente debe desenvolver
+  `body` primero.
 
 | Rama | Condición | Llamada |
 | --- | --- | --- |
 | Facebook Feed imagen | `FACEBOOK`, `FEED`, `IMAGE` | `POST /{page-id}/photos` (`url`, `caption`) |
 | Facebook Feed video | `FACEBOOK`, `FEED`, `VIDEO` | `POST /{page-id}/videos` (`file_url`, `description`) |
 | Facebook Reel | `FACEBOOK`, `REEL` | `video_reels` start → upload al `upload_url` con header `file_url` → finish (`video_state=PUBLISHED`) |
-| Instagram Feed imagen | `INSTAGRAM`, `FEED`, `IMAGE` | `POST /{ig-id}/media` (`image_url`) → `media_publish` |
+| Instagram Feed imagen | `INSTAGRAM`, `FEED`, `IMAGE` | `POST /{ig-id}/media` (`image_url`) → polling de estado (5 s × hasta 20) → `media_publish` |
 | Instagram Feed video | `INSTAGRAM`, `FEED`, `VIDEO` | `POST /{ig-id}/media` (`media_type=REELS`, `share_to_feed=true`) → polling → `media_publish` |
 | Instagram Reel | `INSTAGRAM`, `REEL` | `POST /{ig-id}/media` (`media_type=REELS`, `share_to_feed=true`) → polling → `media_publish` |
 
@@ -137,8 +146,9 @@ Notas de Meta (Graph API `v25.0`):
 - El upload de Reels acepta una URL pública en el header `file_url` de
   `rupload.facebook.com`; no se sube el binario por n8n.
 - Instagram exige crear el contenedor, esperar `status_code=FINISHED` y recién
-  entonces llamar a `media_publish`. El workflow espera 15 s y reintenta hasta
-  20 veces (5 minutos); si expira, reporta el target como `FAILED`.
+  entonces llamar a `media_publish`. Hay dos bucles de polling en el workflow:
+  el de video espera 15 s hasta 20 intentos (5 minutos) y el de imagen espera
+  5 s hasta 20 intentos; si expira, reporta el target como `FAILED`.
 - Meta ya no acepta `media_type=VIDEO` para videos de Instagram. Feed y Reel se
   crean con `media_type=REELS` y ambos usan `share_to_feed=true` para que
   aparezcan en el feed y en la pestaña Reels. La distinción `FEED`/`REEL` se
@@ -184,7 +194,7 @@ Ejemplo de mapeo del error crudo de Graph en el nodo de reporte:
 
 ```json
 {
-  "dispatchAttemptId": "{{ $('Claim').item.json.publication.dispatchAttemptId }}",
+  "dispatchAttemptId": "{{ $('Split Out').item.json.publication.dispatchAttemptId }}",
   "status": "FAILED",
   "stage": "PUBLISH",
   "errorMessage": "{{ $json.error.message }}",
@@ -205,10 +215,14 @@ Ejemplo de mapeo del error crudo de Graph en el nodo de reporte:
 `{ platforms: ["FACEBOOK" | "INSTAGRAM"] }`:
 
 - Solo acepta publicaciones `PARTIAL` o `FAILED`.
-- Solo selecciona targets `FAILED` con fallo clasificado como seguro y menos de
-  3 reintentos manuales.
-- Pone únicamente esos targets en `PENDING`, limpia su error y deja la
-  publicación en `SCHEDULED`. Los targets que ya salieron bien no se tocan.
+- Es todo-o-nada: todos los canales pedidos deben estar `FAILED`, con fallo
+  clasificado como seguro (reintentable) y menos de 3 reintentos manuales.
+  Si uno solo no cumple, la petición entera se rechaza (`409`, o `404` si el
+  canal no existe) y ningún target se reinicia.
+- Si pasa la validación, pone únicamente esos targets en `PENDING`, limpia su
+  error/`failure`, incrementa su `retryCount`, deja la publicación en
+  `SCHEDULED` y limpia el `dispatchAttemptId`. Los targets que ya salieron
+  bien no se tocan.
 - Reutiliza la aprobación original: no pide re-aprobación ni cambia
   `approvedBy`/`approvedAt`.
 - Despierta a n8n con el mismo webhook de “publicar ahora”; el cron de 1 minuto
@@ -329,6 +343,11 @@ El workflow local ya refleja este contrato:
   Meta. `FB Report OK` e `IG Report OK` envían el `externalPostUrl` resultante.
   Un fallo de estos nodos no se reporta como fallo de publicación: solo omite
   la URL (Instagram) o usa la construida (Facebook).
+- **Polling de imagen de Instagram**: nodos `IG Image Init`, `IG Image Wait`,
+  `IG Image Check`, `IG Image Status`, `IG Image Ready?` e `IG Image Failed?`.
+  Es el espejo del bucle de video pero con espera de 5 s (hasta 20 intentos)
+  antes de `media_publish`; si agota los intentos o el contenedor termina en
+  `ERROR`/`EXPIRED`, reporta `FAILED` con `stage=MEDIA_PREPARATION`.
 - **Normalizadores** (nodos `Code`): `FB Media Failure`, `FB Publish Failure`,
   `IG Media Failure` e `IG Publish Failure`. Extraen recursivamente el error de
   Graph desde `details.body.error` (HTTP Request v4.5) o desde
@@ -342,15 +361,19 @@ Mapeo de `stage`:
 | Nodo que falla | Stage |
 | --- | --- |
 | `FB Reel Start`, `FB Reel Upload` | `MEDIA_PREPARATION` |
-| `IG Container`, `IG Feed Video Container`, `IG Reel Container`, `IG Video Check`, `IG Video Failed?` | `MEDIA_PREPARATION` |
+| `IG Container`, `IG Feed Video Container`, `IG Reel Container`, `IG Video Check`, `IG Video Failed?`, `IG Image Check`, `IG Image Failed?` | `MEDIA_PREPARATION` |
 | `FB Publish`, `FB Feed Video`, `FB Reel Finish`, `IG Publish` | `PUBLISH` |
 
-El workflow quedó **publicado y activo** (35 nodos) con el `Schedule Trigger`
-explícito en 1 minuto. El 25/10/2026 se verificó contra un mock local de Graph:
-el webhook respondió `200`, la foto de Facebook se publicó con la caption
-`Título\n\nDescripción` y se reportó `externalPostId=page-mock-1_fb_photo_1`
-(`post_id`), mientras Instagram reportó `ig_media_3`. El cron también ejecutó
-claims vacíos sin error. Para pausarlo, desactívalo desde n8n.
+El **snapshot versionado** (`docs/n8n/post-content.workflow.json`) tiene hoy
+**41 nodos** y viaja con `active: false` a propósito: es un artefacto de
+importación (§5), y al importarlo hay que activarlo en la instancia. Incluye
+el bucle de polling de imagen de Instagram descrito arriba, además del de
+video. La verificación contra un mock local de Graph del 25/10/2026 (webhook
+`200`, foto de Facebook publicada con la caption `Título\n\nDescripción` y
+reportada `externalPostId=page-mock-1_fb_photo_1`, Instagram `ig_media_3`,
+claims vacíos sin error) se hizo sobre la versión entonces activa en la
+instancia local, de 35 nodos y previa al bucle de imagen: tras importar el
+snapshot vigente, conviene repetir esa comprobación de punta a punta.
 
 ## 8. Workflow `Collect Metrics`
 

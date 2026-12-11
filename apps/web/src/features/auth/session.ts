@@ -18,6 +18,42 @@ const STORAGE_KEY = "postly-user";
 
 const listeners = new Set<() => void>();
 
+/**
+ * Revalidación contra GET /auth/me: como `useSessionUser` se monta en varios
+ * componentes a la vez, un solo vuelo comparten la petición y, tras
+ * resolver, no se repite hasta pasados 60 s. Sin esto, un usuario cacheado
+ * (localStorage) nunca se revalidaba: rol/marca viejos en la UI hasta el
+ * próximo login. El backend sigue siendo la autoridad en cada respuesta.
+ */
+const REVALIDATE_AFTER_MS = 60_000;
+let lastValidatedAt = 0;
+let validationInFlight: Promise<void> | null = null;
+
+function revalidateSession(): Promise<void> {
+  if (validationInFlight !== null) {
+    return validationInFlight;
+  }
+  validationInFlight = getMe()
+    .then((me) => {
+      lastValidatedAt = Date.now();
+      saveSessionUser({
+        id: me.id,
+        email: me.email,
+        name: me.name,
+        role: me.role,
+        brandId: me.brandId ?? null,
+      });
+    })
+    .catch(() => {
+      // Si el token es inválido o no hay cookie, no hacer nada: el refresh
+      // y el evento de sesión expirada ya se encargan de limpiar.
+    })
+    .finally(() => {
+      validationInFlight = null;
+    });
+  return validationInFlight;
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -102,27 +138,15 @@ export function useSessionUser(): AuthUser | null {
   const user = useMemo(() => parseUser(raw), [raw]);
 
   useEffect(() => {
-    // Sin usuario, o con una sesión antigua sin `brandId`, sincronizar con
-    // GET /auth/me (las cookies de sesión siguen siendo la fuente de verdad).
-    if (!user || user.brandId === undefined) {
-      let isMounted = true;
-      getMe()
-        .then((me) => {
-          if (!isMounted) return;
-          saveSessionUser({
-            id: me.id,
-            email: me.email,
-            name: me.name,
-            role: me.role,
-            brandId: me.brandId ?? null,
-          });
-        })
-        .catch(() => {
-          // Si el token es inválido o no hay cookie, no hacer nada
-        });
-      return () => {
-        isMounted = false;
-      };
+    // Sin usuario, con una sesión antigua sin `brandId`, o con la última
+    // validación vencida (>60 s), sincronizar con GET /auth/me (las cookies
+    // de sesión siguen siendo la fuente de verdad).
+    const stale =
+      !user ||
+      user.brandId === undefined ||
+      Date.now() - lastValidatedAt > REVALIDATE_AFTER_MS;
+    if (stale) {
+      void revalidateSession();
     }
   }, [user]);
 
