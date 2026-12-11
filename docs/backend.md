@@ -720,7 +720,14 @@ POST /api/v1/dispatch/targets/:id/report  → dispatchAttemptId + status + stage
                                             recalcula PUBLISHED/PARTIAL/FAILED
                                             cuando no quedan PENDING (200; 409
                                             si el intento es viejo o el target
-                                            ya se reportó con otro estado)
+                                            ya se reportó con otro estado);
+                                            externalPostUrl es opcional en
+                                            SUCCESS (Instagram puede no leer
+                                            el permalink), pero si viene debe
+                                            ser HTTPS de la red del canal
+                                            (`isExternalPostUrlForPlatform`,
+                                            400 si no) porque la UI lo enlaza
+                                            como «Ver en <red>»
 GET  /api/v1/dispatch/metrics-targets?limit=50
                                           → targets SUCCESS de FB/IG con
                                             externalPostId que toca refrescar;
