@@ -1,23 +1,28 @@
 "use client";
 
-import { Suspense, use, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import {
   addTarget,
   approvePublication,
+  getPublication,
   getPublicationCached,
   getTargetsCached,
   getTargetMetricsCached,
   invalidatePublications,
+  listTargets,
   publishNow,
   rejectPublication,
   removeTarget,
   recordMetric,
   submitPublication,
   updateTargetFormat,
+  type Publication,
   type PublicationTarget,
 } from "@/features/publications/api";
+import { resolveExternalPostUrl } from "@/features/publications/external-post-url";
 import { invalidateAnalytics } from "@/features/analytics/api";
 import {
   formatLabel,
@@ -87,10 +92,45 @@ interface DetailProps {
 }
 
 function DetailInner({ id, version, onChanged }: DetailProps) {
-  const publication = use(getPublicationCached(id, version));
-  const targets = use(getTargetsCached(id, version));
+  const fetchedPublication = use(getPublicationCached(id, version));
+  const fetchedTargets = use(getTargetsCached(id, version));
   const { brands } = use(getBrandsCached());
   const user = useSessionUser();
+
+  // Snapshot en vivo: mientras n8n publica, un polling ligero refresca
+  // estado y canales sin remontar la vista (sin parpadeo de Suspense).
+  const [livePublication, setLivePublication] = useState<Publication | null>(null);
+  const [liveTargets, setLiveTargets] = useState<PublicationTarget[] | null>(null);
+  const publication = livePublication ?? fetchedPublication;
+  const targets = liveTargets ?? fetchedTargets;
+
+  const isDispatching =
+    publication.status === "SCHEDULED" || publication.status === "PROCESSING";
+  useEffect(() => {
+    if (!isDispatching) return;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const [freshPublication, freshTargets] = await Promise.all([
+          getPublication(id),
+          listTargets(id),
+        ]);
+        if (cancelled) return;
+        setLivePublication(freshPublication);
+        setLiveTargets(freshTargets);
+      } catch {
+        // Se conserva el último dato conocido; el siguiente tick reintenta.
+      }
+    };
+    const timer = window.setInterval(
+      () => void poll(),
+      publication.status === "PROCESSING" ? 5000 : 15000,
+    );
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [id, isDispatching, publication.status]);
 
   const [approving, setApproving] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -316,7 +356,8 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
       {/* Destinos (canales) */}
       <TargetsSection
         id={id}
-        version={version}
+        targets={targets}
+        publicationStatus={publication.status}
         editable={canEditTargets}
         mediaType={publication.mediaType}
         onChanged={onChanged}
@@ -371,50 +412,19 @@ function MediaPreview({ url, type, name }: { url: string; type: string; name: st
 
 function TargetsSection({
   id,
-  version,
+  targets,
+  publicationStatus,
   editable,
   mediaType,
   onChanged,
 }: {
   id: string;
-  version: number;
+  targets: readonly PublicationTarget[];
+  publicationStatus: Publication["status"];
   editable: boolean;
   mediaType: PublicationMedia;
   onChanged: () => void;
 }) {
-  return (
-    <Suspense
-      fallback={
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando canales…</p>
-        </div>
-      }
-    >
-      <TargetsInner
-        id={id}
-        version={version}
-        editable={editable}
-        mediaType={mediaType}
-        onChanged={onChanged}
-      />
-    </Suspense>
-  );
-}
-
-function TargetsInner({
-  id,
-  version,
-  editable,
-  mediaType,
-  onChanged,
-}: {
-  id: string;
-  version: number;
-  editable: boolean;
-  mediaType: PublicationMedia;
-  onChanged: () => void;
-}) {
-  const targets = use(getTargetsCached(id, version));
   const attached = new Set(targets.map((t) => t.platform));
   const [confirming, setConfirming] = useState<PublicationPlatform | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
@@ -507,7 +517,119 @@ function TargetsInner({
             </span>
           ))}
       </div>
+
+      {publicationStatus === "PROCESSING" && (
+        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+          Publicando en n8n… Esta vista se actualiza automáticamente cuando cada canal confirme.
+        </p>
+      )}
+      {publicationStatus === "SCHEDULED" && (
+        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+          Programada: n8n publicará al llegar la fecha y los enlaces aparecerán aquí.
+        </p>
+      )}
+
+      {targets.some((target) => target.status === "SUCCESS") && (
+        <div className="border-t border-gray-100 dark:border-[#2d374e] pt-3 flex flex-col gap-2">
+          <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+            Publicaciones en redes
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {targets
+              .filter((target) => target.status === "SUCCESS")
+              .map((target) => (
+                <PublishedPostRow key={target.platform} target={target} />
+              ))}
+          </ul>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Fila de un canal ya publicado: enlace real en pestaña nueva + copiar URL. */
+function PublishedPostRow({ target }: { target: PublicationTarget }) {
+  const url = resolveExternalPostUrl(target);
+  const publishedText =
+    target.publishedAt !== null ? ` · ${formatDateTime(target.publishedAt)}` : "";
+
+  if (url === null) {
+    return (
+      <li className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+        <span className="font-medium text-gray-700 dark:text-gray-200">
+          {platformLabel(target.platform)}
+        </span>
+        <span>
+          Publicado{publishedText} · sin enlace disponible (la red no devolvió permalink)
+        </span>
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex flex-wrap items-center gap-2">
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Ver publicación en ${platformLabel(target.platform)} (se abre en pestaña nueva)`}
+        className="inline-flex items-center gap-1.5 text-[11px] font-semibold rounded-full px-3 py-1.5 bg-[#083A3D] text-white hover:bg-[#0b4f52] transition-colors"
+      >
+        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+        Ver en {platformLabel(target.platform)}
+      </a>
+      <CopyPostUrlButton url={url} platform={target.platform} />
+      <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-full sm:max-w-[320px]">
+        {url}
+        {publishedText}
+      </span>
+    </li>
+  );
+}
+
+function CopyPostUrlButton({
+  url,
+  platform,
+}: {
+  url: string;
+  platform: PublicationPlatform;
+}) {
+  const [state, setState] = useState<"idle" | "copied" | "error">("idle");
+
+  useEffect(() => {
+    if (state !== "copied") return;
+    const timer = window.setTimeout(() => setState("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  const copy = async () => {
+    setState("idle");
+    try {
+      if (navigator.clipboard === undefined) {
+        throw new Error("Clipboard no disponible");
+      }
+      await navigator.clipboard.writeText(url);
+      setState("copied");
+    } catch {
+      setState("error");
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      aria-label={`Copiar enlace de ${platformLabel(platform)}`}
+      title={state === "error" ? "No se pudo copiar automáticamente" : "Copiar enlace"}
+      className="inline-flex items-center gap-1 text-[11px] font-medium rounded-full px-2.5 py-1.5 border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] cursor-pointer transition-colors"
+    >
+      {state === "copied" ? (
+        <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+      ) : (
+        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+      )}
+      {state === "copied" ? "Copiado" : "Copiar"}
+    </button>
   );
 }
 
