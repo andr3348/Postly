@@ -31,12 +31,13 @@ node "Meta Graph API v25.0" <<external>> as Meta
 Browser -down-> CF : HTTPS · cookies HttpOnly
 CF -down-> Render : /api/* proxy
 Render -left-> DB : PostgreSQL :5432\nsslmode=require
-Render -down-> Oracle : claim / report · publish-now\nx-api-key
+Oracle -left-> DB : Postgres (esquema n8n)
+Oracle -up-> Render : claim / report\nx-api-key
+Render -down-> Oracle : publish-now (webhook)
 Render -right-> Gemini : HTTPS
 Render -right-> Fal : HTTPS
 Render -down-> R2 : S3 API (media)
 Oracle -right-> Meta : Graph API
-Oracle -down-> R2 : media
 
 note bottom of DB
   Session Pooler (IPv4) :5432, sslmode=require.
@@ -46,6 +47,10 @@ end note
 note bottom of Oracle
   VM Always Free con volumen persistente.
   n8n usa Postgres de Supabase (esquema n8n).
+  Decisión cerrada: n8n desplegado en
+  Oracle Cloud Always Free. La media
+  va pública al API vía mediaUrl;
+  n8n no habla con R2.
 end note
 
 note right of Meta

@@ -16,6 +16,7 @@ package "auth" as AUTH {
   interface RefreshTokenService <<Port>>
   interface TokenIssuer <<Port>>
   interface SessionIssuer <<Port>>
+  interface BrandLookup <<Port>>
 
   class PrismaUsersRepository <<Adapter>>
   class PrismaAuthSessionsRepository <<Adapter>>
@@ -23,6 +24,7 @@ package "auth" as AUTH {
   class CryptoRefreshTokenService <<Adapter>>
   class JwtTokenIssuer <<Adapter>>
   class AuthSessionIssuer <<Application>>
+  class PrismaBrandLookup <<Adapter>>
 
   UsersRepository <|.. PrismaUsersRepository
   AuthSessionsRepository <|.. PrismaAuthSessionsRepository
@@ -30,6 +32,7 @@ package "auth" as AUTH {
   RefreshTokenService <|.. CryptoRefreshTokenService
   TokenIssuer <|.. JwtTokenIssuer
   SessionIssuer <|.. AuthSessionIssuer
+  BrandLookup <|.. PrismaBrandLookup
 }
 
 package "marcas y canales" as MARKS {
@@ -64,6 +67,7 @@ package "publicaciones y despacho" as PUBS {
   interface PublicationMetricsRepository <<Port>>
   interface PublicationUnitOfWork <<Port>>
   interface PublicationTransaction <<Port>>
+  interface PublicationAuditRepository <<Port>>
   interface DispatchNotifier <<Port>>
   interface DispatchCredentials <<Port>>
 
@@ -71,6 +75,7 @@ package "publicaciones y despacho" as PUBS {
   class PrismaPublicationTargetsRepository <<Adapter>>
   class PrismaPublicationMetricsRepository <<Adapter>>
   class PrismaPublicationUnitOfWork <<Adapter>>
+  class PrismaPublicationAuditRepository <<Adapter>>
   class N8nDispatchWebhookNotifier <<Adapter>>
   class CredentialsViaAccountsModule <<Adapter>>
 
@@ -78,6 +83,7 @@ package "publicaciones y despacho" as PUBS {
   PublicationTargetsRepository <|.. PrismaPublicationTargetsRepository
   PublicationMetricsRepository <|.. PrismaPublicationMetricsRepository
   PublicationUnitOfWork <|.. PrismaPublicationUnitOfWork
+  PublicationAuditRepository <|.. PrismaPublicationAuditRepository
   DispatchNotifier <|.. N8nDispatchWebhookNotifier
   DispatchCredentials <|.. CredentialsViaAccountsModule
 }
@@ -107,10 +113,24 @@ package "configuración de IA y plantillas" as CFG {
   PromptTemplatesRepository <|.. PrismaPromptTemplatesRepository
 }
 
+package "analytics" as ANL {
+  interface AnalyticsInsightRepository <<Port>>
+
+  class PrismaAnalyticsInsightRepository <<Adapter>>
+
+  AnalyticsInsightRepository <|.. PrismaAnalyticsInsightRepository
+}
+
+package "uploads" as UPL {
+  class UploadMediaUseCase <<Application>>
+}
+
 AUTH -[hidden]down- MARKS
 MARKS -[hidden]down- PUBS
 PUBS -[hidden]down- GEN
 GEN -[hidden]down- CFG
+CFG -[hidden]down- ANL
+ANL -[hidden]down- UPL
 
 note bottom of LlmTextGenerator
   Gemini es la implementación actual;
@@ -121,6 +141,12 @@ end note
 note bottom of PublicationUnitOfWork
   El adaptador Prisma abre la transacción
   y aplica SELECT ... FOR UPDATE.
+end note
+
+note bottom of UploadMediaUseCase
+  Sin puertos propios: reutiliza
+  MediaStorage (paquete generación)
+  para subir los archivos a R2.
 end note
 
 

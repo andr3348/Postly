@@ -49,6 +49,7 @@ package "publicaciones" {
     +externalPostId: string?
     +externalPostUrl: string?
     +errorMessage: string?
+    +failure: TargetFailure?
     +retryCount: number
     +publishedAt: Date?
     +createdAt: Date
@@ -156,6 +157,32 @@ package "identidad, marcas y canales" {
     +updatedAt: Date
   }
 
+  class RefreshToken <<Entity>> {
+    +id: string
+    +sessionId: string
+    +tokenHash: string
+    +expiresAt: Date
+    +usedAt: Date?
+    +replacedByTokenId: string?
+    +createdAt: Date
+  }
+
+  class UserAuditLog <<Entity>> {
+    +id: string
+    +targetUserId: string
+    +actorUserId: string?
+    +action: UserAuditAction
+    +reason: string?
+    +metadata: string?
+    +createdAt: Date
+  }
+
+  enum UserAuditAction {
+    CREATED
+    DEACTIVATED
+    REACTIVATED
+  }
+
   class Brand <<Entity>> {
     +id: string
     +name: string
@@ -180,6 +207,9 @@ package "identidad, marcas y canales" {
     +metaPageId: string?
     +accountName: string
     +externalAccountId: string?
+    +expiresAt: Date?
+    +refreshTokenExpiresAt: Date?
+    +hasRefreshToken: boolean
     +createdAt: Date
     +updatedAt: Date
   }
@@ -187,7 +217,6 @@ package "identidad, marcas y canales" {
   class ConnectedAccountWithCredentials <<Entity>> {
     +accessToken: string?
     +refreshToken: string?
-    +expiresAt: Date?
     +scope: string?
   }
 
@@ -254,8 +283,14 @@ package "identidad, marcas y canales" {
     +geminiTextFallbackModel: string?
     +falImageModel: string?
     +falVideoModel: string?
+    +falPollIntervalMs: number?
+    +falTimeoutMs: number?
+    +r2AccountId: string?
+    +r2AccessKeyId: string?
     +r2Bucket: string?
     +r2PublicBaseUrl: string?
+    +r2Endpoint: string?
+    +r2MaxUploadBytes: number?
     +hasGeminiApiKey: boolean
     +hasFalKey: boolean
     +hasR2SecretAccessKey: boolean
@@ -271,6 +306,8 @@ package "identidad, marcas y canales" {
 ' Relaciones de dominio
 ' ---------------------------------------------------------------------------
 User "1" -- "0..*" AuthSession : inicia
+AuthSession "1" -- "0..*" RefreshToken : cadena de refresh
+User "1" -- "0..*" UserAuditLog : historial (target / actor)
 Brand "1" -- "0..*" Publication : publica
 Brand "1" -- "0..1" BrandAiSettings : configura
 Brand "1" -- "0..*" PromptTemplate : plantillas

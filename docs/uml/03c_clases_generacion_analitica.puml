@@ -107,9 +107,10 @@ end note
 
 note bottom of StoredAnalyticsInsight
   Cache 1 por marca: exactamente 3
-  recomendaciones; se regenera si
-  cambia el hash (stale) o por
-  cooldown de 24 h / refresh.
+  recomendaciones. TTL 24 h; con datos
+  nuevos no regenera antes de 6 h
+  (devuelve stale) y el refresh forzado
+  tiene cooldown de 10 min.
 end note
 
 note bottom of AnalyticsSummary

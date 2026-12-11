@@ -30,7 +30,7 @@ API --> Fal : HTTPS
 API --> R2 : S3
 API <--> N8N : dispatch
 N8N --> Meta : Graph API
-N8N --> R2 : media
+' n8n no habla con R2: publica la mediaUrl pública ya almacenada por el API
 
 note bottom of API
   Módulos: auth · brand · connected-accounts

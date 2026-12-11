@@ -32,6 +32,12 @@ package "Postly monorepo" {
     [migrations] as MIGRATIONS
     [seed] as SEED
   }
+
+  package "packages/*\ntooling (plantilla Turborepo)" as TOOLS {
+    [ui] as UIPKG
+    [eslint-config] as ESLINT
+    [typescript-config] as TSCFG
+  }
 }
 
 WEBAPP --> FEATURES
