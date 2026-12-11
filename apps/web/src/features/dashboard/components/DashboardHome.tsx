@@ -112,9 +112,9 @@ function HomeSummary({ brandId }: { brandId: string }) {
       isPositive: true,
     },
     {
-      title: "Canales sincronizados",
+      title: "Canales con métricas",
       value: `${connected} de ${PLATFORMS.length}`,
-      change: pending > 0 ? `${pending} por conectar` : "todos conectados",
+      change: pending > 0 ? `${pending} sin métricas` : "todos con métricas",
       isPositive: pending === 0,
     },
   ];
@@ -125,7 +125,7 @@ function HomeSummary({ brandId }: { brandId: string }) {
       name,
       Icon,
       connected: synced,
-      status: synced ? "Conectado" : "Pendiente",
+      status: synced ? "Con métricas" : "Sin métricas",
     };
   });
 
