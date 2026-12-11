@@ -23,7 +23,7 @@ Esta capa pertenece exclusivamente al **Next.js App Router** y sus rutas se nomb
 Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de organizar el código por tipo técnico (todos los componentes mezclados en `src/components`), se agrupa por **Dominio de Negocio** (`auth`, `users`, `dashboard`, `brands`, `publications`, `library`, `analytics`):
 
 - **`src/features/auth`:**
-  - Componentes de UI: `LoginForm.tsx` (incluye “Mantener sesión activa” y “¿Olvidó su contraseña?”), `ProfileCard.tsx` y `SessionsCard.tsx` (perfil y sesiones activas en `/dashboard/profile`). El alta pública no existe.
+  - Componentes de UI: `LoginForm.tsx` (incluye “Mantener sesión activa”; sin recuperación de contraseña, aún no implementada), `ProfileCard.tsx` y `SessionsCard.tsx` (perfil y sesiones activas en `/dashboard/profile`). El alta pública no existe.
   - Servicios API: `api.ts` (expone `login`, `getMe`, `logout`, `listAuthSessions`, `revokeAuthSession` y `revokeOtherAuthSessions`), `schemas.ts` (esquemas Zod).
   - Estado de sesión cliente: `session.ts` (captura `{ user }` tras auth, se auto-sincroniza con `GET /auth/me` y reacciona al evento `postly:session-expired` limpiando el usuario local), `role-label.ts` (etiquetas en español para roles).
 - **`src/features/users`:**

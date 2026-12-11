@@ -185,7 +185,7 @@ publicación demo.
 | `RUN_MIGRATIONS_ON_START` | `true` en free; `false` si se usa pre-deploy/manual |
 | `JWT_ACCESS_SECRET` | secreto nuevo (`openssl rand -hex 32`) |
 | `JWT_ACCESS_EXPIRES_IN_SECONDS` | `900` (15 min) |
-| `JWT_REFRESH_EXPIRES_IN_SECONDS` | TTL de la sesión/refresh opaco; `604800` por defecto, `86400` si quieres 24 h como el `.env` local |
+| `JWT_REFRESH_EXPIRES_IN_SECONDS` | TTL de la sesión/refresh opaco; `604800` (7 días) por defecto |
 | `ENCRYPTION_KEY` | **64 hex chars**, estable; no rotar entre OAuth y publicación |
 | `N8N_API_KEY` | secreto compartido con n8n |
 | `INTERNAL_WEBHOOK_SECRET` | secreto del webhook `publish-now` |
@@ -194,6 +194,11 @@ publicación demo.
 | `WEB_APP_URL` | misma URL del Worker (callback OAuth) |
 | `META_APP_ID` / `META_APP_SECRET` | app de Meta; el App ID debe ser numérico |
 | `META_OAUTH_REDIRECT_URI` | `https://<api>.onrender.com/api/connected-accounts/meta/oauth/callback` |
+| `META_OAUTH_CONFIG_ID` | opcional: config de Facebook Login for Business; si se omite se usan `META_OAUTH_SCOPES` (ver `apps/api/.env.example`) |
+| `META_GRAPH_VERSION` / `META_OAUTH_SCOPES` | opcionales; defaults en el código (Graph `v25.0`) |
+| `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | app de LinkedIn con Community Management API aprobada; sin ellas el OAuth de LinkedIn responde 503 |
+| `LINKEDIN_OAUTH_REDIRECT_URI` | `https://<api>.onrender.com/api/connected-accounts/linkedin/oauth/callback` (en local, túnel HTTPS) |
+| `LINKEDIN_API_VERSION` / `LINKEDIN_OAUTH_SCOPES` | opcionales; defaults `202610` y scopes de organización (ver `.env.example`) |
 | `GEMINI_*`, `FAL_*`, `R2_*` | credenciales reales de la demo |
 | `OPENAI_COMPATIBLE_*` | opcional: respaldo de texto compatible con OpenAI (ver `docs/backend.md` §9.1.1) |
 
@@ -340,6 +345,12 @@ DB_POSTGRESDB_SCHEMA=n8n
   credenciales cifradas de n8n.
 - Importar los snapshots de `docs/n8n/`, configurar `Postly Dispatch API` y
   `Webhook Credential`, publicar y reiniciar.
+- **Reemplazar el host en los workflows importados:** los snapshots apuntan al
+  API local vía `http://host.docker.internal:3001` (solo válido con n8n en
+  Docker en la misma máquina que el API). En Render/Oracle/VPS hay que
+  sustituirlo por la URL pública del API (`https://<api>/api/v1/dispatch/...`
+  y endpoints de métricas) en todos los nodos HTTP Request, o el claim, los
+  reportes y la recolección de métricas quedarán contra un host inexistente.
 - En Render, agregar `PORT=5678` o dejar que Render detecte el puerto; el
   servicio debe escuchar en `0.0.0.0`.
 - Actualizar `N8N_DISPATCH_WEBHOOK_URL` del API con la URL pública de n8n.
@@ -356,6 +367,13 @@ DB_POSTGRESDB_SCHEMA=n8n
   que la sesión y el selector de página funcionan con cookies del mismo
   origen.
 - `WEB_ORIGIN` del API también debe incluir la URL del Worker.
+- LinkedIn: `LINKEDIN_OAUTH_REDIRECT_URI` debe ser exactamente
+  `https://<api>.onrender.com/api/connected-accounts/linkedin/oauth/callback`
+  (HTTPS siempre; en local solo vía túnel) y registrado así en la app de
+  LinkedIn, con `w_organization_social` + `rw_organization_admin` aprobados.
+  Sin `LINKEDIN_CLIENT_ID`/`LINKEDIN_CLIENT_SECRET` el endpoint responde 503
+  `LINKEDIN_OAUTH_NOT_CONFIGURED`. Ojo: la conexión OAuth está lista, pero
+  n8n aún no publica en LinkedIn (ver `docs/n8n.md` §9.1).
 
 ## 11. Checklist antes de la sustentación
 
@@ -367,6 +385,10 @@ DB_POSTGRESDB_SCHEMA=n8n
 - [ ] `WEB_ORIGIN` y `WEB_APP_URL` de Render actualizados con la URL del Worker.
 - [ ] Cold start del API probado (dejar 15 min sin tráfico y entrar).
 - [ ] OAuth de Meta configurado (si aplica) con redirect HTTPS.
+- [ ] OAuth de LinkedIn configurado (si aplica): `LINKEDIN_CLIENT_ID`,
+      `LINKEDIN_CLIENT_SECRET` y redirect HTTPS exacto en Render.
+- [ ] Workflows de n8n importados con el host del API ya reemplazado
+      (nada de `host.docker.internal` fuera de local).
 - [ ] n8n despierto y con `publish-now` funcionando; decidir si se usa paid,
       Oracle o local.
 - [ ] `Collect Metrics` y Analytics con datos de demo.
