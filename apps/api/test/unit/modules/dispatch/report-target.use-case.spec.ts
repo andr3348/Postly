@@ -143,6 +143,32 @@ describe('ReportTargetUseCase', () => {
     ).rejects.toBeInstanceOf(InvalidTargetReportError);
   });
 
+  it('persists an externalPostUrl that belongs to the target platform', async () => {
+    const { uow, state } = arrange();
+    const url = 'https://www.linkedin.com/feed/update/urn:li:share:99887766';
+
+    await new ReportTargetUseCase(uow).execute({
+      ...report(),
+      externalPostUrl: url,
+    });
+
+    expect(state.targets[0]?.status).toBe('SUCCESS');
+    expect(state.targets[0]?.externalPostUrl).toBe(url);
+  });
+
+  it('rejects an externalPostUrl from a different platform', async () => {
+    const { uow, state } = arrange();
+
+    await expect(
+      new ReportTargetUseCase(uow).execute({
+        ...report(),
+        externalPostUrl: 'https://www.facebook.com/123/posts/456',
+      }),
+    ).rejects.toBeInstanceOf(InvalidTargetReportError);
+    expect(state.targets[0]?.status).toBe('PENDING');
+    expect(state.targets[0]?.externalPostUrl).toBeNull();
+  });
+
   it('rejects a failure without stage', async () => {
     const { uow } = arrange();
 

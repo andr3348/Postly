@@ -98,3 +98,33 @@ export function isTargetFormatValid(
 ): boolean {
   return format === 'FEED' || (mediaType === 'VIDEO' && isReelPlatform(platform));
 }
+
+/** Hosts públicos de cada red: el permalink reportado debe vivir ahí. */
+const PLATFORM_POST_HOSTS: Record<TargetPlatform, readonly string[]> = {
+  FACEBOOK: ['facebook.com'],
+  INSTAGRAM: ['instagram.com'],
+  LINKEDIN: ['linkedin.com'],
+  TIKTOK: ['tiktok.com'],
+};
+
+/**
+ * ¿La URL reportada por n8n es un permalink HTTPS de la red del canal?
+ * Exige host de la plataforma (o subdominio) y pathname más allá de la raíz:
+ * el dashboard enlaza a esa URL desde el navegador del usuario.
+ */
+export function isExternalPostUrlForPlatform(
+  platform: TargetPlatform,
+  rawUrl: string,
+): boolean {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:') return false;
+  if (url.pathname === '' || url.pathname === '/') return false;
+  return PLATFORM_POST_HOSTS[platform].some(
+    (host) => url.hostname === host || url.hostname.endsWith(`.${host}`),
+  );
+}

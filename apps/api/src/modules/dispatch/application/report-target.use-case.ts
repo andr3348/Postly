@@ -8,7 +8,11 @@ import {
 } from '../../../shared/errors.js';
 import type { MetricSnapshot } from '../../publications/domain/metric.entity.js';
 import { resolveTerminalStatus, type Publication } from '../../publications/domain/publication.entity.js';
-import type { FailureStage, TargetStatus } from '../../publications/domain/target.entity.js';
+import {
+  isExternalPostUrlForPlatform,
+  type FailureStage,
+  type TargetStatus,
+} from '../../publications/domain/target.entity.js';
 import {
   classifyTargetFailure,
   type ReportProviderError,
@@ -91,6 +95,17 @@ export class ReportTargetUseCase {
 
       if (publication.status !== 'PROCESSING') {
         throw new StaleDispatchAttemptError();
+      }
+
+      // El permalink es opcional (Instagram puede no poder leerlo tras
+      // publicar), pero si viene debe apuntar a la red del canal: el
+      // dashboard lo enlaza desde el navegador del usuario.
+      if (
+        input.status === 'SUCCESS' &&
+        input.externalPostUrl !== undefined &&
+        !isExternalPostUrlForPlatform(target.platform, input.externalPostUrl)
+      ) {
+        throw new InvalidTargetReportError(`externalPostUrl no pertenece a ${target.platform}`);
       }
 
       await tx.updateTarget(target.id, {
