@@ -134,7 +134,8 @@ Postly/
 ├── apps/web/          # Next.js — detalle en docs/frontend.md
 ├── packages/database/ # @postly/database, esquema y conexión — docs/database.md
 ├── docs/              # backend.md · frontend.md · database.md · n8n.md · deployment.md
-└── compose.yaml       # PG local: postly/postly/postly @ localhost:5433
+│                      #   + n8n/*.workflow.json · uml/ · mockups/
+└── compose.yaml       # PG local :5433 (postly/postly/postly) + n8n local :5678
 ```
 
 > **Despliegue de muestra:** la guía free tier (Cloudflare Workers + Render +
@@ -183,8 +184,9 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
 ## 7. Roadmap (objetivos específicos)
 
 - [x] Obj. 1 (parcial): flujo actual analizado y documentado.
-- [x] Obj. 2: monorepo + esquema relacional **definido, migrado y verificado**.
-      Falta: diagramas UML (casos de uso, clases, despliegue, secuencia).
+- [x] Obj. 2: monorepo + esquema relacional **definido, migrado y verificado** +
+      diagramas UML (arquitectura, casos de uso, clases, secuencias, estados,
+      paquetes y despliegue) en [`docs/uml/`](docs/uml/README.md).
 - [x] Obj. 3: backend — campañas, persistencia, LLMs/difusión.
       Hecho: auth, marcas, cuentas conectadas (+ verificación real), publications
       con targets/métricas, superficie de despacho n8n, resumen analítico,
@@ -227,21 +229,22 @@ pnpm --filter api run test:e2e      # e2e (DB levantada y migrada)
    publicaciones, cambio de contraseña propio y Swagger.
 3. [x] **Generación de ideas con Gemini (MVP)** — `POST /api/v1/generations/text`
    (`IDEAS`) con contexto de `Brand`, JSON estructurado, Zod y fallback
-   `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Panel en
-   `/dashboard/publications/new` con "Más ideas" acumulativo; la generación no
-   persiste publicaciones. Los errores de Gemini se explican por causa y solo
-   ofrecen **Reintentar** cuando son reintentables. La media sigue manual en
-   Ideas.
-   [x] **Fase 2 — modo agente (un prompt → DRAFT con media):** desde un solo
-   prompt, Gemini prellena el borrador (título + descripción + hashtags) y
-   produce el guion de la media; el backend envía ese guion a `MediaGenerator`
-   (fal.ai: imagen FLUX / video Kling) y guarda el resultado en `MediaStorage`
-   — **Cloudflare R2** (API compatible con S3, URL pública) —, auditando
-   `modelText`/`modelMedia`/`tokensUsed`. El usuario revisa/edita antes de
-   programar. Las pestañas Agente/Ideas y el formulario manual se conservan como
-   fallback, y n8n sigue siendo solo despacho. Backend (`docs/backend.md` §9.2) y panel
-   (`docs/frontend.md` §4.2–4.3) completos; probar con credenciales reales de
-   fal.ai/R2 queda pendiente (sin keys en este entorno).
+   `gemini-3.8-flash` → `gemini-3.5-flash-lite`. Superficies actuales: el chat
+   de ideas (`/dashboard/ideas`, con handoff a crear) y el panel de ideas del
+   editor de borrador («Más ideas» acumulativo); la generación no persiste
+   publicaciones. Los errores de Gemini se explican por causa y solo ofrecen
+   **Reintentar** cuando son reintentables.
+   [x] **Fase 2 — pasos separados copy + media (un prompt → DRAFT):** en
+   `/dashboard/publications/new`, `CopyGeneratorPanel` genera el texto
+   (`POST /api/v1/generations/copy`) y `MediaGeneratorPanel` la imagen/video
+   (`POST /api/v1/generations/media`, fal.ai → Cloudflare R2); recién al guardar
+   se crea el `DRAFT`, auditando `modelText`/`modelMedia`/`tokensUsed`. El
+   modo agente (`POST /api/v1/generations/agent`: Gemini → fal.ai →
+   Cloudflare R2 → DRAFT) queda como atajo API-only, sin uso en la UI nueva;
+   el formulario manual sigue disponible y n8n sigue siendo solo despacho.
+   Backend (`docs/backend.md` §9.1–9.3) y paneles (`docs/frontend.md`
+   §4.2–4.3) completos; probar con credenciales reales de fal.ai/R2 queda
+   pendiente (sin keys en este entorno).
    Base lista: `Publication.title` opcional (migración + UI; en el dashboard
    `copy` se muestra como «Descripción»), `caption` fusionada por target en el
    claim de n8n y título prellenado por la IA.

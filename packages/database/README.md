@@ -37,6 +37,7 @@ pnpm --filter database exec prisma db seed             # ⚠️ destructivo: bor
 | `build` | `prisma generate` + `tsc` |
 | `generate` | regenera el cliente tras editar `schema.prisma` |
 | `migrate` | `prisma migrate dev` (nueva migración) |
+| `seed` | siembra de datos demo (`prisma db seed`; ⚠️ destructivo, exige `SEED_*` reales) |
 | `push` / `reset` | prototipado sin migración / reset total local (⚠️ borra datos) |
 | `studio` | inspector visual de Prisma |
 | `check-types` | `tsc --noEmit` |

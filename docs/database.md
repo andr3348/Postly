@@ -36,7 +36,7 @@ Brand 1 ──N LinkedInOAuthSession
 Brand 1 ──1 AnalyticsInsight
 Brand 1 ──1 BrandAiSettings
 Brand 1 ──N PromptTemplate
-Brand 1 ──N User (null solo en el ADMIN bootstrap global)
+Brand 1 ──N User (null solo en ADMIN, siempre global)
 PromptTemplate 1 ──N Publication (opcional, SET NULL)
 User  1 ──N Publication (como creador)
 User  1 ──N Publication (como aprobador)
@@ -61,8 +61,8 @@ Publication 1 ──N PublicationAuditEvent
 - `User` — personal de marketing. `email` único, `name`, `passwordHash`
   (**argon2id**, nunca texto plano — ver decisión en `docs/backend.md`),
   `role` (`ADMIN` | `MARKETING`, default `MARKETING`), `brandId` (FK a `Brand`,
-  `SET NULL`; una marca por usuario, `null` solo para el ADMIN bootstrap
-  global), `createdAt`/`updatedAt`.
+  `SET NULL`; una marca por usuario MARKETING, y `null` solo para ADMIN, que
+  siempre es global), `createdAt`/`updatedAt`.
   **Soft delete**: `isActive` (default `true`), `deactivatedAt` y
   `deactivatedById` (FK a otro `User`, `SET NULL`); las cuentas nunca se borran
   para conservar publicaciones, sesiones y auditoría. Relaciones renombradas:

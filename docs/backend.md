@@ -84,14 +84,17 @@ Capas (`src/modules/auth/`):
   (random + SHA-256), `JwtAuthGuard` global (sin passport, a propósito) con
   opt-out `@Public()`.
 - `presentation/` — controllers delgados (sin try-catch), schemas Zod
-  (`login` / `refresh` / `create-user` / `deactivate-user`), `@CurrentUser()` y
-  fijado/borrado de cookies. `UsersController` expone listado, alta,
-  desactivación, reactivación y auditoría; la autorización ADMIN vive en los
-  casos de uso (`ForbiddenError` → 403) y `UserNotFoundError` → 404.
+  (`login` / `create-user` / `update-user` / `deactivate-user`; `refresh` no
+  lleva body: lee la cookie), `@CurrentUser()` y fijado/borrado de cookies.
+  `UsersController` expone listado, alta, edición, desactivación, reactivación
+  y auditoría; la autorización ADMIN vive en los casos de uso
+  (`ForbiddenError` → 403) y `UserNotFoundError` → 404.
 
 Traducción dominio→HTTP centralizada en `src/shared/filters.ts`
 (`DomainExceptionFilter`, global vía `APP_FILTER`). Compartidos transversales
-en `src/shared/`: `errors.ts`, `decorators.ts`, `filters.ts`, `env-file-path.ts`.
+en `src/shared/`: `errors.ts`, `decorators.ts`, `filters.ts`, `env-file-path.ts`,
+`encryption.ts`, `network-safety.ts`, `brand-access.ts`, `brand-access.guard.ts`,
+`ai-prompt-guardrails.ts`, `ai-refusal.ts` y `prisma/`.
 Regla de dirección: **`src/shared/` nunca importa de `src/modules/`.**
 
 ## 2. Flujo de autenticación (explicación simple)
@@ -388,7 +391,7 @@ Capas (`src/modules/brand/`):
 **Traducción de Errores**:
 En caso de buscar o intentar actualizar/eliminar un ID inexistente, el caso de uso arroja `BrandNotFoundError`. El filtro global `DomainExceptionFilter` (en `src/shared/filters.ts`) atrapa esta excepción pura y devuelve automáticamente un `404 Not Found` al cliente.
 
-**Tests**: 7 unitarios (`test/unit/modules/brand/`) con repositorio stub tipado y
+**Tests**: 8 unitarios (`test/unit/modules/brand/`) con repositorio stub tipado y
 `test/rbac.e2e-spec.ts` para los permisos ADMIN/MARKETING de marcas y cuentas.
 
 ## 6. Módulo connected-accounts (ConnectedAccounts)
@@ -651,7 +654,8 @@ fallaría en n8n.
   `LINKEDIN_OAUTH_EXPIRED`, `LINKEDIN_OAUTH_EXCHANGE_FAILED`,
   `LINKEDIN_OAUTH_DENIED`, `LINKEDIN_NO_ORGANIZATIONS`,
   `LINKEDIN_ORGANIZATION_NOT_FOUND`, `LINKEDIN_TOKEN_EXPIRED`,
-  `LINKEDIN_REFRESH_FAILED` (400); `LINKEDIN_ORGANIZATION_NOT_ADMIN` y
+  `LINKEDIN_REFRESH_FAILED` (400); `LINKEDIN_OAUTH_SESSION_NOT_FOUND` (404);
+  `LINKEDIN_ORGANIZATION_NOT_ADMIN` y
   `LINKEDIN_SCOPE_MISSING` (403); `LINKEDIN_API_VERSION_UNSUPPORTED` (503) y
   `LINKEDIN_API_ERROR` (502/503).
 - Variables: `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`,

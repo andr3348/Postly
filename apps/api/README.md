@@ -27,7 +27,7 @@ cp apps/api/.env.example apps/api/.env
 pnpm --filter api run dev   # watch en :3001 (prefijo /api)
 ```
 
-## Scripts
+## Scripts principales
 
 | Script | Qué hace |
 | --- | --- |
