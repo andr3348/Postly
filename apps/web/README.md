@@ -23,7 +23,7 @@ base `/api` y el route handler `src/app/api/[...path]/route.ts` reenvía
 same-origin a `API_ORIGIN`, conservando las cookies de sesión. La protección
 de rutas vive en `src/proxy.ts`.
 
-## Scripts
+## Scripts principales
 
 | Script | Qué hace |
 | --- | --- |

@@ -2,7 +2,7 @@
 
 > Estado: guía operativa para la muestra previa a la sustentación. **No es un
 > despliegue de producción**: los planes gratuitos duermen, expiran o no
-> tienen backups. Última revisión: 28/10/2026.
+> tienen backups. Última revisión: 14/12/2026.
 
 ## 1. Veredicto por servicio
 
@@ -276,8 +276,8 @@ Notas:
 - OpenNext muestra un aviso de que el middleware Node.js es experimental. El
   `proxy.ts` de Next 16 se compiló y respondió correctamente en la prueba
   local; si algo falla, revisar primero ese middleware.
-- Bundle verificado: **8.7 MiB sin comprimir / 1.7 MiB gzip**, dentro del
-  límite free de 64 MiB.
+- Bundle verificado el 14/12/2026 (`wrangler deploy --dry-run`): **8.7 MiB
+  sin comprimir / 1.8 MiB gzip**, dentro del límite free de 64 MiB.
 - Si el SSR supera los 10 ms de CPU y aparecen `1102`, evaluar Workers Paid o
   Vercel Hobby como fallback; no es un problema de lógica de la app.
 

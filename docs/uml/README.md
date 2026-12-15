@@ -25,6 +25,7 @@ La fuente de verdad es el código de `apps/api/src/modules` y
 | `08_paquetes_monorepo.puml` | Ilustración 10 | Monorepo, módulos y capas |
 | `08b_paquetes_modulo.puml` | Anexo de Ilustración 10 | Detalle de un módulo Clean Architecture |
 | `09_despliegue.puml` | Ilustración 11 | Topología multi-cloud: Cloudflare Worker, Render, Supabase, R2 y n8n en Oracle Cloud Always Free (decidido y desplegado) (fuente: `docs/deployment.md`) |
+| `_style.puml` | — | Fragmento de estilo compartido (`!include` de todos los diagramas); no es un diagrama y se excluye del render |
 
 > **Numeración de casos de uso:** `02_casos_uso.puml` usa CU01–CU09 como
 > resumen (actores y frontera); `02b`–`02e` usan CU01–CU21 agrupados por
@@ -42,14 +43,21 @@ Con JBang (instalado por SDKMAN) y Java 21:
 # PLANTUML_LIMIT_SIZE es obligatorio para los PNG: sin él, PlantUML recorta
 # el lienzo a 4096 px y los diagramas densos (03, 03b, 03c, 06, 08) salen
 # cortados a la derecha/abajo a 300 dpi. 16384 basta, salvo 03b (32768).
-PLANTUML_LIMIT_SIZE=16384 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tsvg docs/uml/*.puml
-PLANTUML_LIMIT_SIZE=16384 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
+# _style.puml es un include compartido (sin diagrama): se excluye del render.
+for f in docs/uml/*.puml; do
+  [ "$f" = "docs/uml/_style.puml" ] && continue
+  PLANTUML_LIMIT_SIZE=16384 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tsvg "$f"
+  PLANTUML_LIMIT_SIZE=16384 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 "$f"
+done
 ```
 
 Si se requiere más resolución para el expediente:
 
 ```bash
-PLANTUML_LIMIT_SIZE=8192 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 docs/uml/*.puml
+for f in docs/uml/*.puml; do
+  [ "$f" = "docs/uml/_style.puml" ] && continue
+  PLANTUML_LIMIT_SIZE=8192 jbang --java 21 net.sourceforge.plantuml:plantuml:1.2026.9 -charset UTF-8 -tpng -Sdpi=300 "$f"
+done
 ```
 
 ## Criterio de modelado
