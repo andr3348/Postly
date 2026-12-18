@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, use, useCallback, useState } from "react";
 import {
   createBrand,
@@ -189,6 +190,12 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                 )}
                 {isAdmin && (
                   <div className="flex gap-2 mt-1">
+                    <Link
+                      href={`/dashboard/users?brandId=${brand.id}`}
+                      className="inline-flex items-center text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
+                    >
+                      Ver usuarios
+                    </Link>
                     <button
                       type="button"
                       onClick={() => {

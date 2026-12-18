@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
   use,
@@ -25,11 +26,14 @@ import {
   updateUser,
   useUsersVersion,
 } from "@/features/users/api";
-import type {
-  ManagedUser,
-  UserAuditEvent,
-  UserFormValues,
-  UserRole,
+import {
+  userRoleFilterSchema,
+  userStatusFilterSchema,
+  type ManagedUser,
+  type UserAuditEvent,
+  type UserFormValues,
+  type UserRoleFilter,
+  type UserStatusFilter,
 } from "@/features/users/schemas";
 import { UserForm } from "@/features/users/components/UserForm";
 import { Modal } from "@/shared/components/Modal";
@@ -64,9 +68,105 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
   const brandNameById = new Map(
     brands.map((brand) => [brand.id, brand.name] as const),
   );
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Filtros sincronizados con la URL (?brandId=&status=&role=), patrón de
+  // PublicationsTray: sin parámetro = sin filtro; valores inválidos se ignoran.
+  const rawBrandId = searchParams.get("brandId");
+  const brandFilter =
+    rawBrandId === null || rawBrandId === "" || rawBrandId === "ALL"
+      ? "ALL"
+      : rawBrandId === "GLOBAL" ||
+          brands.some((brand) => brand.id === rawBrandId)
+        ? rawBrandId
+        : "ALL";
+  const parsedStatus = userStatusFilterSchema.safeParse(
+    searchParams.get("status"),
+  );
+  const statusFilter: UserStatusFilter = parsedStatus.success
+    ? parsedStatus.data
+    : "ALL";
+  const parsedRole = userRoleFilterSchema.safeParse(searchParams.get("role"));
+  const roleFilter: UserRoleFilter = parsedRole.success ? parsedRole.data : "ALL";
+  const [search, setSearch] = useState("");
+  const normalizedSearch = normalizeSearchText(search);
+
+  const updateFilterParams = useCallback(
+    (updates: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === null || value === "" || value === "ALL") {
+          params.delete(key);
+        } else {
+          params.set(key, value);
+        }
+      }
+      const query = params.toString();
+      router.replace(query === "" ? pathname : `${pathname}?${query}`, {
+        scroll: false,
+      });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const clearFilters = useCallback(() => {
+    setSearch("");
+    updateFilterParams({ brandId: null, status: null, role: null });
+  }, [updateFilterParams]);
+
+  const hasActiveFilters =
+    brandFilter !== "ALL" ||
+    statusFilter !== "ALL" ||
+    roleFilter !== "ALL" ||
+    search.trim() !== "";
+
+  // Conteos por marca (y globales) sobre la lista completa, sin filtrar.
+  const countsByBrandId = new Map<
+    string,
+    { active: number; inactive: number; total: number }
+  >();
+  const globalCounts = { active: 0, inactive: 0, total: 0 };
+  for (const user of users) {
+    if (user.brandId === null) {
+      globalCounts.total += 1;
+      if (user.isActive) globalCounts.active += 1;
+      else globalCounts.inactive += 1;
+    } else {
+      const counts = countsByBrandId.get(user.brandId) ?? {
+        active: 0,
+        inactive: 0,
+        total: 0,
+      };
+      counts.total += 1;
+      if (user.isActive) counts.active += 1;
+      else counts.inactive += 1;
+      countsByBrandId.set(user.brandId, counts);
+    }
+  }
+
+  const selectedBrand =
+    brandFilter === "ALL" || brandFilter === "GLOBAL"
+      ? undefined
+      : brands.find((brand) => brand.id === brandFilter);
+  const selectedCounts =
+    brandFilter === "GLOBAL"
+      ? globalCounts
+      : selectedBrand !== undefined
+        ? (countsByBrandId.get(selectedBrand.id) ?? {
+            active: 0,
+            inactive: 0,
+            total: 0,
+          })
+        : null;
+  const selectedLabel =
+    brandFilter === "GLOBAL"
+      ? "Global (sin marca)"
+      : (selectedBrand?.name ?? null);
+  const defaultBrandIdForCreate = selectedBrand?.id;
+
   const [showCreate, setShowCreate] = useState(false);
-  const [brandFilter, setBrandFilter] = useState("ALL");
-  const [roleFilter, setRoleFilter] = useState<"ALL" | UserRole>("ALL");
   const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [deactivating, setDeactivating] = useState<ManagedUser | null>(null);
   const [reactivating, setReactivating] = useState<ManagedUser | null>(null);
@@ -85,7 +185,15 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
         ? user.brandId === null
         : user.brandId === brandFilter);
     const matchesRole = roleFilter === "ALL" || user.role === roleFilter;
-    return matchesBrand && matchesRole;
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "ACTIVE" ? user.isActive : !user.isActive);
+    const matchesSearch =
+      normalizedSearch === "" ||
+      normalizeSearchText(`${user.name} ${user.email}`).includes(
+        normalizedSearch,
+      );
+    return matchesBrand && matchesRole && matchesStatus && matchesSearch;
   });
 
   const handleCreate = async (data: UserFormValues) => {
@@ -159,6 +267,7 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
       <Modal title="Nuevo usuario" open={showCreate} onClose={closeCreate}>
         <UserForm
           brands={brands}
+          defaultBrandId={defaultBrandIdForCreate}
           submitLabel="Crear usuario"
           onSubmit={handleCreate}
           onCancel={closeCreate}
@@ -205,48 +314,120 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
       )}
 
       {users.length > 0 && (
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filtrar por marca"
-              value={brandFilter}
-              onChange={(event) => setBrandFilter(event.target.value)}
-              className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
-            >
-              <option value="ALL">Todas las marcas</option>
-              <option value="GLOBAL">Global (sin marca)</option>
-              {brands.map((brand) => (
-                <option key={brand.id} value={brand.id}>
-                  {brand.name}
+        <>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filtrar por marca"
+                value={brandFilter}
+                onChange={(event) =>
+                  updateFilterParams({ brandId: event.target.value })
+                }
+                className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
+              >
+                <option value="ALL">Todas las marcas</option>
+                <option value="GLOBAL">
+                  Global (sin marca) ({globalCounts.total})
                 </option>
-              ))}
-            </select>
-            <select
-              aria-label="Filtrar por rol"
-              value={roleFilter}
-              onChange={(event) =>
-                setRoleFilter(event.target.value as "ALL" | UserRole)
-              }
-              className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
-            >
-              <option value="ALL">Todos los roles</option>
-              <option value="ADMIN">Administradores</option>
-              <option value="MARKETING">Marketing</option>
-            </select>
+                {brands.map((brand) => (
+                  <option key={brand.id} value={brand.id}>
+                    {brand.name} ({countsByBrandId.get(brand.id)?.total ?? 0})
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filtrar por rol"
+                value={roleFilter}
+                onChange={(event) =>
+                  updateFilterParams({ role: event.target.value })
+                }
+                className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
+              >
+                <option value="ALL">Todos los roles</option>
+                <option value="ADMIN">Administradores</option>
+                <option value="MARKETING">Marketing</option>
+              </select>
+              <select
+                aria-label="Filtrar por estado"
+                value={statusFilter}
+                onChange={(event) =>
+                  updateFilterParams({ status: event.target.value })
+                }
+                className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
+              >
+                <option value="ALL">Todos los estados</option>
+                <option value="ACTIVE">Activos</option>
+                <option value="INACTIVE">Inactivos</option>
+              </select>
+              <input
+                type="search"
+                aria-label="Buscar por nombre o correo"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Buscar por nombre o correo…"
+                className="h-9 w-full min-w-[180px] sm:w-[220px] rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3] placeholder:text-gray-400 dark:placeholder:text-gray-500"
+              />
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="h-9 px-2 text-xs font-medium text-[#2070d6] hover:underline cursor-pointer dark:text-[#4294f8]"
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              {filteredUsers.length} de {users.length} usuarios
+            </span>
           </div>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {filteredUsers.length} de {users.length} usuarios
-          </span>
-        </div>
+          {selectedCounts !== null && selectedLabel !== null && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {selectedLabel}: {selectedCounts.active} activos ·{" "}
+              {selectedCounts.inactive} inactivos · {selectedCounts.total} en
+              total
+            </p>
+          )}
+        </>
       )}
 
       {filteredUsers.length === 0 ? (
         <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {users.length === 0
-              ? "Sin usuarios todavía. Crea la primera cuenta para el equipo."
-              : "No hay usuarios que coincidan con los filtros."}
-          </p>
+          {users.length === 0 ? (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Sin usuarios todavía. Crea la primera cuenta para el equipo.
+            </p>
+          ) : selectedBrand !== undefined &&
+            selectedCounts !== null &&
+            selectedCounts.total === 0 ? (
+            <>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                “{selectedBrand.name}” aún no tiene usuarios asignados.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="mt-3 bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[40px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200"
+              >
+                Crear usuario en esta marca
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                No hay usuarios que coincidan con los filtros.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="mt-3 text-sm font-medium text-[#2070d6] hover:underline cursor-pointer dark:text-[#4294f8]"
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </>
+          )}
         </div>
       ) : (
         <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] shadow-xs overflow-visible">
@@ -327,7 +508,7 @@ function UserRow({
           <span className="text-xs text-gray-500 dark:text-gray-400 lg:hidden truncate">
             {user.email}
           </span>
-          <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate">
+          <span className="self-start max-w-full truncate text-[10px] font-semibold bg-gray-100 text-gray-600 dark:bg-slate-700/60 dark:text-gray-300 px-2 py-0.5 rounded-full">
             {brandName}
           </span>
         </div>
@@ -754,6 +935,14 @@ function AccessDenied() {
       </Link>
     </div>
   );
+}
+
+/** Minúsculas sin acentos, para buscar nombres/correos en español. */
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("es");
 }
 
 function initials(name: string): string {
