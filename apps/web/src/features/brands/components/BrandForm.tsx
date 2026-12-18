@@ -236,15 +236,14 @@ export function BrandForm({
                   setBrandColors(replaceAt(brandColors, index, e.target.value))
                 }
                 aria-label={`Color ${index + 1}`}
-                className="h-[46px] w-12 shrink-0 cursor-pointer rounded-[10px] border-[1.5px] border-[#ecedec] bg-transparent p-1 dark:border-slate-700"
+                className="h-11 w-12 shrink-0 cursor-pointer rounded-[10px] border-[1.5px] border-[#ecedec] bg-transparent p-1 dark:border-slate-700"
               />
-              <input
+              <Input
                 value={color}
                 onChange={(e) =>
                   setBrandColors(replaceAt(brandColors, index, e.target.value))
                 }
                 placeholder="#083A3D"
-                className={inputClass}
               />
               <button
                 type="button"
@@ -257,6 +256,9 @@ export function BrandForm({
               </button>
             </div>
           ))}
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            {brandColors.length} de 12 colores · formato hex (#RRGGBB).
+          </span>
           <button
             type="button"
             onClick={() => setBrandColors([...brandColors, "#083A3D"])}
@@ -265,9 +267,6 @@ export function BrandForm({
           >
             Agregar color
           </button>
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">
-            {brandColors.length} de 12 colores · formato hex (#RRGGBB).
-          </span>
         </div>
       </Field>
       <Field label="Estilo visual (contexto IA)">
@@ -320,9 +319,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
-
-const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
 
 const areaClass =
   "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 py-2.5 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";

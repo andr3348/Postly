@@ -157,13 +157,6 @@ export function AiSettingsForm({
             usa la variable de entorno como respaldo.
           </p>
         </div>
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors disabled:opacity-50"
-        >
-          {saving ? "Guardando…" : "Guardar configuración"}
-        </button>
       </div>
 
       {errorMsg !== "" && (
@@ -324,73 +317,53 @@ export function AiSettingsForm({
               placeholder="Access key de R2"
               autoComplete="off"
               spellCheck={false}
-              className={inputClass}
             />
           </Field>
         </div>
-        <SecretFieldInput
-          label="Secret access key"
-          value={values.r2SecretAccessKey}
-          placeholder={
-            settings.hasR2SecretAccessKey
-              ? "•••••••• (guardada)"
-              : "Configura tu secret access key"
-          }
-          hasStored={settings.hasR2SecretAccessKey}
-          cleared={clearedSecrets.has("r2SecretAccessKey")}
-          fallbackVariable="R2_SECRET_ACCESS_KEY"
-          onChange={(value) => setField("r2SecretAccessKey", value)}
-          onToggleClear={() => toggleClear("r2SecretAccessKey")}
-        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Bucket">
-            <input
+            <Input
               value={values.r2Bucket}
               onChange={(event) => setField("r2Bucket", event.target.value)}
               placeholder="postly-media"
-              className={inputClass}
             />
           </Field>
           <Field label="URL pública base">
-            <input
+            <Input
               value={values.r2PublicBaseUrl}
               onChange={(event) =>
                 setField("r2PublicBaseUrl", event.target.value)
               }
               placeholder="https://pub-xxxx.r2.dev"
-              className={inputClass}
             />
           </Field>
           <Field label="Endpoint (opcional)">
-            <input
+            <Input
               value={values.r2Endpoint}
               onChange={(event) => setField("r2Endpoint", event.target.value)}
               placeholder="https://<account_id>.r2.cloudflarestorage.com"
-              className={inputClass}
             />
           </Field>
           <Field label="Tamaño máximo de subida (bytes)">
-            <input
+            <Input
               value={values.r2MaxUploadBytes}
               onChange={(event) =>
                 setField("r2MaxUploadBytes", event.target.value)
               }
               placeholder="209715200"
               inputMode="numeric"
-              className={inputClass}
             />
           </Field>
         </div>
       </ProviderCard>
 
-      <div className="flex items-center justify-end">
-        <button
+      <div className="flex flex-wrap gap-2.5 mt-1">
+        <Button variant="primary" size="lg"
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors disabled:opacity-50"
         >
           {saving ? "Guardando…" : "Guardar configuración"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -414,7 +387,7 @@ function ProviderCard({
   readonly children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-5 shadow-xs flex flex-col gap-4">
+    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -452,7 +425,7 @@ function ProviderCard({
             </p>
           )}
           {verify.status === "error" && (
-            <p className="text-xs font-medium text-red-500 max-w-xs text-right">
+            <p className="max-w-xs text-left text-xs font-medium text-red-500 sm:text-right">
               {verify.message}
             </p>
           )}
@@ -493,16 +466,15 @@ function SecretFieldInput({
           autoComplete="off"
           spellCheck={false}
           disabled={cleared}
-          className={`${inputClass} flex-1`}
+          className="min-w-0 flex-1"
         />
         {hasStored && (
-          <button
+          <Button variant="ghost" size="md" className="h-11 shrink-0 px-3 text-xs border border-gray-200 dark:border-[#2d374e]"
             type="button"
             onClick={onToggleClear}
-            className="shrink-0 text-xs font-medium rounded-[10px] px-3 h-[46px] cursor-pointer border border-gray-200 dark:border-[#2d374e] text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
           >
             {cleared ? "Deshacer" : "Limpiar"}
-          </button>
+          </Button>
         )}
       </div>
       <span className="text-[11px] text-gray-500 dark:text-gray-400">
@@ -548,5 +520,3 @@ function providerForSecret(field: SecretField): AiProvider {
   return "R2";
 }
 
-const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";

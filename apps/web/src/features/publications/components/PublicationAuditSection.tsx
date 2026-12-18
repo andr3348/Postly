@@ -84,7 +84,7 @@ export function PublicationAuditSection({
           <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
             Historial de auditoría
           </h2>
-          <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
             Eventos inmutables de estado, aprobación y despacho. Solo visible para administradores.
           </p>
         </div>

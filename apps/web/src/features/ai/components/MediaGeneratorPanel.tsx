@@ -121,13 +121,10 @@ export function MediaGeneratorPanel({
           Generar media
         </h2>
       </div>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
         fal.ai genera la imagen o el video y se guarda en R2. El video puede
-        tardar varios minutos.
-      </p>
-      <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-        El prompt se enriquece con el tono, la audiencia, la paleta y el estilo
-        visual de la marca activa.
+        tardar varios minutos. El prompt se enriquece con el tono, la audiencia,
+        la paleta y el estilo visual de la marca activa.
       </p>
 
       {brandId === null && (
@@ -280,7 +277,7 @@ export function MediaGeneratorPanel({
       )}
 
       {result !== null && (
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="mt-5 flex flex-col gap-2">
           <div className="relative overflow-hidden rounded-xl border border-gray-100 bg-gray-50 dark:border-slate-700 dark:bg-[#2c364d]/50">
             {result.mediaType === "VIDEO" ? (
               <video
@@ -318,10 +315,8 @@ function errorMessage(error: unknown): string {
 const VIDEO_DURATIONS = Array.from({ length: 13 }, (_, index) => index + 3);
 
 const primaryButtonClass =
-  "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+  "h-11 rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
 
-const selectClass =
-  "h-[40px] w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 text-xs text-[#151717] focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white";
 
 const areaClass =
   "w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 py-2.5 text-sm text-[#151717] placeholder:text-gray-400 focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white dark:placeholder:text-slate-300/80";

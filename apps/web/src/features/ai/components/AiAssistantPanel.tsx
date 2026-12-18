@@ -218,8 +218,8 @@ export function AiAssistantPanel({
           </p>
         </div>
 
-        <div className="inline-flex w-fit rounded-full border border-[#dce8e6] bg-white p-1 dark:border-[#2d374e] dark:bg-[#232a3e]">
-          {!hideAgent && (
+        {!hideAgent && (
+          <div className="inline-flex w-fit rounded-full border border-[#dce8e6] bg-white p-1 dark:border-[#2d374e] dark:bg-[#232a3e]">
             <button
               type="button"
               onClick={() => setMode("AGENT")}
@@ -227,15 +227,15 @@ export function AiAssistantPanel({
             >
               Agente
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setMode("IDEAS")}
-            className={mode === "IDEAS" ? tabActiveClass : tabClass}
-          >
-            Ideas
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setMode("IDEAS")}
+              className={mode === "IDEAS" ? tabActiveClass : tabClass}
+            >
+              Ideas
+            </button>
+          </div>
+        )}
       </div>
 
       {brandId === null && (
@@ -443,7 +443,7 @@ const tabActiveClass =
   "rounded-full bg-[#083A3D] px-3.5 py-1.5 text-xs font-semibold text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]";
 
 const primaryButtonClass =
-  "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+  "h-11 rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
 
 const primaryButtonSmallClass =
   "h-[36px] rounded-[10px] bg-[#083A3D] px-4 text-xs font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
@@ -451,8 +451,6 @@ const primaryButtonSmallClass =
 const secondaryButtonClass =
   "h-[36px] rounded-[10px] border border-[#dce8e6] bg-white px-4 text-xs font-medium text-[#0f766e] transition-colors hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2d374e] dark:bg-[#232a3e] dark:text-[#7dd3c7] dark:hover:bg-[#2d374e]";
 
-const selectClass =
-  "h-[40px] w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 text-xs text-[#151717] focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white";
 
 const areaClass =
   "w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 py-2.5 text-sm text-[#151717] placeholder:text-gray-400 focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white dark:placeholder:text-slate-300/80";

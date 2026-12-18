@@ -73,7 +73,7 @@ function EditorInner({ id }: { id: string }) {
     return (
       <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-base sm:text-lg font-semibold text-[#083A3D] dark:text-white">
+          <h1 className="text-lg font-semibold text-[#083A3D] dark:text-white sm:text-xl">
             Solo se editan borradores
           </h1>
           <PublicationStatusBadge status={publication.status} />
@@ -103,7 +103,7 @@ function EditorInner({ id }: { id: string }) {
           flujo se gestionan en su detalle.
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <div className="flex flex-col gap-5">
           <AiAssistantPanel
             key={publication.brandId}

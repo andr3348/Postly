@@ -71,7 +71,7 @@ export function TargetStatusBadge({ status }: { status: "PENDING" | "SUCCESS" | 
   const meta = TARGET_META[status];
   return (
     <span
-      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${meta.className}`}
+      className={`text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${meta.className}`}
     >
       {meta.label}
     </span>

@@ -313,11 +313,11 @@ function AccountsGrid({
   return (
     <div className="flex flex-col gap-5 pb-6">
       <div className="flex items-center justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
             Cuentas conectadas
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             Marca: {brandName} · Meta (Facebook e Instagram) activo · LinkedIn y
             TikTok próximamente
           </p>
@@ -399,7 +399,7 @@ function AccountsGrid({
           return (
             <article
               key={platform}
-              className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3"
+              className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex h-full flex-col gap-3"
             >
               <div className="flex items-center gap-3">
                 <span className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-slate-800 flex items-center justify-center shrink-0">
@@ -412,7 +412,7 @@ function AccountsGrid({
                     {label}
                   </h2>
                   {comingSoon ? (
-                    <div className="flex flex-col items-end gap-1 shrink-0">
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       <ComingSoonBadge />
                       {account && <StatusBadge status={account.status} />}
                     </div>
@@ -421,12 +421,16 @@ function AccountsGrid({
                   )}
                 </div>
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p
+                className="truncate text-xs text-gray-500 dark:text-gray-400"
+                title={account ? `${account.accountName}${account.externalAccountId ? ` · ${account.externalAccountId}` : ""}` : undefined}
+              >
                 {account
                   ? `${account.accountName}${account.externalAccountId ? ` · ${account.externalAccountId}` : ""}`
                   : "Sin vincular en esta marca."}
               </p>
 
+              <div className="flex flex-col gap-1">
               {platform === "FACEBOOK" && (
                 <p className="text-[11px] text-gray-500 dark:text-gray-400">
                   {account
@@ -481,29 +485,42 @@ function AccountsGrid({
                   cuentas.
                 </p>
               )}
+              {account?.status === "EXPIRED" && (
+                <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                  {platform === "INSTAGRAM"
+                    ? "Conexión vencida: vuelve a conectar Facebook."
+                    : "Token vencido: vuelve a conectar para re-autenticar."}
+                </p>
+              )}
+              {platform === "FACEBOOK" &&
+                account?.status !== "EXPIRED" &&
+                confirming === "FACEBOOK" && (
+                  <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                    Al desvincular Facebook también se desvincula Instagram.
+                  </p>
+                )}
+              </div>
 
               {isAdmin && (
-                <div className="flex gap-2 mt-1 flex-wrap">
+                <div className="mt-auto flex flex-wrap gap-2 pt-1">
                 {platform === "FACEBOOK" ? (
                   <>
-                    <button
+                    <Button variant="primary" size="sm"
                       type="button"
                       onClick={() => void handleFacebookOAuth()}
                       disabled={busy}
-                      className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {busy ? "Redirigiendo…" : account ? "Reconectar" : "Conectar Facebook"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost" size="sm" className="border border-gray-200 dark:border-[#2d374e]"
                       type="button"
                       onClick={() => {
                         setConnecting(platform);
                         setConfirming(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
                     >
                       Token manual
-                    </button>
+                    </Button>
                   </>
                 ) : isInstagram ? (
                   <>

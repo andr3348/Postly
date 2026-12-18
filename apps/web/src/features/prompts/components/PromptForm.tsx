@@ -166,54 +166,51 @@ export function PromptForm({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Plataforma por defecto">
-          <select
+          <Select
             value={defaultPlatform}
             onChange={(event) => setDefaultPlatform(event.target.value)}
-            className={inputClass}
           >
             <option value="">Sin definir</option>
             <option value="FACEBOOK">Facebook</option>
             <option value="INSTAGRAM">Instagram</option>
             <option value="LINKEDIN">LinkedIn</option>
             <option value="TIKTOK">TikTok</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Formato por defecto">
-          <select
+          <Select
             value={defaultFormat}
             onChange={(event) => setDefaultFormat(event.target.value)}
-            className={inputClass}
           >
             <option value="">Sin definir</option>
             <option value="FEED">Feed</option>
             <option value="REEL">Reel</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Media por defecto">
-          <select
+          <Select
             value={defaultMediaType}
             onChange={(event) => setDefaultMediaType(event.target.value)}
-            className={inputClass}
           >
             <option value="">Sin definir</option>
             <option value="IMAGE">Imagen</option>
             <option value="VIDEO">Video</option>
-          </select>
+          </Select>
         </Field>
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Orden">
-          <input
+          <Input
             type="number"
             min={0}
             max={10000}
             value={sortOrder}
             onChange={(event) => setSortOrder(event.target.value)}
-            className={`${inputClass} w-24`}
+            className="w-24"
           />
         </Field>
-        <label className="flex items-center gap-2 pb-2.5 text-sm font-medium text-[#151717] dark:text-gray-200">
+        <label className="flex h-11 items-center gap-2 text-sm font-medium text-[#151717] dark:text-gray-200">
           <input
             type="checkbox"
             checked={isActive}
@@ -275,8 +272,6 @@ function Field({
   );
 }
 
-const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
 
 const areaClass =
   "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 py-2.5 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";

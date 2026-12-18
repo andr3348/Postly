@@ -166,13 +166,13 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
   };
 
   return (
-    <div className="flex flex-col gap-3.5 pb-6">
+    <div className="flex flex-col gap-5 pb-6">
       {/* Encabezado + flujo */}
       <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-base sm:text-lg font-semibold text-[#083A3D] dark:text-white truncate">
+              <h1 className="min-w-0 text-lg font-semibold text-[#083A3D] dark:text-white truncate sm:text-xl">
                 {brandName}
               </h1>
               <PublicationStatusBadge status={publication.status} />
@@ -184,7 +184,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                 ` · Programada para ${formatDateTime(publication.scheduledAt)}`}
             </p>
             {publication.approvedById !== null && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              <p className="break-all text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 Aprobada {formatDateTime(publication.approvedAt)} por {publication.approvedById}
               </p>
             )}
@@ -304,24 +304,26 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
         )}
         {flowMsg !== "" && <p className="text-sm text-red-500 font-medium">{flowMsg}</p>}
 
-        {/* Contenido */}
-        <div className="flex flex-col gap-3 border-t border-gray-100 dark:border-[#2d374e] pt-4">
+        {/* Contenido: título y descripción son el contenido público; el prompt
+            es la referencia interna con la que se generó, por eso va en un
+            recuadro tenue que lo separa visualmente del copy. */}
+        <div className="flex flex-col gap-4 border-t border-gray-100 dark:border-[#2d374e] pt-4">
           {publication.title !== null && (
             <div>
               <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
                 Título
               </h2>
-              <p className="text-sm font-medium text-[#151717] dark:text-white whitespace-pre-line">
+              <p className="whitespace-pre-line text-base font-semibold leading-snug text-[#151717] dark:text-white">
                 {publication.title}
               </p>
             </div>
           )}
           {publication.originalPrompt !== "" && (
-            <div>
-              <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            <div className="rounded-xl border border-gray-100 bg-gray-50/70 px-3.5 py-3 dark:border-[#2d374e] dark:bg-[#2c364d]/40">
+              <h2 className="mb-1 text-xs font-semibold text-gray-500 dark:text-gray-400">
                 Prompt original
               </h2>
-              <p className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">
+              <p className="whitespace-pre-line text-sm leading-relaxed text-gray-600 dark:text-gray-300">
                 {publication.originalPrompt}
               </p>
             </div>
@@ -330,7 +332,7 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
             <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
               Descripción
             </h2>
-            <p className="text-sm text-[#151717] dark:text-white whitespace-pre-line">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-[#151717] dark:text-white">
               {publication.copy}
             </p>
           </div>
@@ -387,14 +389,14 @@ function MediaPreview({ url, type, name }: { url: string; type: string; name: st
         Media ({type === "VIDEO" ? "video" : "imagen"})
       </h2>
       {type === "VIDEO" ? (
-        <video controls src={url.trim()} className="w-full max-w-md rounded-[18px]" />
+        <video controls src={url.trim()} className="w-full max-w-sm rounded-[18px] border border-gray-100 bg-gray-50 dark:border-[#2d374e] dark:bg-slate-800" />
       ) : (
-        <span className="relative block w-full max-w-md h-64 rounded-[18px] overflow-hidden border border-gray-100 dark:border-[#2d374e]">
+        <span className="relative block h-80 w-full max-w-sm overflow-hidden rounded-[18px] border border-gray-100 dark:border-[#2d374e]">
           <Image
             src={url.trim()}
             alt={`Media de ${name}`}
             fill
-            sizes="(max-width: 768px) 100vw, 448px"
+            sizes="(max-width: 768px) 100vw, 384px"
             unoptimized
             className="object-contain bg-gray-50 dark:bg-slate-800"
           />
@@ -439,7 +441,7 @@ function TargetsSection({
   };
 
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3">
+    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
           Canales destino
@@ -523,7 +525,7 @@ function TargetsSection({
       )}
 
       {targets.some((target) => target.status === "SUCCESS") && (
-        <div className="border-t border-gray-100 dark:border-[#2d374e] pt-3 flex flex-col gap-2">
+        <div className="border-t border-gray-100 dark:border-[#2d374e] pt-4 flex flex-col gap-2">
           <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400">
             Publicaciones en redes
           </h3>
@@ -572,10 +574,14 @@ function PublishedPostRow({ target }: { target: PublicationTarget }) {
         Ver en {platformLabel(target.platform)}
       </a>
       <CopyPostUrlButton url={url} platform={target.platform} />
-      <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-full sm:max-w-[320px]">
+      <span className="min-w-0 flex-1 truncate text-[11px] text-gray-500 dark:text-gray-400 sm:max-w-[320px]">
         {url}
-        {publishedText}
       </span>
+      {publishedText !== "" && (
+        <span className="shrink-0 text-[11px] text-gray-500 dark:text-gray-400">
+          {publishedText}
+        </span>
+      )}
     </li>
   );
 }
@@ -680,14 +686,14 @@ function TargetChip({
               type="button"
               disabled={busy}
               onClick={onConfirm}
-              className="text-[11px] font-semibold text-red-600 hover:underline disabled:opacity-50 cursor-pointer"
+              className="cursor-pointer px-1 py-0.5 text-[11px] font-semibold text-red-600 hover:underline disabled:opacity-50"
             >
               Confirmar
             </button>
             <button
               type="button"
               onClick={onCancel}
-              className="text-[11px] font-semibold text-gray-500 hover:underline cursor-pointer"
+              className="cursor-pointer px-1 py-0.5 text-[11px] font-semibold text-gray-500 hover:underline"
             >
               Cancelar
             </button>
@@ -697,7 +703,7 @@ function TargetChip({
             type="button"
             disabled={busy}
             onClick={onAskRemove}
-            className="text-[11px] font-semibold text-red-600 hover:underline disabled:opacity-50 cursor-pointer"
+            className="cursor-pointer px-1 py-0.5 text-[11px] font-semibold text-red-600 hover:underline disabled:opacity-50"
           >
             Quitar
           </button>
@@ -740,7 +746,7 @@ function ApproveModal({
     <Modal title="Aprobar y programar" open={open} onClose={onClose}>
       <div className="flex flex-col gap-3">
         {errorMsg !== "" && (
-          <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+          <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
         )}
         <label className="flex flex-col gap-1">
           <span className="text-[#151717] dark:text-gray-200 font-semibold text-sm">
@@ -750,28 +756,26 @@ function ApproveModal({
             type="datetime-local"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full"
+            className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-11 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full"
           />
         </label>
         <p className="text-[11px] text-gray-500 dark:text-gray-400">
           Al aprobar la publicación pasa a SCHEDULED; n8n despacha cuando la fecha llegue.
         </p>
-        <div className="flex gap-2.5">
-          <button
+        <div className="flex flex-wrap justify-end gap-2.5">
+          <Button variant="success" size="lg"
             type="button"
             disabled={busy}
             onClick={() => void confirm()}
-            className="bg-emerald-600 text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-emerald-700 disabled:opacity-50 transition-colors"
           >
             Aprobar
-          </button>
-          <button
+          </Button>
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
           >
             Cancelar
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>
@@ -818,11 +822,11 @@ function MetricsInner({
 
   if (target === null) {
     return (
-      <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs">
+      <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3">
         <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
           Métricas
         </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
           Las métricas se registran por canal una vez publicado (via n8n).
         </p>
       </section>
@@ -848,7 +852,7 @@ function PlatformMetrics({
   const metrics = use(getTargetMetricsCached(id, platform, version));
 
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3">
+    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
           Métricas · {platformLabel(platform)}
@@ -943,12 +947,12 @@ function MetricRecorder({
   };
 
   return (
-    <div className="flex flex-col gap-2 border-t border-gray-100 dark:border-[#2d374e] pt-3">
+    <div className="flex flex-col gap-2 border-t border-gray-100 dark:border-[#2d374e] pt-4">
       <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400">
         Registrar snapshot (dueño/admin)
       </h3>
-      {errorMsg !== "" && <p className="text-xs text-red-500 font-medium">{errorMsg}</p>}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      {errorMsg !== "" && <p className="text-sm text-red-500 font-medium">{errorMsg}</p>}
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {FIELD_NAMES.map((name, index) => (
           <input
             key={name}
@@ -961,19 +965,18 @@ function MetricRecorder({
               nextValues[index] = e.target.value;
               setValues(nextValues);
             }}
-            className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-2.5 h-[40px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-xs w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80"
+            className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-2.5 h-11 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-xs w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80"
           />
         ))}
       </div>
       <div>
-        <button
+        <Button variant="primary" size="sm"
           type="button"
           disabled={saving}
           onClick={() => void submit()}
-          className="text-xs font-medium rounded-[10px] px-5 h-[38px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
         >
           {saving ? "Registrando…" : "Registrar snapshot"}
-        </button>
+        </Button>
       </div>
     </div>
   );

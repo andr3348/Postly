@@ -88,7 +88,7 @@ function AnalyticsInner() {
         <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
           Informes
         </h1>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
           Marca: {current.name} · agregados de publicaciones y métricas (solo lectura)
         </p>
       </div>
@@ -123,7 +123,7 @@ function SummaryContent({ brandId }: { brandId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resumen" className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Publicaciones" value={numberFmt.format(summary.totalPublications)} hint="histórico de la marca" />
         <KpiCard label="Impresiones" value={numberFmt.format(summary.totalImpressions)} hint="último registro por destino" />
         <KpiCard label="Interacciones" value={numberFmt.format(summary.totalInteractions)} hint="likes + comentarios + shares" />
@@ -136,7 +136,7 @@ function SummaryContent({ brandId }: { brandId: string }) {
         enabled={summary.byPlatform.length > 0}
       />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-3.5 lg:grid-cols-2">
         <StatusChartCard byStatus={summary.byStatus} />
         <PlatformChartCard summary={summary} />
       </div>
@@ -146,15 +146,15 @@ function SummaryContent({ brandId }: { brandId: string }) {
 
 function KpiCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <Card className="rounded-3xl border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e] gap-3 py-5">
+    <Card className="rounded-[22px] border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e] gap-3 py-5">
       <CardHeader className="px-5">
-        <CardDescription className="text-xs font-medium">{label}</CardDescription>
-        <CardTitle className="text-2xl font-semibold tabular-nums text-[#083A3D] dark:text-white">
+        <CardDescription className="text-xs font-semibold uppercase tracking-wider">{label}</CardDescription>
+        <CardTitle className="text-2xl font-bold tabular-nums text-[#083A3D] dark:text-white sm:text-3xl">
           {value}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-5">
-        <p className="text-[11px] text-gray-500 dark:text-gray-400">{hint}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{hint}</p>
       </CardContent>
     </Card>
   );
@@ -171,16 +171,16 @@ function StatusChartCard({ byStatus }: { byStatus: Record<string, number> }) {
   })).filter((row) => row.count > 0);
 
   return (
-    <Card className="rounded-3xl border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e]">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold text-[#083A3D] dark:text-white">
+    <Card className="rounded-[22px] border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e] gap-3 py-5">
+      <CardHeader className="px-5">
+        <CardTitle className="text-base font-semibold text-[#083A3D] dark:text-white">
           Publicaciones por estado
         </CardTitle>
         <CardDescription className="text-xs">
           dónde está cada pieza del flujo de aprobación
         </CardDescription>
       </CardHeader>
-      <CardContent className="px-5 pb-5">
+      <CardContent className="flex flex-1 flex-col px-5">
         {data.length === 0 ? (
           <p className="text-xs text-gray-500 dark:text-gray-400 py-8 text-center">
             Sin estados registrados todavía.
@@ -214,16 +214,16 @@ function PlatformChartCard({ summary }: { summary: AnalyticsSummary }) {
   }));
 
   return (
-    <Card className="rounded-3xl border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e]">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold text-[#083A3D] dark:text-white">
+    <Card className="rounded-[22px] border-gray-100 dark:border-[#2d374e] shadow-xs bg-white dark:bg-[#232a3e] gap-3 py-5">
+      <CardHeader className="px-5">
+        <CardTitle className="text-base font-semibold text-[#083A3D] dark:text-white">
           Rendimiento por canal
         </CardTitle>
         <CardDescription className="text-xs">
           por destino solo cuenta su snapshot más reciente de métricas
         </CardDescription>
       </CardHeader>
-      <CardContent className="px-5 pb-5 flex flex-col gap-3">
+      <CardContent className="flex flex-1 flex-col gap-3 px-5">
         {data.length === 0 ? (
           <p className="text-xs text-gray-500 dark:text-gray-400 py-8 text-center">
             Aún no hay destinos con métricas.{" "}
@@ -237,7 +237,7 @@ function PlatformChartCard({ summary }: { summary: AnalyticsSummary }) {
           </p>
         ) : (
           <>
-            <ChartContainer config={platformChartConfig} className="aspect-auto h-[200px] w-full">
+            <ChartContainer config={platformChartConfig} className="aspect-auto h-[220px] w-full">
               <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
@@ -247,7 +247,7 @@ function PlatformChartCard({ summary }: { summary: AnalyticsSummary }) {
                 <Bar dataKey="interactions" fill="var(--color-interactions)" radius={6} />
               </BarChart>
             </ChartContainer>
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-auto flex flex-wrap gap-2 pt-3">
               {data.map((row) => (
                 <span
                   key={row.label}
@@ -268,7 +268,7 @@ function Panel({ children, text }: { children?: React.ReactNode; text?: string }
   return (
     <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
       {children ?? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{text}</p>
+        <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400">{text}</p>
       )}
     </div>
   );

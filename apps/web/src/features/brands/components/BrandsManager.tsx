@@ -84,25 +84,24 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
           <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
             Marcas
           </h1>
           {!isAdmin && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
               Solo un administrador puede crear, editar o eliminar marcas.
             </p>
           )}
         </div>
         {isGlobalAdmin && !showCreate && (
-          <button
+          <Button variant="primary" size="md" className="shrink-0 self-start sm:self-auto"
             type="button"
             onClick={() => setShowCreate(true)}
-            className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200"
           >
             Nueva marca
-          </button>
+          </Button>
         )}
       </div>
 
@@ -151,7 +150,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
           {brands.map((brand) => (
             <article
               key={brand.id}
-              className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-3"
+              className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex h-full flex-col gap-3"
             >
                 <div className="flex items-center gap-3">
                   <BrandLogo
@@ -173,7 +172,7 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                     )}
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="line-clamp-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
                   {brand.aiTone}
                 </p>
                 {brand.defaultHashtags.length > 0 && (
@@ -189,45 +188,41 @@ function ManagerInner({ onChanged }: { onChanged: () => void }) {
                   </div>
                 )}
                 {isAdmin && (
-                  <div className="flex gap-2 mt-1">
-                    <button
+                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                    <Button variant="ghost" size="sm"
                       type="button"
                       onClick={() => {
                         setEditingId(brand.id);
                         setConfirmingId(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                     >
                       Editar
-                    </button>
+                    </Button>
                     {confirmingId === brand.id ? (
                       <>
-                        <button
+                        <Button variant="danger" size="sm"
                           type="button"
                           onClick={() => void handleDelete(brand.id)}
-                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-red-600 text-white hover:bg-red-700 transition-colors"
                         >
                           Confirmar
-                        </button>
-                        <button
+                        </Button>
+                        <Button variant="ghost" size="sm"
                           type="button"
                           onClick={() => setConfirmingId(null)}
-                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                         >
                           Cancelar
-                        </button>
+                        </Button>
                       </>
                     ) : (
-                      <button
+                      <Button variant="dangerGhost" size="sm"
                         type="button"
                         onClick={() => {
                           setConfirmingId(brand.id);
                           setEditingId(null);
                         }}
-                        className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                       >
                         Eliminar
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}

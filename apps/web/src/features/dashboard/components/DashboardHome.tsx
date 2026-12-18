@@ -74,17 +74,27 @@ function HomeContent() {
 
   if (current === null) {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Sin marcas todavía.{" "}
-          <Link
-            href="/dashboard/brands"
-            className="font-medium text-[#2d79f3] hover:underline"
-          >
-            Crea una marca
-          </Link>{" "}
-          para ver sus métricas.
-        </p>
+      <div className="flex flex-col gap-5 pb-6">
+        <div>
+          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+            Resumen general
+          </h1>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
+            Métricas de la marca seleccionada
+          </p>
+        </div>
+        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Sin marcas todavía.{" "}
+            <Link
+              href="/dashboard/brands"
+              className="font-medium text-[#2d79f3] hover:underline"
+            >
+              Crea una marca
+            </Link>{" "}
+            para ver sus métricas.
+          </p>
+        </div>
       </div>
     );
   }
@@ -145,6 +155,15 @@ function HomeSummary({ brandId }: { brandId: string }) {
 
   return (
     <div className="flex flex-col gap-5 pb-6">
+      <div>
+        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          Resumen general
+        </h1>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
+          Métricas de la marca seleccionada
+        </p>
+      </div>
+
       {/* Tarjetas de Métricas Principales */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {metrics.map((metric) => (
@@ -174,7 +193,7 @@ function HomeSummary({ brandId }: { brandId: string }) {
       {/* Fila Principal: Panel de Resumen Omnicanal y Próximas Publicaciones */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
         {/* Canales Conectados */}
-        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col justify-between">
           <div>
             <h2 className="text-base font-semibold text-[#083A3D] dark:text-white mb-1">
               Estado de Canales
@@ -191,21 +210,21 @@ function HomeSummary({ brandId }: { brandId: string }) {
                     key={channel.name}
                     className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <div className="w-5 h-5 flex items-center justify-center shrink-0">
                         <Icon
                           className={`w-5 h-5${channel.comingSoon ? " opacity-50 grayscale" : ""}`}
                         />
                       </div>
                       <span
-                        className={`text-xs sm:text-sm font-medium ${channel.comingSoon ? "text-gray-400 dark:text-gray-500" : "text-gray-800 dark:text-gray-200"}`}
+                        className={`truncate text-xs sm:text-sm font-medium ${channel.comingSoon ? "text-gray-400 dark:text-gray-500" : "text-gray-800 dark:text-gray-200"}`}
                       >
                         {channel.name}
                       </span>
                     </div>
 
                     <span
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                      className={`shrink-0 whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full ${
                         channel.comingSoon
                           ? "border border-dashed border-gray-300 text-gray-500 dark:border-slate-600 dark:text-gray-400"
                           : channel.connected
@@ -224,7 +243,7 @@ function HomeSummary({ brandId }: { brandId: string }) {
 
         {/* Insights reales: viven en Informes (POST /analytics/insights).
             La home no fabrica cifras: solo enlaza a ese análisis. */}
-        <div className="lg:col-span-2 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
               <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">

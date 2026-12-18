@@ -48,7 +48,7 @@ export function LinkedInOrgPicker({
         en LinkedIn para poder conectarla.
       </p>
       {errorMsg !== "" && (
-        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+        <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
       )}
 
       <div className="flex flex-col gap-2">
@@ -75,7 +75,7 @@ export function LinkedInOrgPicker({
                 <span className="block text-sm font-semibold text-[#151717] dark:text-white truncate">
                   {organization.name}
                 </span>
-                <span className="block text-[11px] text-gray-500 dark:text-gray-400">
+                <span className="block break-all text-[11px] text-gray-500 dark:text-gray-400">
                   {organization.vanityName ?? organization.id}
                 </span>
               </span>

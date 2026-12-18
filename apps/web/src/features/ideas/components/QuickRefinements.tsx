@@ -24,7 +24,7 @@ export function QuickRefinements({ disabled, onSelect }: QuickRefinementsProps) 
     >
       <span
         id="quick-refinements-label"
-        className="text-[11px] font-medium text-gray-500 dark:text-gray-400"
+        className="w-full text-[11px] font-medium text-gray-500 dark:text-gray-400 sm:w-auto"
       >
         Ajuste rápido:
       </span>
