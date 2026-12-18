@@ -16,6 +16,7 @@ import {
 } from "@/features/prompts/api";
 import { PromptForm } from "@/features/prompts/components/PromptForm";
 import { Modal } from "@/shared/components/Modal";
+import { Button } from "@/shared/components/ui/button";
 
 export function PromptsManager() {
   return (
@@ -29,6 +30,7 @@ function ManagerInner() {
   const { brands } = use(getBrandsCached());
   const { selectedId } = useBrand();
   const [version, setVersion] = useState(0);
+  const [showCreate, setShowCreate] = useState(false);
   const brand =
     brands.find((entry) => entry.id === selectedId) ?? brands[0] ?? null;
 
@@ -51,21 +53,29 @@ function ManagerInner() {
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
           <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
             Plantillas IA
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="truncate text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             Prompts reutilizables por tipo de contenido · Marca: {brand.name}
           </p>
         </div>
+        <Button variant="primary" size="md" className="shrink-0 self-start sm:self-auto"
+          type="button"
+          onClick={() => setShowCreate(true)}
+        >
+          Nueva plantilla
+        </Button>
       </div>
 
       <Suspense fallback={<Panel text="Cargando plantillas…" />}>
         <PromptsContent
           key={`${brand.id}-${version}`}
           brandId={brand.id}
+          showCreate={showCreate}
+          onCloseCreate={() => setShowCreate(false)}
           onChanged={() => {
             invalidatePromptTemplates(brand.id);
             setVersion((value) => value + 1);
@@ -78,13 +88,16 @@ function ManagerInner() {
 
 function PromptsContent({
   brandId,
+  showCreate,
+  onCloseCreate,
   onChanged,
 }: {
   brandId: string;
+  showCreate: boolean;
+  onCloseCreate: () => void;
   onChanged: () => void;
 }) {
   const templates = use(getPromptTemplatesCached(brandId));
-  const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<PromptTemplate | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
@@ -92,7 +105,7 @@ function PromptsContent({
 
   const handleCreate = async (data: PromptTemplatePayload): Promise<void> => {
     await createPromptTemplate({ brandId, ...data });
-    setShowCreate(false);
+    onCloseCreate();
     onChanged();
   };
 
@@ -145,20 +158,11 @@ function PromptsContent({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {templates.length} plantilla{templates.length === 1 ? "" : "s"} en esta
-          marca
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200"
-        >
-          Nueva plantilla
-        </button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        {templates.length} plantilla{templates.length === 1 ? "" : "s"} en esta
+        marca
+      </p>
 
       {errorMsg !== "" && (
         <p className="text-sm text-red-500 font-medium">{errorMsg}</p>
@@ -167,12 +171,12 @@ function PromptsContent({
       <Modal
         title="Nueva plantilla"
         open={showCreate}
-        onClose={() => setShowCreate(false)}
+        onClose={onCloseCreate}
       >
         <PromptForm
           submitLabel="Crear plantilla"
           onSubmit={handleCreate}
-          onCancel={() => setShowCreate(false)}
+          onCancel={onCloseCreate}
         />
       </Modal>
 
@@ -198,16 +202,16 @@ function PromptsContent({
           {templates.map((template) => (
             <article
               key={template.id}
-              className="flex flex-col gap-3 rounded-[22px] border border-gray-100 bg-white p-5 shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]"
+              className="flex h-full flex-col gap-3 rounded-[22px] border border-gray-100 bg-white p-6 shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[#e5f4ef] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0f766e] dark:bg-[#123a3a] dark:text-[#7dd3c7]">
+                    <span className="rounded-full bg-[#e5f4ef] px-2.5 py-1 text-[11px] font-semibold text-[#0f766e] dark:bg-[#123a3a] dark:text-[#7dd3c7]">
                       {template.category}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                         template.isActive
                           ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
                           : "bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-gray-400"
@@ -216,7 +220,7 @@ function PromptsContent({
                       {template.isActive ? "Activa" : "Inactiva"}
                     </span>
                   </div>
-                  <h2 className="mt-2 truncate text-sm font-semibold text-[#083A3D] dark:text-white">
+                  <h2 className="mt-2 truncate text-base font-semibold text-[#083A3D] dark:text-white">
                     {template.name}
                   </h2>
                   {template.description !== null &&
@@ -243,13 +247,12 @@ function PromptsContent({
               </div>
 
               <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                <button
+                <Button variant="ghost" size="sm"
                   type="button"
                   onClick={() => setEditing(template)}
-                  className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                 >
                   Editar
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => void handleToggle(template)}
@@ -259,29 +262,26 @@ function PromptsContent({
                 </button>
                 {confirmingId === template.id ? (
                   <>
-                    <button
+                    <Button variant="danger" size="sm"
                       type="button"
                       onClick={() => void handleDelete(template.id)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-red-600 text-white hover:bg-red-700 transition-colors"
                     >
                       Confirmar
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost" size="sm"
                       type="button"
                       onClick={() => setConfirmingId(null)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                     >
                       Cancelar
-                    </button>
+                    </Button>
                   </>
                 ) : (
-                  <button
+                  <Button variant="dangerGhost" size="sm"
                     type="button"
                     onClick={() => setConfirmingId(template.id)}
-                    className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                   >
                     Eliminar
-                  </button>
+                  </Button>
                 )}
               </div>
             </article>
@@ -328,7 +328,7 @@ function EmptyState({
   seeding: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[22px] border border-gray-100 bg-white px-6 py-12 text-center shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]">
+    <div className="flex flex-col items-center gap-3 rounded-[22px] border border-gray-100 bg-white p-8 text-center shadow-xs dark:border-[#2d374e] dark:bg-[#232a3e]">
       <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
         Aún no hay plantillas
       </h2>
@@ -336,14 +336,13 @@ function EmptyState({
         Crea una plantilla para reutilizar instrucciones de texto y media, o
         carga las sugeridas para empezar más rápido.
       </p>
-      <button
+      <Button variant="primary" size="md"
         type="button"
         onClick={onSeed}
         disabled={seeding}
-        className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50"
       >
         {seeding ? "Cargando…" : "Cargar plantillas sugeridas"}
-      </button>
+      </Button>
     </div>
   );
 }

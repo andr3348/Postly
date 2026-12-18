@@ -11,6 +11,9 @@ import {
   publicationMediaSchema,
   publicationPlatformSchema,
 } from "@/features/publications/schemas";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Select } from "@/shared/components/ui/select";
 
 interface PromptFormProps {
   readonly initial?: Partial<PromptTemplateFormInput>;
@@ -98,29 +101,27 @@ export function PromptForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       {errorMsg !== "" && (
-        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+        <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Nombre">
-          <input
+          <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Ej. Lanzamiento de producto"
             maxLength={100}
             required
-            className={inputClass}
           />
         </Field>
         <Field label="Categoría">
-          <input
+          <Input
             value={category}
             onChange={(event) => setCategory(event.target.value)}
             placeholder="Ej. Lanzamiento"
             maxLength={100}
             list="prompt-template-categories"
             required
-            className={inputClass}
           />
           <datalist id="prompt-template-categories">
             {CATEGORY_SUGGESTIONS.map((suggestion) => (
@@ -131,12 +132,11 @@ export function PromptForm({
       </div>
 
       <Field label="Descripción (opcional)">
-        <input
+        <Input
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           placeholder="Para qué sirve esta plantilla…"
           maxLength={1000}
-          className={inputClass}
         />
       </Field>
 
@@ -166,54 +166,51 @@ export function PromptForm({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Plataforma por defecto">
-          <select
+          <Select
             value={defaultPlatform}
             onChange={(event) => setDefaultPlatform(event.target.value)}
-            className={inputClass}
           >
             <option value="">Sin definir</option>
             <option value="FACEBOOK">Facebook</option>
             <option value="INSTAGRAM">Instagram</option>
             <option value="LINKEDIN">LinkedIn</option>
             <option value="TIKTOK">TikTok</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Formato por defecto">
-          <select
+          <Select
             value={defaultFormat}
             onChange={(event) => setDefaultFormat(event.target.value)}
-            className={inputClass}
           >
             <option value="">Sin definir</option>
             <option value="FEED">Feed</option>
             <option value="REEL">Reel</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Media por defecto">
-          <select
+          <Select
             value={defaultMediaType}
             onChange={(event) => setDefaultMediaType(event.target.value)}
-            className={inputClass}
           >
             <option value="">Sin definir</option>
             <option value="IMAGE">Imagen</option>
             <option value="VIDEO">Video</option>
-          </select>
+          </Select>
         </Field>
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Orden">
-          <input
+          <Input
             type="number"
             min={0}
             max={10000}
             value={sortOrder}
             onChange={(event) => setSortOrder(event.target.value)}
-            className={`${inputClass} w-24`}
+            className="w-24"
           />
         </Field>
-        <label className="flex items-center gap-2 pb-2.5 text-sm font-medium text-[#151717] dark:text-gray-200">
+        <label className="flex h-11 items-center gap-2 text-sm font-medium text-[#151717] dark:text-gray-200">
           <input
             type="checkbox"
             checked={isActive}
@@ -224,22 +221,20 @@ export function PromptForm({
         </label>
       </div>
 
-      <div className="flex gap-2.5 mt-1">
-        <button
+      <div className="flex flex-wrap gap-2.5 mt-1">
+        <Button variant="primary" size="lg"
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50"
         >
           {saving ? "Guardando…" : submitLabel}
-        </button>
+        </Button>
         {onCancel !== undefined && (
-          <button
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
           >
             Cancelar
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -277,8 +272,6 @@ function Field({
   );
 }
 
-const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
 
 const areaClass =
   "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 py-2.5 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";

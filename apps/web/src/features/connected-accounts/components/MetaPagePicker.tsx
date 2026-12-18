@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { MetaOAuthSession } from "@/features/connected-accounts/api";
+import { Button } from "@/shared/components/ui/button";
 
 interface MetaPagePickerProps {
   readonly session: MetaOAuthSession;
@@ -41,7 +42,7 @@ export function MetaPagePicker({ session, onSubmit, onCancel }: MetaPagePickerPr
         conectadas: Instagram se habilita después desde su tarjeta.
       </p>
       {errorMsg !== "" && (
-        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+        <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
       )}
 
       <div className="flex flex-col gap-2">
@@ -68,7 +69,7 @@ export function MetaPagePicker({ session, onSubmit, onCancel }: MetaPagePickerPr
                 <span className="block text-sm font-semibold text-[#151717] dark:text-white truncate">
                   {page.name}
                 </span>
-                <span className="block text-[11px] text-gray-500 dark:text-gray-400">
+                <span className="block break-all text-[11px] text-gray-500 dark:text-gray-400">
                   {page.id}
                 </span>
                 <span className="block text-[11px] mt-0.5 text-gray-500 dark:text-gray-400">
@@ -83,20 +84,18 @@ export function MetaPagePicker({ session, onSubmit, onCancel }: MetaPagePickerPr
       </div>
 
       <div className="flex gap-2.5 mt-1">
-        <button
+        <Button variant="primary" size="lg"
           type="submit"
           disabled={saving || session.pages.length === 0}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? "Guardando…" : "Guardar conexión"}
-        </button>
-        <button
+        </Button>
+        <Button variant="secondary" size="lg"
           type="button"
           onClick={onCancel}
-          className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
         >
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   );

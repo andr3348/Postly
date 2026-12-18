@@ -73,7 +73,7 @@ export function PublicationAuditTimeline({
         return (
           <li
             key={event.id}
-            className="rounded-xl border border-gray-100 dark:border-[#2d374e] px-3.5 py-3"
+            className="flex flex-col gap-1.5 rounded-[16px] border border-gray-100 dark:border-[#2d374e] px-3.5 py-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
@@ -86,17 +86,17 @@ export function PublicationAuditTimeline({
               </span>
             </div>
             {showPublication && (
-              <p className="text-xs font-medium text-[#083A3D] dark:text-white mt-1.5">
+              <p className="truncate text-xs font-medium text-[#083A3D] dark:text-white">
                 {[event.brandName, event.publicationTitle ?? event.publicationId]
                   .filter((value): value is string => value !== null && value !== "")
                   .join(" · ")}
               </p>
             )}
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               Por {event.actorName ?? "Sistema"}
             </p>
             {(event.fromStatus !== null || event.toStatus !== null) && (
-              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {event.fromStatus !== null &&
                   (event.toStatus === null ||
                     event.fromStatus !== event.toStatus) && (
@@ -115,7 +115,7 @@ export function PublicationAuditTimeline({
               </div>
             )}
             {event.reason !== null && event.reason !== "" && (
-              <p className="text-xs text-gray-600 dark:text-gray-300 mt-1.5">
+              <p className="text-xs text-gray-600 dark:text-gray-300">
                 {event.reason}
               </p>
             )}

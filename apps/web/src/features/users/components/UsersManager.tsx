@@ -37,6 +37,9 @@ import {
 } from "@/features/users/schemas";
 import { UserForm } from "@/features/users/components/UserForm";
 import { Modal } from "@/shared/components/Modal";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Select } from "@/shared/components/ui/select";
 
 export function UsersManager() {
   const user = useSessionUser();
@@ -248,19 +251,18 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
           <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
             Usuarios
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             Crea cuentas, asígnalas a una marca y desactívalas sin borrar su
             historial. Solo los administradores ven esta vista.
           </p>
         </div>
         {!showCreate && (
-          <button
+          <Button variant="primary" size="md" className="self-start sm:self-auto"
             type="button"
             onClick={() => setShowCreate(true)}
-            className="self-start sm:self-auto bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200"
           >
             Nuevo usuario
-          </button>
+          </Button>
         )}
       </div>
 
@@ -317,13 +319,14 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
         <>
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <Select
+                size="sm"
+                className="w-auto max-w-full flex-1 sm:flex-none"
                 aria-label="Filtrar por marca"
                 value={brandFilter}
                 onChange={(event) =>
                   updateFilterParams({ brandId: event.target.value })
                 }
-                className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
               >
                 <option value="ALL">Todas las marcas</option>
                 <option value="GLOBAL">
@@ -334,38 +337,41 @@ function UsersContentInner({ currentUserId }: { currentUserId: string }) {
                     {brand.name} ({countsByBrandId.get(brand.id)?.total ?? 0})
                   </option>
                 ))}
-              </select>
-              <select
+              </Select>
+              <Select
+                size="sm"
+                className="w-auto max-w-full flex-1 sm:flex-none"
                 aria-label="Filtrar por rol"
                 value={roleFilter}
                 onChange={(event) =>
                   updateFilterParams({ role: event.target.value })
                 }
-                className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
               >
                 <option value="ALL">Todos los roles</option>
                 <option value="ADMIN">Administradores</option>
                 <option value="MARKETING">Marketing</option>
-              </select>
-              <select
+              </Select>
+              <Select
+                size="sm"
+                className="w-auto max-w-full flex-1 sm:flex-none"
                 aria-label="Filtrar por estado"
                 value={statusFilter}
                 onChange={(event) =>
                   updateFilterParams({ status: event.target.value })
                 }
-                className="h-9 rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3]"
               >
                 <option value="ALL">Todos los estados</option>
                 <option value="ACTIVE">Activos</option>
                 <option value="INACTIVE">Inactivos</option>
-              </select>
-              <input
+              </Select>
+              <Input
+                size="sm"
                 type="search"
                 aria-label="Buscar por nombre o correo"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar por nombre o correo…"
-                className="h-9 w-full min-w-[180px] sm:w-[220px] rounded-[10px] border border-[#ecedec] dark:border-[#2d374e] bg-white dark:bg-[#2c364d] px-3 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-[#2d79f3] placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                className="min-w-[180px] bg-white dark:bg-[#2c364d] sm:w-[220px]"
               />
               {hasActiveFilters && (
                 <button
@@ -526,7 +532,7 @@ function UserRow({
         </span>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col justify-center gap-1">
         <span
           className={`self-start text-[11px] font-semibold px-2.5 py-1 rounded-full ${statusBadgeClass(user.isActive)}`}
         >
@@ -728,9 +734,9 @@ function DeactivateUserDialog({
 
   return (
     <Modal title="Desactivar usuario" open onClose={onClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         {errorMsg !== "" && (
-          <p className="text-red-500 text-sm text-center font-medium">
+          <p className="text-red-500 text-sm font-medium">
             {errorMsg}
           </p>
         )}
@@ -752,21 +758,19 @@ function DeactivateUserDialog({
             className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 py-2.5 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80"
           />
         </label>
-        <div className="flex gap-2.5">
-          <button
+        <div className="flex flex-wrap gap-2.5 mt-1">
+          <Button variant="danger" size="lg"
             type="submit"
             disabled={saving}
-            className="bg-red-600 text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-red-700 transition-colors duration-200 disabled:opacity-50"
           >
             {saving ? "Desactivando…" : "Desactivar usuario"}
-          </button>
-          <button
+          </Button>
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
           >
             Cancelar
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
@@ -801,9 +805,9 @@ function ReactivateUserDialog({
 
   return (
     <Modal title="Reactivar usuario" open onClose={onClose}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {errorMsg !== "" && (
-          <p className="text-red-500 text-sm text-center font-medium">
+          <p className="text-red-500 text-sm font-medium">
             {errorMsg}
           </p>
         )}
@@ -811,22 +815,20 @@ function ReactivateUserDialog({
           La cuenta de <span className="font-semibold">{user.name}</span> volverá
           a estar activa y podrá iniciar sesión con sus credenciales actuales.
         </p>
-        <div className="flex gap-2.5">
-          <button
+        <div className="flex flex-wrap gap-2.5 mt-1">
+          <Button variant="success" size="lg"
             type="button"
             onClick={() => void handleConfirm()}
             disabled={saving}
-            className="bg-emerald-600 text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-emerald-700 transition-colors duration-200 disabled:opacity-50"
           >
             {saving ? "Reactivando…" : "Reactivar usuario"}
-          </button>
-          <button
+          </Button>
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
           >
             Cancelar
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>
@@ -920,19 +922,16 @@ function LoadingCard({ message }: { message: string }) {
 function AccessDenied() {
   return (
     <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center flex flex-col items-center gap-3">
-      <h1 className="text-lg font-semibold text-[#083A3D] dark:text-white">
+      <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
         Solo administradores
       </h1>
-      <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md">
+      <p className="max-w-md text-sm leading-relaxed text-gray-500 dark:text-gray-400">
         La gestión de usuarios está reservada al rol Administrador. El backend
         también rechaza esta operación para cualquier otra cuenta.
       </p>
-      <Link
-        href="/dashboard"
-        className="text-sm font-medium text-[#2070d6] dark:text-[#4294f8] hover:underline"
-      >
-        Volver al dashboard
-      </Link>
+      <Button asChild variant="outline" size="md">
+        <Link href="/dashboard">Volver al dashboard</Link>
+      </Button>
     </div>
   );
 }

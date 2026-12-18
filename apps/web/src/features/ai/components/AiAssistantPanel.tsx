@@ -12,6 +12,7 @@ import {
   type GenerateTextPayload,
 } from "@/features/ai/api";
 import { ApiError } from "@/lib/api";
+import { Select } from "@/shared/components/ui/select";
 
 interface AiAssistantPanelProps {
   readonly brandId: string | null;
@@ -217,8 +218,8 @@ export function AiAssistantPanel({
           </p>
         </div>
 
-        <div className="inline-flex w-fit rounded-full border border-[#dce8e6] bg-white p-1 dark:border-[#2d374e] dark:bg-[#232a3e]">
-          {!hideAgent && (
+        {!hideAgent && (
+          <div className="inline-flex w-fit rounded-full border border-[#dce8e6] bg-white p-1 dark:border-[#2d374e] dark:bg-[#232a3e]">
             <button
               type="button"
               onClick={() => setMode("AGENT")}
@@ -226,15 +227,15 @@ export function AiAssistantPanel({
             >
               Agente
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setMode("IDEAS")}
-            className={mode === "IDEAS" ? tabActiveClass : tabClass}
-          >
-            Ideas
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setMode("IDEAS")}
+              className={mode === "IDEAS" ? tabActiveClass : tabClass}
+            >
+              Ideas
+            </button>
+          </div>
+        )}
       </div>
 
       {brandId === null && (
@@ -263,44 +264,53 @@ export function AiAssistantPanel({
           />
         </label>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <select
-            value={platform}
-            onChange={(event) => setPlatform(event.target.value as AiGenerationPlatform | "")}
-            disabled={brandId === null}
-            className={selectClass}
-            aria-label="Plataforma"
-            required={mode === "AGENT"}
-          >
-            <option value="">Plataforma: general</option>
-            <option value="FACEBOOK">Facebook</option>
-            <option value="INSTAGRAM">Instagram</option>
-            <option value="LINKEDIN">LinkedIn</option>
-            <option value="TIKTOK">TikTok</option>
-          </select>
-          <select
-            value={format}
-            onChange={(event) => setFormat(event.target.value as AiGenerationFormat | "")}
-            disabled={brandId === null}
-            className={selectClass}
-            aria-label="Formato"
-            required={mode === "AGENT"}
-          >
-            <option value="">Formato: general</option>
-            <option value="FEED">Feed</option>
-            <option value="REEL">Reel</option>
-          </select>
-          <select
-            value={reelForcesVideo ? "VIDEO" : mediaType}
-            onChange={(event) => setMediaType(event.target.value as AiGenerationMediaType | "")}
-            disabled={brandId === null || reelForcesVideo}
-            className={selectClass}
-            aria-label="Tipo de media"
-          >
-            <option value="">{mode === "AGENT" ? "Media: automática" : "Media: general"}</option>
-            <option value="IMAGE">Imagen</option>
-            <option value="VIDEO">Video</option>
-          </select>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Plataforma
+            </span>
+            <Select
+              value={platform}
+              onChange={(event) => setPlatform(event.target.value as AiGenerationPlatform | "")}
+              disabled={brandId === null}
+              required={mode === "AGENT"}
+            >
+              <option value="">General</option>
+              <option value="FACEBOOK">Facebook</option>
+              <option value="INSTAGRAM">Instagram</option>
+              <option value="LINKEDIN">LinkedIn</option>
+              <option value="TIKTOK">TikTok</option>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Formato
+            </span>
+            <Select
+              value={format}
+              onChange={(event) => setFormat(event.target.value as AiGenerationFormat | "")}
+              disabled={brandId === null}
+              required={mode === "AGENT"}
+            >
+              <option value="">General</option>
+              <option value="FEED">Feed</option>
+              <option value="REEL">Reel</option>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Tipo de media
+            </span>
+            <Select
+              value={reelForcesVideo ? "VIDEO" : mediaType}
+              onChange={(event) => setMediaType(event.target.value as AiGenerationMediaType | "")}
+              disabled={brandId === null || reelForcesVideo}
+            >
+              <option value="">{mode === "AGENT" ? "Automática" : "General"}</option>
+              <option value="IMAGE">Imagen</option>
+              <option value="VIDEO">Video</option>
+            </Select>
+          </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -433,7 +443,7 @@ const tabActiveClass =
   "rounded-full bg-[#083A3D] px-3.5 py-1.5 text-xs font-semibold text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]";
 
 const primaryButtonClass =
-  "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+  "h-11 rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
 
 const primaryButtonSmallClass =
   "h-[36px] rounded-[10px] bg-[#083A3D] px-4 text-xs font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
@@ -441,8 +451,6 @@ const primaryButtonSmallClass =
 const secondaryButtonClass =
   "h-[36px] rounded-[10px] border border-[#dce8e6] bg-white px-4 text-xs font-medium text-[#0f766e] transition-colors hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2d374e] dark:bg-[#232a3e] dark:text-[#7dd3c7] dark:hover:bg-[#2d374e]";
 
-const selectClass =
-  "h-[40px] w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 text-xs text-[#151717] focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white";
 
 const areaClass =
   "w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 py-2.5 text-sm text-[#151717] placeholder:text-gray-400 focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white dark:placeholder:text-slate-300/80";

@@ -46,10 +46,10 @@ export function LoginForm() {
     <div className="w-full max-w-[430px] mx-auto">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col bg-white dark:bg-[#232a3e] p-7 sm:p-9 rounded-[32px] shadow-lg dark:shadow-2xl border border-gray-100/80 dark:border-[#2d374e] transition-colors duration-300"
+        className="flex flex-col gap-4 bg-white dark:bg-[#232a3e] p-7 sm:p-9 rounded-[32px] shadow-lg dark:shadow-2xl border border-gray-100/80 dark:border-[#2d374e] transition-colors duration-300"
       >
         {/* Header con Logo Alma Quinta oficial & Website Logo */}
-        <div className="flex items-center justify-center gap-6 pt-2 pb-7">
+        <div className="flex items-center justify-center gap-4 pt-2 pb-3 sm:gap-6 sm:pb-7">
           {/* Lado Izquierdo: Logo Alma Quinta oficial importado de @/shared/components/AlmaLogo */}
           <div className="flex flex-col items-center select-none">
             <AlmaLogo className="h-16 w-auto text-[#083A3D] dark:text-white transition-colors duration-200" />
@@ -69,14 +69,15 @@ export function LoginForm() {
           </div>
         </div>
 
-        {errorMsg && (
-          <p className="text-red-500 text-xs sm:text-sm text-center font-medium mb-3">
-            {errorMsg}
-          </p>
-        )}
+        <p
+          role="alert"
+          className="min-h-5 text-center text-xs font-medium text-red-500 sm:text-sm"
+        >
+          {errorMsg || " "}
+        </p>
 
         {/* Input: Correo Electrónico */}
-        <div className="flex flex-col mt-1 mb-4">
+        <div className="flex flex-col">
           <label className="text-xs sm:text-[13px] font-semibold text-[#083A3D] dark:text-white mb-1.5 flex items-center transition-colors duration-200">
             Correo Electronico <span className="ml-0.5">*</span>
           </label>
@@ -105,7 +106,7 @@ export function LoginForm() {
         </div>
 
         {/* Input: Contraseña */}
-        <div className="flex flex-col mb-3">
+        <div className="flex flex-col">
           <label className="text-xs sm:text-[13px] font-semibold text-[#083A3D] dark:text-white mb-1.5 flex items-center transition-colors duration-200">
             Contraseña <span className="ml-0.5">*</span>
           </label>
@@ -144,7 +145,7 @@ export function LoginForm() {
         </div>
 
         {/* Fila: Mantener sesión activa (sin enlace de recuperación: aún no existe) */}
-        <div className="flex flex-row items-center justify-between gap-2 my-2 text-xs sm:text-[13px]">
+        <div className="flex flex-row items-center justify-between gap-2 text-xs sm:text-[13px]">
           <label className="flex items-center cursor-pointer select-none">
             <input
               type="checkbox"
@@ -159,12 +160,12 @@ export function LoginForm() {
           </label>
         </div>
 
-        {/* Botón Acceder centrado */}
-        <div className="flex justify-center mt-6 mb-1">
+        {/* Botón Acceder a ancho completo, alineado con los campos */}
+        <div className="flex justify-center">
           <button
             type="submit"
             disabled={isLoading}
-            className="w-36 py-2.5 px-6 rounded-[14px] bg-[#c8d3dc] hover:bg-[#b8c6d1] active:scale-95 text-[#1b2330] font-medium text-[15px] cursor-pointer transition-all duration-150 shadow-sm disabled:opacity-50 text-center"
+            className="w-full py-2.5 px-6 rounded-[14px] bg-[#c8d3dc] hover:bg-[#b8c6d1] active:scale-95 text-[#1b2330] font-medium text-[15px] cursor-pointer transition-all duration-150 shadow-sm disabled:opacity-50 text-center"
           >
             {isLoading ? "Accediendo..." : "Acceder"}
           </button>

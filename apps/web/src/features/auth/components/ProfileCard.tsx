@@ -20,12 +20,11 @@ export function ProfileCard() {
   const displayRole = user ? ROLE_LABEL[user.role] : "Marketing";
 
   return (
-    <div className="flex flex-col gap-5 pb-6">
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 sm:p-8 shadow-xs transition-colors duration-200">
-        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white mb-6">
-          Perfil de Usuario
-        </h1>
-
+    <>
+      <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+        Perfil de Usuario
+      </h1>
+      <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 sm:p-8 shadow-xs transition-colors duration-200">
         <div className="flex items-center gap-5">
           <div className="w-16 h-16 rounded-full bg-[#083A3D] dark:bg-[#394560] text-white flex items-center justify-center text-xl font-semibold shrink-0 select-none">
             {initials(displayName)}
@@ -43,26 +42,26 @@ export function ProfileCard() {
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-gray-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl bg-gray-50/70 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
+        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-gray-100 pt-5 dark:border-slate-800 sm:grid-cols-2">
+          <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-slate-700/60 dark:bg-[#2c364d]/60">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-gray-400">
               Nombre de cuenta
             </span>
-            <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+            <span className="block truncate text-sm font-medium text-gray-800 dark:text-gray-200">
               {displayName}
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-gray-50/70 dark:bg-[#2c364d]/60 border border-gray-100 dark:border-slate-700/60">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">
+          <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-slate-700/60 dark:bg-[#2c364d]/60">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-gray-400">
               Rol del sistema
             </span>
-            <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+            <span className="block truncate text-sm font-medium text-gray-800 dark:text-gray-200">
               {displayRole}
             </span>
           </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }

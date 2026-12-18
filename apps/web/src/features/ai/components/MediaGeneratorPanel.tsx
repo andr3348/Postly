@@ -10,6 +10,7 @@ import {
   type GenerateMediaResponse,
 } from "@/features/ai/api";
 import { ApiError } from "@/lib/api";
+import { Select } from "@/shared/components/ui/select";
 
 interface MediaGeneratorPanelProps {
   readonly brandId: string | null;
@@ -120,13 +121,10 @@ export function MediaGeneratorPanel({
           Generar media
         </h2>
       </div>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
         fal.ai genera la imagen o el video y se guarda en R2. El video puede
-        tardar varios minutos.
-      </p>
-      <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-        El prompt se enriquece con el tono, la audiencia, la paleta y el estilo
-        visual de la marca activa.
+        tardar varios minutos. El prompt se enriquece con el tono, la audiencia,
+        la paleta y el estilo visual de la marca activa.
       </p>
 
       {brandId === null && (
@@ -151,39 +149,45 @@ export function MediaGeneratorPanel({
           />
         </label>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <select
-            value={reelForcesVideo ? "VIDEO" : mediaType}
-            onChange={(event) =>
-              setMediaType(event.target.value as AiGenerationMediaType)
-            }
-            disabled={brandId === null || reelForcesVideo}
-            className={selectClass}
-            aria-label="Tipo de media"
-          >
-            <option value="IMAGE">Imagen</option>
-            <option value="VIDEO">Video</option>
-          </select>
-          <select
-            value={format}
-            onChange={(event) => {
-              const next = event.target.value as AiGenerationFormat | "";
-              setFormat(next);
-              if (next === "REEL") {
-                setMediaType("VIDEO");
-                setAspectRatio("9:16");
-              } else if (format === "REEL") {
-                setAspectRatio("1:1");
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Tipo de media
+            </span>
+            <Select
+              value={reelForcesVideo ? "VIDEO" : mediaType}
+              onChange={(event) =>
+                setMediaType(event.target.value as AiGenerationMediaType)
               }
-            }}
-            disabled={brandId === null}
-            className={selectClass}
-            aria-label="Formato"
-          >
-            <option value="">Formato: general</option>
-            <option value="FEED">Feed</option>
-            <option value="REEL">Reel</option>
-          </select>
+              disabled={brandId === null || reelForcesVideo}
+            >
+              <option value="IMAGE">Imagen</option>
+              <option value="VIDEO">Video</option>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Formato
+            </span>
+            <Select
+              value={format}
+              onChange={(event) => {
+                const next = event.target.value as AiGenerationFormat | "";
+                setFormat(next);
+                if (next === "REEL") {
+                  setMediaType("VIDEO");
+                  setAspectRatio("9:16");
+                } else if (format === "REEL") {
+                  setAspectRatio("1:1");
+                }
+              }}
+              disabled={brandId === null}
+            >
+              <option value="">General</option>
+              <option value="FEED">Feed</option>
+              <option value="REEL">Reel</option>
+            </Select>
+          </label>
         </div>
 
         {effectiveMediaType === "VIDEO" && (
@@ -202,11 +206,10 @@ export function MediaGeneratorPanel({
                 <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
                   Duración
                 </span>
-                <select
+                <Select
                   value={duration}
                   onChange={(event) => setDuration(Number(event.target.value))}
                   disabled={brandId === null}
-                  className={selectClass}
                   aria-label="Duración del video"
                 >
                   {VIDEO_DURATIONS.map((seconds) => (
@@ -214,13 +217,13 @@ export function MediaGeneratorPanel({
                       {seconds} segundos
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
                   Relación de aspecto
                 </span>
-                <select
+                <Select
                   value={effectiveAspectRatio}
                   onChange={(event) =>
                     setAspectRatio(
@@ -228,13 +231,12 @@ export function MediaGeneratorPanel({
                     )
                   }
                   disabled={brandId === null || reelForcesVideo}
-                  className={selectClass}
                   aria-label="Relación de aspecto del video"
                 >
                   <option value="9:16">9:16 vertical (Reel)</option>
                   <option value="1:1">1:1 cuadrado</option>
                   <option value="16:9">16:9 horizontal</option>
-                </select>
+                </Select>
               </label>
             </div>
             <label className="flex flex-col gap-1">
@@ -275,7 +277,7 @@ export function MediaGeneratorPanel({
       )}
 
       {result !== null && (
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="mt-5 flex flex-col gap-2">
           <div className="relative overflow-hidden rounded-xl border border-gray-100 bg-gray-50 dark:border-slate-700 dark:bg-[#2c364d]/50">
             {result.mediaType === "VIDEO" ? (
               <video
@@ -313,10 +315,8 @@ function errorMessage(error: unknown): string {
 const VIDEO_DURATIONS = Array.from({ length: 13 }, (_, index) => index + 3);
 
 const primaryButtonClass =
-  "h-[40px] rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
+  "h-11 rounded-[10px] bg-[#083A3D] px-5 text-sm font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
 
-const selectClass =
-  "h-[40px] w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 text-xs text-[#151717] focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white";
 
 const areaClass =
   "w-full rounded-[10px] border-[1.5px] border-[#ecedec] bg-white px-3 py-2.5 text-sm text-[#151717] placeholder:text-gray-400 focus:border-[#2d79f3] focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-[#232a3e] dark:text-white dark:placeholder:text-slate-300/80";

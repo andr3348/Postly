@@ -10,6 +10,7 @@ import {
 import type { PublicationStatus } from "@/features/publications/schemas";
 import { formatLabel, platformLabel } from "@/features/publications/components/StatusBadges";
 import { Modal } from "@/shared/components/Modal";
+import { Button } from "@/shared/components/ui/button";
 
 const MAX_TARGET_RETRIES = 3;
 
@@ -100,17 +101,16 @@ export function PublicationFailures({
           </p>
         </div>
         {isAdmin && retryable.length > 1 && (
-          <button
+          <Button variant="primary" size="sm"
             type="button"
             disabled={busy}
             onClick={() => {
               setErrorMsg("");
               setSelected(retryable.map((target) => target.platform as RetryablePlatform));
             }}
-            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
           >
             Reintentar canales de Meta
-          </button>
+          </Button>
         )}
       </div>
 
@@ -124,22 +124,22 @@ export function PublicationFailures({
           return (
             <article
               key={target.id}
-              className="rounded-[14px] border border-gray-100 dark:border-[#2d374e] bg-gray-50/60 dark:bg-[#1b2234] p-4 flex flex-col gap-2"
+              className="rounded-[16px] border border-gray-100 dark:border-[#2d374e] bg-gray-50/60 dark:bg-[#1b2234] p-4 flex flex-col gap-2"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-[#151717] dark:text-white">
                   {platformLabel(target.platform)}
                 </span>
-                <span className="text-[11px] rounded-full px-2 py-0.5 bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-[#2d374e] text-gray-600 dark:text-gray-300">
+                <span className="text-[11px] rounded-full px-2.5 py-1 bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-[#2d374e] text-gray-600 dark:text-gray-300">
                   {formatLabel(target.format)}
                 </span>
                 {failure !== null && (
-                  <span className="text-[11px] rounded-full px-2 py-0.5 bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400">
+                  <span className="text-[11px] rounded-full px-2.5 py-1 bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400">
                     {KIND_LABEL[failure.kind]}
                   </span>
                 )}
                 {terminal && !retryableTarget && (
-                  <span className="text-[11px] rounded-full px-2 py-0.5 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400">
+                  <span className="text-[11px] rounded-full px-2.5 py-1 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400">
                     Sin reintento
                   </span>
                 )}
@@ -154,7 +154,7 @@ export function PublicationFailures({
                 <p className="text-xs text-gray-600 dark:text-gray-300">{failure.action}</p>
               )}
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 {retryPlatform !== null && (
                   <span className="text-[11px] text-gray-500 dark:text-gray-400">
                     Reintentos usados: {target.retryCount} de {MAX_TARGET_RETRIES}
@@ -166,17 +166,16 @@ export function PublicationFailures({
                   </span>
                 )}
                 {isAdmin && retryableTarget && retryPlatform !== null && (
-                  <button
+                  <Button variant="success" size="sm"
                     type="button"
                     disabled={busy}
                     onClick={() => {
                       setErrorMsg("");
                       setSelected([retryPlatform]);
                     }}
-                    className="text-xs font-medium rounded-[10px] px-3.5 h-[32px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
                   >
                     Reintentar {platformLabel(target.platform)}
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -259,22 +258,20 @@ export function PublicationFailures({
           </p>
           {errorMsg !== "" && <p className="text-sm text-red-500 font-medium">{errorMsg}</p>}
           <div className="flex justify-end gap-2">
-            <button
+            <Button variant="ghost" size="sm"
               type="button"
               disabled={busy}
               onClick={() => setSelected(null)}
-              className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] disabled:opacity-50 transition-colors"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button variant="success" size="sm"
               type="button"
               disabled={busy}
               onClick={() => void confirmRetry()}
-              className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
             >
               {busy ? "Programando…" : "Confirmar reintento"}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
