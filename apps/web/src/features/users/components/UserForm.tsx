@@ -20,6 +20,8 @@ interface UserFormProps {
     readonly brandId: string | null;
   };
   readonly isSelf?: boolean;
+  /** Marca preseleccionada al crear (desde el filtro de marca del listado). */
+  readonly defaultBrandId?: string;
   readonly submitLabel: string;
   readonly onSubmit: (values: UserFormValues) => Promise<void>;
   readonly onCancel?: () => void;
@@ -31,6 +33,7 @@ export function UserForm({
   mode = "create",
   initial,
   isSelf = false,
+  defaultBrandId,
   submitLabel,
   onSubmit,
   onCancel,
@@ -42,7 +45,13 @@ export function UserForm({
     initial?.role ?? "MARKETING",
   );
   const [brandId, setBrandId] = useState(
-    initial?.brandId ?? (mode === "create" ? (brands[0]?.id ?? "") : ""),
+    initial?.brandId ??
+      (mode === "create"
+        ? defaultBrandId !== undefined &&
+          brands.some((brand) => brand.id === defaultBrandId)
+          ? defaultBrandId
+          : (brands[0]?.id ?? "")
+        : ""),
   );
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");

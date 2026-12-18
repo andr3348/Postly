@@ -58,6 +58,12 @@ export interface UserFormValues {
 }
 
 export type UserRole = 'ADMIN' | 'MARKETING';
+
+/** Filtros del listado de usuarios sincronizados en la URL (`?status=` / `?role=`). */
+export const userStatusFilterSchema = z.enum(['ACTIVE', 'INACTIVE']);
+export type UserStatusFilter = 'ALL' | z.infer<typeof userStatusFilterSchema>;
+export const userRoleFilterSchema = z.enum(['ADMIN', 'MARKETING']);
+export type UserRoleFilter = 'ALL' | UserRole;
 export type UserAuditAction = 'CREATED' | 'DEACTIVATED' | 'REACTIVATED';
 
 export interface ManagedUser {
