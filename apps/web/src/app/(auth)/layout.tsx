@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-[#e9edf2] dark:bg-[#151922] p-4 font-sans transition-colors duration-300">
       {/* Botón flotante para alternar Modo Claro / Oscuro */}
-      <div className="fixed top-4 right-4 z-50">
+      <div className="fixed top-3 right-3 z-50 sm:top-4 sm:right-4">
         <button
           type="button"
           onClick={toggleTheme}

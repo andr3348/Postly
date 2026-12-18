@@ -9,6 +9,7 @@ import { getPublicationsCached } from "@/features/publications/api";
 import { publicationStatusSchema, type PublicationStatus } from "@/features/publications/schemas";
 import { PublicationStatusBadge } from "@/features/publications/components/StatusBadges";
 import { formatDateTime } from "@/lib/format";
+import { Button } from "@/shared/components/ui/button";
 
 const FILTERS: ReadonlyArray<{
   readonly label: string;
@@ -47,7 +48,7 @@ function TrayInner({ version }: { version: number }) {
 
   if (current === null) {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
+      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs text-center">
         <p className="text-sm text-gray-500 dark:text-gray-400">
           Sin marcas todavía.{" "}
           <Link href="/dashboard/brands" className="font-medium text-[#2d79f3] hover:underline">
@@ -61,21 +62,18 @@ function TrayInner({ version }: { version: number }) {
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
             Publicaciones
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="truncate text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             Marca: {current.name} · flujo DRAFT → PENDING → SCHEDULED (n8n)
           </p>
         </div>
-        <Link
-          href="/dashboard/publications/new"
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 flex items-center"
-        >
-          Nueva publicación
-        </Link>
+        <Button asChild variant="primary" size="md">
+          <Link href="/dashboard/publications/new">Nueva publicación</Link>
+        </Button>
       </div>
 
       <FilterBar />
@@ -138,7 +136,7 @@ function PublicationsList({ brandId, version }: { brandId: string; version: numb
 
   if (publications.length === 0) {
     return (
-      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
+      <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs text-center">
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {status === null
             ? "Sin publicaciones en esta marca. Crea la primera desde Nueva publicación."
@@ -172,7 +170,7 @@ function PublicationsList({ brandId, version }: { brandId: string; version: numb
           <div className="flex flex-wrap gap-x-3 text-xs text-gray-500 dark:text-gray-400">
             <span>Actualizada {formatDateTime(publication.updatedAt)}</span>
             {publication.scheduledAt !== null && (
-              <span>· Programada {formatDateTime(publication.scheduledAt)}</span>
+              <span>{formatDateTime(publication.scheduledAt)}</span>
             )}
           </div>
         </Link>
@@ -183,7 +181,7 @@ function PublicationsList({ brandId, version }: { brandId: string; version: numb
 
 function PanelCard({ text }: { text: string }) {
   return (
-    <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-8 shadow-xs text-center">
+    <div className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs text-center">
       <p className="text-sm text-gray-500 dark:text-gray-400">{text}</p>
     </div>
   );

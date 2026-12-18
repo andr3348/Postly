@@ -6,6 +6,8 @@ import {
   connectAccountFormSchema,
   type ConnectAccountFormInput,
 } from "@/features/connected-accounts/schemas";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 interface ConnectAccountFormProps {
   readonly brandId: string;
@@ -123,19 +125,18 @@ export function ConnectAccountForm({
         </p>
       )}
       {errorMsg !== "" && (
-        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+        <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
       )}
       <Field label="Nombre visible">
-        <input
+        <Input
           value={accountName}
           onChange={(e) => setAccountName(e.target.value)}
           placeholder={meta.namePlaceholder}
           required
-          className={inputClass}
         />
       </Field>
       <Field label={meta.idLabel}>
-        <input
+        <Input
           value={externalAccountId}
           onChange={(e) => {
             setExternalAccountId(e.target.value);
@@ -143,12 +144,11 @@ export function ConnectAccountForm({
           }}
           placeholder={meta.idPlaceholder}
           required
-          className={inputClass}
         />
         <span className="text-[11px] text-gray-500 dark:text-gray-400">{meta.idHint}</span>
       </Field>
       <Field label="Access token">
-        <input
+        <Input
           value={accessToken}
           onChange={(e) => {
             setAccessToken(e.target.value);
@@ -159,50 +159,45 @@ export function ConnectAccountForm({
           type="password"
           autoComplete="off"
           spellCheck={false}
-          className={inputClass}
         />
         <span className="text-[11px] text-gray-500 dark:text-gray-400">{meta.tokenHint}</span>
       </Field>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Refresh token (opcional)">
-          <input
+          <Input
             value={refreshToken}
             onChange={(e) => setRefreshToken(e.target.value)}
             placeholder="Solo si el proveedor lo entrega"
             type="password"
             autoComplete="off"
             spellCheck={false}
-            className={inputClass}
           />
         </Field>
         <Field label="Expira (opcional)">
-          <input
+          <Input
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
             type="datetime-local"
-            className={inputClass}
           />
         </Field>
       </div>
       <Field label="Scope (opcional)">
-        <input
+        <Input
           value={scope}
           onChange={(e) => setScope(e.target.value)}
           placeholder="Permisos concedidos al token"
-          className={inputClass}
         />
       </Field>
 
       <div className="flex flex-col gap-2 border-t border-gray-100 dark:border-[#2d374e] pt-3">
         <div className="flex items-center gap-2">
-          <button
+          <Button variant="ghost" size="sm" className="border border-gray-200 dark:border-[#2d374e]"
             type="button"
             onClick={handleVerify}
             disabled={verify.status === "verifying"}
-            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors disabled:opacity-50 border border-gray-200 dark:border-[#2d374e]"
           >
             {verify.status === "verifying" ? "Verificando…" : "Probar conexión"}
-          </button>
+          </Button>
           {verify.status === "ok" && (
             <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
               Conexión verificada{verify.displayName ? `: ${verify.displayName}` : ""}
@@ -219,23 +214,21 @@ export function ConnectAccountForm({
         )}
       </div>
 
-      <div className="flex gap-2.5 mt-1">
-        <button
+      <div className="flex flex-wrap gap-2.5 mt-1">
+        <Button variant="primary" size="lg"
           type="submit"
           disabled={saving || !verified}
           title={verified ? undefined : "Primero prueba la conexión"}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? "Guardando…" : submitLabel}
-        </button>
+        </Button>
         {onCancel !== undefined && (
-          <button
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
           >
             Cancelar
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -313,5 +306,3 @@ function Field({
   );
 }
 
-const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";

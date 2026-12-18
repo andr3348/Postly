@@ -75,7 +75,7 @@ export default function NewPublicationPage() {
         <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
           Nueva publicación
         </h1>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
           Genera el texto, luego la media y guarda el borrador. Los canales y el
           flujo se gestionan en su detalle.
         </p>
@@ -280,8 +280,8 @@ function readIdeaHandoff(brandId: string): IdeaHandoff | null {
 function WorkspaceSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-      <div className="h-80 animate-pulse rounded-[22px] bg-gray-100 dark:bg-slate-800" />
-      <div className="h-80 animate-pulse rounded-[22px] bg-gray-100 dark:bg-slate-800" />
+      <div className="min-h-[420px] animate-pulse rounded-[22px] bg-gray-100 dark:bg-slate-800" />
+      <div className="min-h-[420px] animate-pulse rounded-[22px] bg-gray-100 dark:bg-slate-800" />
     </div>
   );
 }

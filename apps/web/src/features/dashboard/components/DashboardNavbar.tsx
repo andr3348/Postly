@@ -81,7 +81,7 @@ export function DashboardNavbar({ onOpenMobileMenu }: DashboardNavbarProps) {
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Abrir menú de navegación"
-          className="lg:hidden p-1.5 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer lg:hidden"
         >
           <MenuIcon className="w-5 h-5" />
         </button>

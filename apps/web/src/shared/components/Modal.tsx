@@ -77,15 +77,15 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
         onClick={(event) => event.stopPropagation()}
         className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xl focus:outline-none"
       >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="min-w-0 truncate text-base font-semibold text-[#083A3D] dark:text-white">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+            className="shrink-0 p-1.5 rounded-lg text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
           >
             <svg
               viewBox="0 0 24 24"

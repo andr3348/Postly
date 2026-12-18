@@ -17,6 +17,7 @@ import {
 import { Modal } from "@/shared/components/Modal";
 import { LibraryIcon } from "@/shared/components/icons/DashboardIcons";
 import { formatDateTime } from "@/lib/format";
+import { Button } from "@/shared/components/ui/button";
 
 const FILTERS: ReadonlyArray<{
   readonly label: string;
@@ -70,18 +71,13 @@ function BrandLibrary() {
 
   return (
     <div className="flex flex-col gap-5 pb-6">
-      <header className="flex items-center gap-3">
-        <span className="w-10 h-10 rounded-2xl bg-[#083A3D]/10 text-[#083A3D] dark:bg-[#2d374e] dark:text-white flex items-center justify-center shrink-0">
-          <LibraryIcon className="w-5 h-5" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
-            Biblioteca
-          </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Imágenes y videos generados con IA · Marca: {brand.name}
-          </p>
-        </div>
+      <header className="min-w-0">
+        <h1 className="text-lg sm:text-xl font-semibold text-[#083A3D] dark:text-white">
+          Biblioteca
+        </h1>
+        <p className="truncate text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+          Imágenes y videos generados con IA · Marca: {brand.name}
+        </p>
       </header>
 
       <Suspense fallback={<LibraryPanel text="Cargando media…" />}>
@@ -228,7 +224,7 @@ function MediaGrid({
           No se pudo cargar la biblioteca
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{error}</p>
-        <button
+        <Button variant="primary" size="md"
           type="button"
           onClick={() => {
             setStatus("loading");
@@ -238,10 +234,9 @@ function MediaGrid({
             setHasMore(false);
             setReloadToken((value) => value + 1);
           }}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors duration-200"
         >
           Reintentar
-        </button>
+        </Button>
       </LibraryPanel>
     );
   }
@@ -254,7 +249,7 @@ function MediaGrid({
     <div className="flex flex-col gap-5">
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
         {items.map((item) => (
-          <li key={item.publicationId}>
+          <li key={item.publicationId} className="h-full">
             <MediaCard item={item} onOpen={() => setSelected(item)} />
           </li>
         ))}
@@ -267,19 +262,20 @@ function MediaGrid({
           </p>
         )}
         {hasMore && (
-          <button
+          <Button
+            variant="outline"
+            size="md"
             type="button"
             onClick={() => void loadMore()}
             disabled={loadingMore}
             aria-busy={loadingMore}
-            className="bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-slate-600 text-[#083A3D] dark:text-white text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:border-gray-400 dark:hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-default"
           >
             {loadingMore
               ? "Cargando…"
               : moreError !== ""
                 ? "Reintentar"
                 : "Cargar más"}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -305,7 +301,7 @@ function MediaCard({
       type="button"
       onClick={onOpen}
       aria-label={`Abrir ${label.toLowerCase()}: ${title}`}
-      className="group flex h-full w-full flex-col overflow-hidden rounded-[18px] border border-gray-100 dark:border-[#2d374e] bg-white dark:bg-[#232a3e] text-left shadow-xs cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d79f3] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#151922]"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-[22px] border border-gray-100 dark:border-[#2d374e] bg-white dark:bg-[#232a3e] text-left shadow-xs cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2d79f3] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#151922]"
     >
       <span className="relative block aspect-[4/3] w-full overflow-hidden bg-gray-100 dark:bg-slate-800">
         <MediaThumbnail item={item} />
@@ -326,7 +322,7 @@ function MediaCard({
         )}
       </span>
 
-      <span className="flex flex-1 flex-col gap-1 px-4 py-3.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5">
         <span className="block truncate text-sm font-semibold text-[#083A3D] dark:text-white">
           {title}
         </span>
@@ -395,12 +391,11 @@ function MediaModal({
         <CopyUrlButton url={item.mediaUrl} />
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/dashboard/publications/${item.publicationId}`}
-            className="bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-slate-600 text-[#083A3D] dark:text-white text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:border-gray-400 dark:hover:border-slate-400 transition-colors"
-          >
-            Ver publicación
-          </Link>
+          <Button asChild variant="outline" size="md">
+            <Link href={`/dashboard/publications/${item.publicationId}`}>
+              Ver publicación
+            </Link>
+          </Button>
         </div>
       </div>
     </Modal>
@@ -463,13 +458,12 @@ function CopyUrlButton({ url }: { url: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <button
+      <Button variant="primary" size="md" className="self-start"
         type="button"
         onClick={() => void copy()}
-        className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 self-start"
       >
         {state === "copied" ? "URL copiada" : "Copiar URL"}
-      </button>
+      </Button>
       {state === "error" && (
         <p role="alert" className="text-xs font-medium text-red-500">
           No se pudo copiar automáticamente. Copia la URL de abajo.
@@ -496,26 +490,20 @@ function EmptyState({ mediaType }: { mediaType: PublicationMedia | null }) {
           ? "Aún no hay media generada"
           : `Sin ${mediaName} en esta marca`}
       </h2>
-      <p className="max-w-xl text-sm text-gray-500 dark:text-gray-400">
+      <p className="max-w-xl text-sm leading-relaxed text-gray-500 dark:text-gray-400">
         La media aparece aquí cuando generas la imagen o el video en el paso de
         media y guardas el borrador. La biblioteca solo incluye archivos
         generados por fal.ai: no muestra URLs agregadas manualmente ni permite
         subir, borrar o reutilizar media.
       </p>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-        <Link
-          href="/dashboard/publications/new"
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:bg-[#252727] transition-colors duration-200"
-        >
-          Crear publicación
-        </Link>
+        <Button asChild variant="primary" size="md">
+          <Link href="/dashboard/publications/new">Crear publicación</Link>
+        </Button>
         {mediaType !== null && (
-          <Link
-            href="/dashboard/library"
-            className="bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-slate-600 text-[#083A3D] dark:text-white text-sm font-medium rounded-[10px] px-5 h-[42px] inline-flex items-center hover:border-gray-400 dark:hover:border-slate-400 transition-colors"
-          >
-            Ver todos
-          </Link>
+          <Button asChild variant="outline" size="md">
+            <Link href="/dashboard/library">Ver todos</Link>
+          </Button>
         )}
       </div>
     </div>
@@ -532,7 +520,7 @@ function GridSkeleton() {
       {SKELETONS.map((key) => (
         <div
           key={key}
-          className="overflow-hidden rounded-[18px] border border-gray-100 bg-white dark:border-[#2d374e] dark:bg-[#232a3e]"
+          className="overflow-hidden rounded-[22px] border border-gray-100 bg-white dark:border-[#2d374e] dark:bg-[#232a3e]"
         >
           <div className="aspect-[4/3] animate-pulse bg-gray-100 dark:bg-slate-800" />
           <div className="flex flex-col gap-2 px-4 py-3.5">

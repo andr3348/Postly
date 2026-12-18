@@ -10,6 +10,7 @@ import { AiSettingsForm } from "@/features/ai-settings/components/AiSettingsForm
 import { useSessionUser } from "@/features/auth/session";
 import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
+import { Button } from "@/shared/components/ui/button";
 
 export function AiSettingsManager() {
   const user = useSessionUser();
@@ -100,17 +101,16 @@ function SettingsPanel({
         <p className="text-sm text-red-500 font-medium">
           {errorMsg || "No se pudo cargar la configuración."}
         </p>
-        <button
+        <Button variant="secondary" size="sm" className="h-[38px] border border-gray-200 text-sm dark:border-[#2d374e]"
           type="button"
           onClick={() => {
             setLoading(true);
             setErrorMsg("");
             setReloadKey((current) => current + 1);
           }}
-          className="text-sm font-medium rounded-[10px] px-4 h-[38px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
         >
           Reintentar
-        </button>
+        </Button>
       </div>
     );
   }

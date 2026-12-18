@@ -137,7 +137,7 @@ export function DashboardSidebar({
       )}
 
       <aside
-        className={`fixed lg:sticky top-3.5 left-3.5 z-50 h-[calc(100vh-1.75rem)] flex flex-col justify-between bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[28px] shadow-sm transition-all duration-300 select-none ${
+        className={`fixed lg:sticky top-3.5 left-3.5 z-50 h-[calc(100vh-1.75rem)] flex flex-col justify-between bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] shadow-sm transition-all duration-300 select-none ${
           isCollapsed ? "w-20 px-2 py-5" : "w-64 p-5"
         } ${
           mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+1rem)] lg:translate-x-0"
@@ -216,7 +216,7 @@ export function DashboardSidebar({
                 title={
                   user ? `${user.name} · ${ROLE_LABEL[user.role]}` : "Perfil"
                 }
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
               >
                 {user ? (
                   <span className="w-8 h-8 rounded-full bg-[#083A3D] dark:bg-[#394560] text-white flex items-center justify-center text-xs font-semibold">
@@ -233,7 +233,7 @@ export function DashboardSidebar({
                 onClick={handleLogout}
                 disabled={isPending}
                 title="Cerrar sesión"
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-700 dark:text-gray-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <LogoutIcon className="w-5 h-5" />
               </button>
@@ -243,7 +243,7 @@ export function DashboardSidebar({
                 type="button"
                 onClick={toggleTheme}
                 title={theme === "dark" ? "Modo Claro" : "Modo Oscuro"}
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
               >
                 {theme === "dark" ? (
                   <SunIcon className="w-5 h-5 text-amber-400" />
@@ -257,7 +257,7 @@ export function DashboardSidebar({
                 type="button"
                 onClick={onToggleCollapse}
                 title="Expandir barra lateral"
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#2d374e] transition-colors cursor-pointer"
               >
                 <ChevronRightIcon className="w-4 h-4" />
               </button>

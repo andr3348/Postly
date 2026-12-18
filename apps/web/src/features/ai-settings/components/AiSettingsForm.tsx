@@ -15,6 +15,8 @@ import {
   type AiSettingsFormValues,
   type SecretField,
 } from "@/features/ai-settings/schemas";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 interface AiSettingsFormProps {
   readonly brandId: string;
@@ -155,13 +157,6 @@ export function AiSettingsForm({
             usa la variable de entorno como respaldo.
           </p>
         </div>
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors disabled:opacity-50"
-        >
-          {saving ? "Guardando…" : "Guardar configuración"}
-        </button>
       </div>
 
       {errorMsg !== "" && (
@@ -199,23 +194,21 @@ export function AiSettingsForm({
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Modelo principal">
-            <input
+            <Input
               value={values.geminiTextModel}
               onChange={(event) =>
                 setField("geminiTextModel", event.target.value)
               }
               placeholder="gemini-3.8-flash"
-              className={inputClass}
             />
           </Field>
           <Field label="Modelo de respaldo">
-            <input
+            <Input
               value={values.geminiTextFallbackModel}
               onChange={(event) =>
                 setField("geminiTextFallbackModel", event.target.value)
               }
               placeholder="gemini-3.5-flash-lite"
-              className={inputClass}
             />
           </Field>
         </div>
@@ -245,45 +238,41 @@ export function AiSettingsForm({
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Modelo de imagen">
-            <input
+            <Input
               value={values.falImageModel}
               onChange={(event) =>
                 setField("falImageModel", event.target.value)
               }
               placeholder="fal-ai/flux/schnell"
-              className={inputClass}
             />
           </Field>
           <Field label="Modelo de video">
-            <input
+            <Input
               value={values.falVideoModel}
               onChange={(event) =>
                 setField("falVideoModel", event.target.value)
               }
               placeholder="fal-ai/kling-video/v3/turbo/standard/text-to-video"
-              className={inputClass}
             />
           </Field>
           <Field label="Intervalo de consulta (ms)">
-            <input
+            <Input
               value={values.falPollIntervalMs}
               onChange={(event) =>
                 setField("falPollIntervalMs", event.target.value)
               }
               placeholder="2000"
               inputMode="numeric"
-              className={inputClass}
             />
           </Field>
           <Field label="Timeout (ms)">
-            <input
+            <Input
               value={values.falTimeoutMs}
               onChange={(event) =>
                 setField("falTimeoutMs", event.target.value)
               }
               placeholder="600000"
               inputMode="numeric"
-              className={inputClass}
             />
           </Field>
         </div>
@@ -297,28 +286,6 @@ export function AiSettingsForm({
         verify={verify.R2}
         onVerify={() => runVerify("R2")}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Account ID">
-            <input
-              value={values.r2AccountId}
-              onChange={(event) => setField("r2AccountId", event.target.value)}
-              placeholder="Cuenta de Cloudflare"
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Access key ID">
-            <input
-              value={values.r2AccessKeyId}
-              onChange={(event) =>
-                setField("r2AccessKeyId", event.target.value)
-              }
-              placeholder="Access key de R2"
-              autoComplete="off"
-              spellCheck={false}
-              className={inputClass}
-            />
-          </Field>
-        </div>
         <SecretFieldInput
           label="Secret access key"
           value={values.r2SecretAccessKey}
@@ -334,54 +301,69 @@ export function AiSettingsForm({
           onToggleClear={() => toggleClear("r2SecretAccessKey")}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Account ID">
+            <Input
+              value={values.r2AccountId}
+              onChange={(event) => setField("r2AccountId", event.target.value)}
+              placeholder="Cuenta de Cloudflare"
+            />
+          </Field>
+          <Field label="Access key ID">
+            <Input
+              value={values.r2AccessKeyId}
+              onChange={(event) =>
+                setField("r2AccessKeyId", event.target.value)
+              }
+              placeholder="Access key de R2"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Bucket">
-            <input
+            <Input
               value={values.r2Bucket}
               onChange={(event) => setField("r2Bucket", event.target.value)}
               placeholder="postly-media"
-              className={inputClass}
             />
           </Field>
           <Field label="URL pública base">
-            <input
+            <Input
               value={values.r2PublicBaseUrl}
               onChange={(event) =>
                 setField("r2PublicBaseUrl", event.target.value)
               }
               placeholder="https://pub-xxxx.r2.dev"
-              className={inputClass}
             />
           </Field>
           <Field label="Endpoint (opcional)">
-            <input
+            <Input
               value={values.r2Endpoint}
               onChange={(event) => setField("r2Endpoint", event.target.value)}
               placeholder="https://<account_id>.r2.cloudflarestorage.com"
-              className={inputClass}
             />
           </Field>
           <Field label="Tamaño máximo de subida (bytes)">
-            <input
+            <Input
               value={values.r2MaxUploadBytes}
               onChange={(event) =>
                 setField("r2MaxUploadBytes", event.target.value)
               }
               placeholder="209715200"
               inputMode="numeric"
-              className={inputClass}
             />
           </Field>
         </div>
       </ProviderCard>
 
-      <div className="flex items-center justify-end">
-        <button
+      <div className="flex flex-wrap gap-2.5 mt-1">
+        <Button variant="primary" size="lg"
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-5 h-[42px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors disabled:opacity-50"
         >
           {saving ? "Guardando…" : "Guardar configuración"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -405,7 +387,7 @@ function ProviderCard({
   readonly children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-5 shadow-xs flex flex-col gap-4">
+    <section className="bg-white dark:bg-[#232a3e] border border-gray-100 dark:border-[#2d374e] rounded-[22px] p-6 shadow-xs flex flex-col gap-4">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -427,16 +409,15 @@ function ProviderCard({
           </p>
         </div>
         <div className="flex flex-col items-start sm:items-end gap-1">
-          <button
+          <Button variant="ghost" size="sm" className="border border-gray-200 dark:border-[#2d374e]"
             type="button"
             onClick={onVerify}
             disabled={verify.status === "verifying"}
-            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors disabled:opacity-50 border border-gray-200 dark:border-[#2d374e]"
           >
             {verify.status === "verifying"
               ? "Verificando…"
               : "Probar conexión"}
-          </button>
+          </Button>
           {verify.status === "ok" && (
             <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
               Conexión verificada
@@ -444,7 +425,7 @@ function ProviderCard({
             </p>
           )}
           {verify.status === "error" && (
-            <p className="text-xs font-medium text-red-500 max-w-xs text-right">
+            <p className="max-w-xs text-left text-xs font-medium text-red-500 sm:text-right">
               {verify.message}
             </p>
           )}
@@ -477,7 +458,7 @@ function SecretFieldInput({
   return (
     <Field label={label}>
       <div className="flex gap-2">
-        <input
+        <Input
           value={cleared ? "" : value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
@@ -485,16 +466,15 @@ function SecretFieldInput({
           autoComplete="off"
           spellCheck={false}
           disabled={cleared}
-          className={`${inputClass} flex-1`}
+          className="min-w-0 flex-1"
         />
         {hasStored && (
-          <button
+          <Button variant="ghost" size="md" className="h-11 shrink-0 px-3 text-xs border border-gray-200 dark:border-[#2d374e]"
             type="button"
             onClick={onToggleClear}
-            className="shrink-0 text-xs font-medium rounded-[10px] px-3 h-[46px] cursor-pointer border border-gray-200 dark:border-[#2d374e] text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
           >
             {cleared ? "Deshacer" : "Limpiar"}
-          </button>
+          </Button>
         )}
       </div>
       <span className="text-[11px] text-gray-500 dark:text-gray-400">
@@ -540,5 +520,3 @@ function providerForSecret(field: SecretField): AiProvider {
   return "R2";
 }
 
-const inputClass =
-  "rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 h-[46px] focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80";
