@@ -13,13 +13,19 @@ import {
   TiktokIcon,
 } from "@/shared/components/icons/DashboardIcons";
 
-/** Plataformas del backend (sin excepciones: nada fuera del enum existe). */
+/**
+ * Plataformas del backend (sin excepciones: nada fuera del enum existe).
+ * LinkedIn/TikTok están en el enum pero hoy no publican: se muestran como
+ * próximas y no cuentan en los totales de canales disponibles (solo Meta).
+ */
 const PLATFORMS = [
   { key: "FACEBOOK", name: "Facebook", Icon: FacebookIcon },
   { key: "INSTAGRAM", name: "Instagram", Icon: InstagramIcon },
-  { key: "LINKEDIN", name: "LinkedIn", Icon: LinkedinIcon },
-  { key: "TIKTOK", name: "TikTok", Icon: TiktokIcon },
+  { key: "LINKEDIN", name: "LinkedIn", Icon: LinkedinIcon, comingSoon: true },
+  { key: "TIKTOK", name: "TikTok", Icon: TiktokIcon, comingSoon: true },
 ] as const;
+
+const AVAILABLE_PLATFORMS = PLATFORMS.filter((platform) => !("comingSoon" in platform));
 
 const compact = new Intl.NumberFormat("es", { notation: "compact" });
 
@@ -89,8 +95,13 @@ function HomeContent() {
 function HomeSummary({ brandId }: { brandId: string }) {
   const summary = use(getSummary(brandId));
 
-  const connected = summary.byPlatform.length;
-  const pending = PLATFORMS.length - connected;
+  const availableKeys: ReadonlySet<string> = new Set(
+    AVAILABLE_PLATFORMS.map((platform) => platform.key),
+  );
+  const connected = summary.byPlatform.filter((entry) =>
+    availableKeys.has(entry.platform),
+  ).length;
+  const pending = AVAILABLE_PLATFORMS.length - connected;
 
   const metrics = [
     {
@@ -113,19 +124,22 @@ function HomeSummary({ brandId }: { brandId: string }) {
     },
     {
       title: "Canales con métricas",
-      value: `${connected} de ${PLATFORMS.length}`,
+      value: `${connected} de ${AVAILABLE_PLATFORMS.length}`,
       change: pending > 0 ? `${pending} sin métricas` : "todos con métricas",
       isPositive: pending === 0,
     },
   ];
 
-  const channels = PLATFORMS.map(({ key, name, Icon }) => {
+  const channels = PLATFORMS.map((platform) => {
+    const { key, name, Icon } = platform;
+    const comingSoon = "comingSoon" in platform;
     const synced = summary.byPlatform.some((entry) => entry.platform === key);
     return {
       name,
       Icon,
+      comingSoon,
       connected: synced,
-      status: synced ? "Con métricas" : "Sin métricas",
+      status: comingSoon ? "Próximamente" : synced ? "Con métricas" : "Sin métricas",
     };
   });
 
@@ -179,18 +193,24 @@ function HomeSummary({ brandId }: { brandId: string }) {
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-5 h-5 flex items-center justify-center shrink-0">
-                        <Icon className="w-5 h-5" />
+                        <Icon
+                          className={`w-5 h-5${channel.comingSoon ? " opacity-50 grayscale" : ""}`}
+                        />
                       </div>
-                      <span className="text-xs sm:text-sm font-medium text-gray-800 dark:text-gray-200">
+                      <span
+                        className={`text-xs sm:text-sm font-medium ${channel.comingSoon ? "text-gray-400 dark:text-gray-500" : "text-gray-800 dark:text-gray-200"}`}
+                      >
                         {channel.name}
                       </span>
                     </div>
 
                     <span
                       className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                        channel.connected
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-                          : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400"
+                        channel.comingSoon
+                          ? "border border-dashed border-gray-300 text-gray-500 dark:border-slate-600 dark:text-gray-400"
+                          : channel.connected
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                            : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-400"
                       }`}
                     >
                       {channel.status}

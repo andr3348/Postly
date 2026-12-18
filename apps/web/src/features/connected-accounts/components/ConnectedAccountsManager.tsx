@@ -12,7 +12,6 @@ import {
   getLinkedInOAuthSession,
   getMetaOAuthSession,
   invalidateAccounts,
-  startLinkedInOAuth,
   startMetaOAuth,
   type AccountPlatform,
   type ConnectedAccount,
@@ -36,14 +35,21 @@ import {
 
 const ACCOUNTS_PATH = "/dashboard/accounts";
 
+/**
+ * LinkedIn/TikTok se muestran pero no se pueden conectar: hoy solo se
+ * publica en Meta (n8n no tiene workflows para esas redes). El OAuth de
+ * LinkedIn y el token de TikTok quedan implementados pero inalcanzables
+ * desde la UI hasta que se completen pagos/verificaciones.
+ */
 const PLATFORMS: ReadonlyArray<{
   readonly platform: AccountPlatform;
   readonly label: string;
+  readonly comingSoon?: boolean;
 }> = [
   { platform: "FACEBOOK", label: "Facebook" },
   { platform: "INSTAGRAM", label: "Instagram" },
-  { platform: "LINKEDIN", label: "LinkedIn" },
-  { platform: "TIKTOK", label: "TikTok" },
+  { platform: "LINKEDIN", label: "LinkedIn", comingSoon: true },
+  { platform: "TIKTOK", label: "TikTok", comingSoon: true },
 ];
 
 export function ConnectedAccountsManager() {
@@ -163,7 +169,6 @@ function AccountsGrid({
   );
   const [metaBusy, setMetaBusy] = useState<AccountPlatform | null>(null);
   const [pagePicker, setPagePicker] = useState<MetaOAuthSession | null>(null);
-  const [linkedinBusy, setLinkedinBusy] = useState(false);
   const [organizationPicker, setOrganizationPicker] =
     useState<LinkedInOAuthSession | null>(null);
 
@@ -290,23 +295,6 @@ function AccountsGrid({
     }
   };
 
-  const handleLinkedInOAuth = async () => {
-    setErrorMsg("");
-    setLinkedinBusy(true);
-    try {
-      const { authorizationUrl } = await startLinkedInOAuth(brandId);
-      // Salida completa a linkedin.com: no es una llamada fetch.
-      window.location.assign(authorizationUrl);
-    } catch (err: unknown) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "No se pudo iniciar la conexión con LinkedIn",
-      );
-      setLinkedinBusy(false);
-    }
-  };
-
   const handleCompleteLinkedInOrganization = async (organizationId: string) => {
     if (organizationPicker === null) return;
     await completeLinkedInOAuth(brandId, organizationPicker.id, organizationId);
@@ -329,7 +317,8 @@ function AccountsGrid({
             Cuentas conectadas
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Marca: {brandName} · Meta y LinkedIn con OAuth; TikTok con token verificado
+            Marca: {brandName} · Meta (Facebook e Instagram) activo · LinkedIn y
+            TikTok próximamente
           </p>
         </div>
       </div>
@@ -398,13 +387,13 @@ function AccountsGrid({
       </Modal>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        {PLATFORMS.map(({ platform, label }) => {
+        {PLATFORMS.map(({ platform, label, comingSoon = false }) => {
           const account = byPlatform.get(platform);
           const Icon = iconOf(platform);
           const isInstagram = platform === "INSTAGRAM";
           const isLinkedIn = platform === "LINKEDIN";
           const instagramBlocked = isInstagram && !facebookReady;
-          const busy = metaBusy === platform || (isLinkedIn && linkedinBusy);
+          const busy = metaBusy === platform;
 
           return (
             <article
@@ -413,13 +402,22 @@ function AccountsGrid({
             >
               <div className="flex items-center gap-3">
                 <span className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                  <Icon className="w-6 h-6" />
+                  <Icon className={`w-6 h-6${comingSoon ? " opacity-50 grayscale" : ""}`} />
                 </span>
                 <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold text-[#083A3D] dark:text-white">
+                  <h2
+                    className={`text-base font-semibold ${comingSoon ? "text-gray-500 dark:text-gray-400" : "text-[#083A3D] dark:text-white"}`}
+                  >
                     {label}
                   </h2>
-                  <StatusBadge status={account?.status ?? null} />
+                  {comingSoon ? (
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <ComingSoonBadge />
+                      {account && <StatusBadge status={account.status} />}
+                    </div>
+                  ) : (
+                    <StatusBadge status={account?.status ?? null} />
+                  )}
                 </div>
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -448,11 +446,10 @@ function AccountsGrid({
                   instagram_manage_insights.
                 </p>
               )}
-              {isLinkedIn && (
+              {comingSoon && (
                 <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                  {account
-                    ? "Reconecta para renovar el acceso o cambiar de página."
-                    : "Requiere Community Management API y rol de administrador, administrador de contenido o publicador de contenido patrocinado en la página."}
+                  Publicación próximamente disponible. Hoy solo publicamos en
+                  Facebook e Instagram (Meta).
                 </p>
               )}
               {account?.authType === "META_OAUTH" && (
@@ -477,7 +474,7 @@ function AccountsGrid({
                 </p>
               )}
 
-              {!isAdmin && (
+              {!isAdmin && !comingSoon && (
                 <p className="text-[11px] text-gray-500 dark:text-gray-400">
                   Solo un administrador puede conectar, renovar o desvincular
                   cuentas.
@@ -533,37 +530,15 @@ function AccountsGrid({
                       Token manual
                     </button>
                   </>
-                ) : isLinkedIn ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => void handleLinkedInOAuth()}
-                      disabled={busy}
-                      className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {busy ? "Redirigiendo…" : account ? "Reconectar" : "Conectar LinkedIn"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConnecting(platform);
-                        setConfirming(null);
-                      }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
-                    >
-                      Token manual
-                    </button>
-                  </>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setConnecting(platform);
-                      setConfirming(null);
-                    }}
-                    className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
+                    disabled
+                    aria-disabled="true"
+                    title="Publicación aún no disponible: solo publicamos en Facebook e Instagram (Meta)"
+                    className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-not-allowed text-gray-400 dark:text-gray-500 border border-dashed border-gray-300 dark:border-slate-600 opacity-70 disabled:opacity-70"
                   >
-                    {account ? "Actualizar" : "Conectar"}
+                    Próximamente
                   </button>
                 )}
 
@@ -620,6 +595,14 @@ function AccountsGrid({
         })}
       </div>
     </div>
+  );
+}
+
+function ComingSoonBadge() {
+  return (
+    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 border border-dashed border-gray-300 text-gray-500 dark:border-slate-600 dark:text-gray-400">
+      Próximamente
+    </span>
   );
 }
 

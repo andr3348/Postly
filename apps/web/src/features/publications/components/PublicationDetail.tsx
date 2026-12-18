@@ -512,8 +512,8 @@ function TargetsSection({
               title="Publicación aún no disponible: n8n solo publica en Facebook e Instagram"
               className="flex items-center gap-2 text-xs font-medium rounded-full px-3.5 py-2 border border-dashed border-gray-300 dark:border-slate-600 text-gray-400 dark:text-gray-500 opacity-70 cursor-not-allowed select-none"
             >
-              <Icon className="w-4 h-4" />
-              {platformLabel(platform)} · próximamente
+              <Icon className="w-4 h-4 opacity-50 grayscale" />
+              {platformLabel(platform)} · Próximamente
             </span>
           ))}
       </div>
