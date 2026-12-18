@@ -6,6 +6,7 @@ import {
   type PublicationAuditEvent,
 } from "@/features/publications/api";
 import { PublicationAuditTimeline } from "@/features/publications/components/PublicationAuditTimeline";
+import { Button } from "@/shared/components/ui/button";
 
 interface PublicationAuditSectionProps {
   readonly id: string;
@@ -91,14 +92,13 @@ export function PublicationAuditSection({
           <span className="text-xs text-gray-500 dark:text-gray-400">
             {events.length} evento(s)
           </span>
-          <button
+          <Button variant="ghost" size="sm" className="border border-gray-200 dark:border-[#2d374e]"
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="text-xs font-medium rounded-[10px] px-3 h-[32px] text-gray-700 border border-gray-200 dark:text-gray-300 dark:border-[#2d374e] hover:bg-gray-100 dark:hover:bg-[#2d374e] disabled:opacity-50 transition-colors"
           >
             Actualizar
-          </button>
+          </Button>
         </div>
       </div>
 

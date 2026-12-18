@@ -7,6 +7,7 @@ import {
 } from "@/features/publications/api";
 import { PublicationAuditTimeline } from "@/features/publications/components/PublicationAuditTimeline";
 import { useSessionUser } from "@/features/auth/session";
+import { Button } from "@/shared/components/ui/button";
 
 /**
  * Vista ADMIN `/dashboard/audit`: últimos eventos de la marca (o de todas
@@ -90,7 +91,7 @@ export function AuditLogView() {
           <span className="text-xs text-gray-500 dark:text-gray-400">
             Mostrando {events.length} evento(s)
           </span>
-          <button
+          <Button variant="ghost" size="sm" className="border border-gray-200 dark:border-[#2d374e]"
             type="button"
             onClick={() => {
               setLoading(true);
@@ -98,10 +99,9 @@ export function AuditLogView() {
               void fetchEvents();
             }}
             disabled={loading}
-            className="text-xs font-medium rounded-[10px] px-3 h-[32px] text-gray-700 border border-gray-200 dark:text-gray-300 dark:border-[#2d374e] hover:bg-gray-100 dark:hover:bg-[#2d374e] disabled:opacity-50 transition-colors"
           >
             Actualizar
-          </button>
+          </Button>
         </div>
       </div>
 

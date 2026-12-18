@@ -44,6 +44,8 @@ import { useSessionUser } from "@/features/auth/session";
 import { Modal } from "@/shared/components/Modal";
 import { FacebookIcon, InstagramIcon, LinkedinIcon, TiktokIcon } from "@/shared/components/icons/DashboardIcons";
 import { formatDateTime } from "@/lib/format";
+import { Button } from "@/shared/components/ui/button";
+import { Select } from "@/shared/components/ui/select";
 
 const PLATFORMS: ReadonlyArray<{ readonly platform: PublicationPlatform; readonly Icon: typeof FacebookIcon }> = [
   { platform: "FACEBOOK", Icon: FacebookIcon },
@@ -197,40 +199,37 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
               </Link>
             )}
             {canSubmit && (
-              <button
+              <Button variant="primary" size="sm"
                 type="button"
                 disabled={busy || !hasTargets}
                 onClick={() => void runFlow(() => submitPublication(id))}
-                className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
               >
                 Enviar a aprobación
-              </button>
+              </Button>
             )}
             {canReview && (
               <>
                 {publishingNow ? (
                   <>
-                    <button
+                    <Button variant="success" size="sm"
                       type="button"
                       disabled={busy}
                       onClick={() =>
                         void runFlow(() => publishNow(id), () => setPublishingNow(false))
                       }
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
                     >
                       {busy ? "Publicando…" : "Confirmar publicación"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost" size="sm"
                       type="button"
                       onClick={() => setPublishingNow(false)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                     >
                       Cancelar
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <button
+                    <Button variant="success" size="sm"
                       type="button"
                       disabled={busy}
                       onClick={() => {
@@ -238,11 +237,10 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                         setPublishingNow(false);
                         setFlowMsg("");
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
                     >
                       Aprobar
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="primary" size="sm"
                       type="button"
                       disabled={busy}
                       onClick={() => {
@@ -250,40 +248,36 @@ function DetailInner({ id, version, onChanged }: DetailProps) {
                         setRejecting(false);
                         setFlowMsg("");
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-[#151717] text-white hover:bg-[#252727] disabled:opacity-50 transition-colors"
                     >
                       Publicar ahora
-                    </button>
+                    </Button>
                     {rejecting ? (
                       <>
-                        <button
+                        <Button variant="danger" size="sm"
                           type="button"
                           disabled={busy}
                           onClick={() => void runFlow(() => rejectPublication(id), () => setRejecting(false))}
-                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
                         >
                           Confirmar rechazo
-                        </button>
-                        <button
+                        </Button>
+                        <Button variant="ghost" size="sm"
                           type="button"
                           onClick={() => setRejecting(false)}
-                          className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                         >
                           Cancelar
-                        </button>
+                        </Button>
                       </>
                     ) : (
-                      <button
+                      <Button variant="dangerGhost" size="sm"
                         type="button"
                         disabled={busy}
                         onClick={() => {
                           setRejecting(true);
                           setPublishingNow(false);
                         }}
-                        className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                       >
                         Rechazar
-                      </button>
+                      </Button>
                     )}
                   </>
                 )}
@@ -491,16 +485,15 @@ function TargetsSection({
           PLATFORMS.filter(
             ({ platform }) => !attached.has(platform) && PUBLISHABLE_PLATFORMS.has(platform),
           ).map(({ platform, Icon }) => (
-            <button
+            <Button variant="ghost" size="md" className="flex h-auto items-center gap-2 rounded-full px-3.5 py-2 text-xs border border-dashed border-gray-300 dark:border-slate-600 hover:border-[#2d79f3] hover:text-[#2d79f3]"
               key={platform}
               type="button"
               disabled={busy}
               onClick={() => void runTargetChange(() => addTarget(id, platform))}
-              className="flex items-center gap-2 text-xs font-medium rounded-full px-3.5 py-2 cursor-pointer border border-dashed border-gray-300 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:border-[#2d79f3] hover:text-[#2d79f3] disabled:opacity-50 transition-colors"
             >
               <Icon className="w-4 h-4" />
               Agregar {platformLabel(platform)}
-            </button>
+            </Button>
           ))}
         {editable &&
           PLATFORMS.filter(
@@ -616,12 +609,11 @@ function CopyPostUrlButton({
   };
 
   return (
-    <button
+    <Button variant="ghost" size="md" className="inline-flex h-auto items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] border border-gray-200 dark:border-slate-600"
       type="button"
       onClick={() => void copy()}
       aria-label={`Copiar enlace de ${platformLabel(platform)}`}
       title={state === "error" ? "No se pudo copiar automáticamente" : "Copiar enlace"}
-      className="inline-flex items-center gap-1 text-[11px] font-medium rounded-full px-2.5 py-1.5 border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2d374e] cursor-pointer transition-colors"
     >
       {state === "copied" ? (
         <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
@@ -629,7 +621,7 @@ function CopyPostUrlButton({
         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
       )}
       {state === "copied" ? "Copiado" : "Copiar"}
-    </button>
+    </Button>
   );
 }
 
@@ -662,7 +654,7 @@ function TargetChip({
     <span className="flex flex-wrap items-center gap-2 text-xs font-medium rounded-full px-3 py-2 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-200">
       {platformLabel(target.platform)}
       {editable && canChooseFormat ? (
-        <select
+        <Select
           aria-label={`Formato de ${platformLabel(target.platform)}`}
           value={target.format}
           disabled={busy}
@@ -670,13 +662,13 @@ function TargetChip({
             const parsed = publicationFormatSchema.safeParse(event.target.value);
             if (parsed.success) onFormatChange(parsed.data);
           }}
-          className="text-[11px] font-semibold rounded-full px-2 py-0.5 cursor-pointer border border-gray-200 dark:border-slate-600 bg-transparent text-gray-700 dark:text-gray-200 disabled:opacity-50"
+          className="h-auto w-auto rounded-full border border-gray-200 bg-transparent px-2 py-0.5 text-[11px] font-semibold text-gray-700 dark:border-slate-600 dark:text-gray-200"
         >
           <option value="FEED">Feed</option>
           <option value="REEL">Reel</option>
-        </select>
+        </Select>
       ) : (
-        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300">
+        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300">
           {formatLabel(target.format)}
         </span>
       )}

@@ -3,6 +3,7 @@
 import { invalidateSummary } from "@/features/dashboard/components/DashboardHome";
 import { invalidatePublications } from "@/features/publications/api";
 import { invalidateAnalytics } from "@/features/analytics/api";
+import { Button } from "@/shared/components/ui/button";
 
 interface DashboardErrorProps {
   error: Error & { digest?: string };
@@ -23,12 +24,11 @@ export default function DashboardError({ reset }: DashboardErrorProps) {
         <p className="text-sm text-red-500 font-medium mb-4">
           No se pudieron cargar los datos del panel
         </p>
-        <button
+        <Button variant="primary" size="lg"
           onClick={handleRetry}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200"
         >
           Reintentar
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -32,6 +32,7 @@ import {
   LinkedinIcon,
   TiktokIcon,
 } from "@/shared/components/icons/DashboardIcons";
+import { Button } from "@/shared/components/ui/button";
 
 const ACCOUNTS_PATH = "/dashboard/accounts";
 
@@ -506,7 +507,7 @@ function AccountsGrid({
                   </>
                 ) : isInstagram ? (
                   <>
-                    <button
+                    <Button variant="primary" size="sm"
                       type="button"
                       onClick={() => void handleInstagramFromFacebook()}
                       disabled={instagramBlocked || busy}
@@ -515,20 +516,18 @@ function AccountsGrid({
                           ? "Conecta primero la página de Facebook"
                           : undefined
                       }
-                      className="bg-[#151717] text-white text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer hover:bg-[#252727] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {busy ? "Detectando…" : account ? "Reconectar" : "Conectar Instagram"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost" size="sm" className="border border-gray-200 dark:border-[#2d374e]"
                       type="button"
                       onClick={() => {
                         setConnecting(platform);
                         setConfirming(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors border border-gray-200 dark:border-[#2d374e]"
                     >
                       Token manual
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <button
@@ -544,52 +543,34 @@ function AccountsGrid({
 
                 {account && confirming === platform ? (
                   <>
-                    <button
+                    <Button variant="danger" size="sm"
                       type="button"
                       onClick={() => void handleDisconnect(platform)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-red-600 text-white hover:bg-red-700 transition-colors"
                     >
                       Confirmar
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost" size="sm"
                       type="button"
                       onClick={() => setConfirming(null)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                     >
                       Cancelar
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   account && (
-                    <button
+                    <Button variant="dangerGhost" size="sm"
                       type="button"
                       onClick={() => {
                         setConfirming(platform);
                         setConnecting(null);
                       }}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                     >
                       Desvincular
-                    </button>
+                    </Button>
                   )
                 )}
                 </div>
               )}
-
-              {account?.status === "EXPIRED" && (
-                <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                  {platform === "INSTAGRAM"
-                    ? "Conexión vencida: vuelve a conectar Facebook."
-                    : "Token vencido: vuelve a conectar para re-autenticar."}
-                </p>
-              )}
-              {platform === "FACEBOOK" &&
-                account?.status !== "EXPIRED" &&
-                confirming === "FACEBOOK" && (
-                  <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                    Al desvincular Facebook también se desvincula Instagram.
-                  </p>
-                )}
             </article>
           );
         })}

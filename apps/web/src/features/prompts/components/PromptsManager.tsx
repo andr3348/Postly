@@ -16,6 +16,7 @@ import {
 } from "@/features/prompts/api";
 import { PromptForm } from "@/features/prompts/components/PromptForm";
 import { Modal } from "@/shared/components/Modal";
+import { Button } from "@/shared/components/ui/button";
 
 export function PromptsManager() {
   return (
@@ -243,13 +244,12 @@ function PromptsContent({
               </div>
 
               <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                <button
+                <Button variant="ghost" size="sm"
                   type="button"
                   onClick={() => setEditing(template)}
-                  className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                 >
                   Editar
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => void handleToggle(template)}
@@ -259,29 +259,26 @@ function PromptsContent({
                 </button>
                 {confirmingId === template.id ? (
                   <>
-                    <button
+                    <Button variant="danger" size="sm"
                       type="button"
                       onClick={() => void handleDelete(template.id)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer bg-red-600 text-white hover:bg-red-700 transition-colors"
                     >
                       Confirmar
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost" size="sm"
                       type="button"
                       onClick={() => setConfirmingId(null)}
-                      className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors"
                     >
                       Cancelar
-                    </button>
+                    </Button>
                   </>
                 ) : (
-                  <button
+                  <Button variant="dangerGhost" size="sm"
                     type="button"
                     onClick={() => setConfirmingId(template.id)}
-                    className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                   >
                     Eliminar
-                  </button>
+                  </Button>
                 )}
               </div>
             </article>

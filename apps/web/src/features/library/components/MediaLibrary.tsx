@@ -17,6 +17,7 @@ import {
 import { Modal } from "@/shared/components/Modal";
 import { LibraryIcon } from "@/shared/components/icons/DashboardIcons";
 import { formatDateTime } from "@/lib/format";
+import { Button } from "@/shared/components/ui/button";
 
 const FILTERS: ReadonlyArray<{
   readonly label: string;
@@ -228,7 +229,7 @@ function MediaGrid({
           No se pudo cargar la biblioteca
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{error}</p>
-        <button
+        <Button variant="primary" size="md"
           type="button"
           onClick={() => {
             setStatus("loading");
@@ -238,10 +239,9 @@ function MediaGrid({
             setHasMore(false);
             setReloadToken((value) => value + 1);
           }}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:bg-[#252727] transition-colors duration-200"
         >
           Reintentar
-        </button>
+        </Button>
       </LibraryPanel>
     );
   }
@@ -267,19 +267,20 @@ function MediaGrid({
           </p>
         )}
         {hasMore && (
-          <button
+          <Button
+            variant="outline"
+            size="md"
             type="button"
             onClick={() => void loadMore()}
             disabled={loadingMore}
             aria-busy={loadingMore}
-            className="bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-slate-600 text-[#083A3D] dark:text-white text-sm font-medium rounded-[10px] px-6 h-[42px] cursor-pointer hover:border-gray-400 dark:hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-default"
           >
             {loadingMore
               ? "Cargando…"
               : moreError !== ""
                 ? "Reintentar"
                 : "Cargar más"}
-          </button>
+          </Button>
         )}
       </div>
 

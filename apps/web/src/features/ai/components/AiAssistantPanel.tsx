@@ -12,6 +12,7 @@ import {
   type GenerateTextPayload,
 } from "@/features/ai/api";
 import { ApiError } from "@/lib/api";
+import { Select } from "@/shared/components/ui/select";
 
 interface AiAssistantPanelProps {
   readonly brandId: string | null;
@@ -263,44 +264,53 @@ export function AiAssistantPanel({
           />
         </label>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <select
-            value={platform}
-            onChange={(event) => setPlatform(event.target.value as AiGenerationPlatform | "")}
-            disabled={brandId === null}
-            className={selectClass}
-            aria-label="Plataforma"
-            required={mode === "AGENT"}
-          >
-            <option value="">Plataforma: general</option>
-            <option value="FACEBOOK">Facebook</option>
-            <option value="INSTAGRAM">Instagram</option>
-            <option value="LINKEDIN">LinkedIn</option>
-            <option value="TIKTOK">TikTok</option>
-          </select>
-          <select
-            value={format}
-            onChange={(event) => setFormat(event.target.value as AiGenerationFormat | "")}
-            disabled={brandId === null}
-            className={selectClass}
-            aria-label="Formato"
-            required={mode === "AGENT"}
-          >
-            <option value="">Formato: general</option>
-            <option value="FEED">Feed</option>
-            <option value="REEL">Reel</option>
-          </select>
-          <select
-            value={reelForcesVideo ? "VIDEO" : mediaType}
-            onChange={(event) => setMediaType(event.target.value as AiGenerationMediaType | "")}
-            disabled={brandId === null || reelForcesVideo}
-            className={selectClass}
-            aria-label="Tipo de media"
-          >
-            <option value="">{mode === "AGENT" ? "Media: automática" : "Media: general"}</option>
-            <option value="IMAGE">Imagen</option>
-            <option value="VIDEO">Video</option>
-          </select>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Plataforma
+            </span>
+            <Select
+              value={platform}
+              onChange={(event) => setPlatform(event.target.value as AiGenerationPlatform | "")}
+              disabled={brandId === null}
+              required={mode === "AGENT"}
+            >
+              <option value="">General</option>
+              <option value="FACEBOOK">Facebook</option>
+              <option value="INSTAGRAM">Instagram</option>
+              <option value="LINKEDIN">LinkedIn</option>
+              <option value="TIKTOK">TikTok</option>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Formato
+            </span>
+            <Select
+              value={format}
+              onChange={(event) => setFormat(event.target.value as AiGenerationFormat | "")}
+              disabled={brandId === null}
+              required={mode === "AGENT"}
+            >
+              <option value="">General</option>
+              <option value="FEED">Feed</option>
+              <option value="REEL">Reel</option>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Tipo de media
+            </span>
+            <Select
+              value={reelForcesVideo ? "VIDEO" : mediaType}
+              onChange={(event) => setMediaType(event.target.value as AiGenerationMediaType | "")}
+              disabled={brandId === null || reelForcesVideo}
+            >
+              <option value="">{mode === "AGENT" ? "Automática" : "General"}</option>
+              <option value="IMAGE">Imagen</option>
+              <option value="VIDEO">Video</option>
+            </Select>
+          </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

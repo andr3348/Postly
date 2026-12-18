@@ -15,6 +15,8 @@ import {
   type AiSettingsFormValues,
   type SecretField,
 } from "@/features/ai-settings/schemas";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 interface AiSettingsFormProps {
   readonly brandId: string;
@@ -199,23 +201,21 @@ export function AiSettingsForm({
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Modelo principal">
-            <input
+            <Input
               value={values.geminiTextModel}
               onChange={(event) =>
                 setField("geminiTextModel", event.target.value)
               }
               placeholder="gemini-3.8-flash"
-              className={inputClass}
             />
           </Field>
           <Field label="Modelo de respaldo">
-            <input
+            <Input
               value={values.geminiTextFallbackModel}
               onChange={(event) =>
                 setField("geminiTextFallbackModel", event.target.value)
               }
               placeholder="gemini-3.5-flash-lite"
-              className={inputClass}
             />
           </Field>
         </div>
@@ -245,45 +245,41 @@ export function AiSettingsForm({
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Modelo de imagen">
-            <input
+            <Input
               value={values.falImageModel}
               onChange={(event) =>
                 setField("falImageModel", event.target.value)
               }
               placeholder="fal-ai/flux/schnell"
-              className={inputClass}
             />
           </Field>
           <Field label="Modelo de video">
-            <input
+            <Input
               value={values.falVideoModel}
               onChange={(event) =>
                 setField("falVideoModel", event.target.value)
               }
               placeholder="fal-ai/kling-video/v3/turbo/standard/text-to-video"
-              className={inputClass}
             />
           </Field>
           <Field label="Intervalo de consulta (ms)">
-            <input
+            <Input
               value={values.falPollIntervalMs}
               onChange={(event) =>
                 setField("falPollIntervalMs", event.target.value)
               }
               placeholder="2000"
               inputMode="numeric"
-              className={inputClass}
             />
           </Field>
           <Field label="Timeout (ms)">
-            <input
+            <Input
               value={values.falTimeoutMs}
               onChange={(event) =>
                 setField("falTimeoutMs", event.target.value)
               }
               placeholder="600000"
               inputMode="numeric"
-              className={inputClass}
             />
           </Field>
         </div>
@@ -297,17 +293,30 @@ export function AiSettingsForm({
         verify={verify.R2}
         onVerify={() => runVerify("R2")}
       >
+        <SecretFieldInput
+          label="Secret access key"
+          value={values.r2SecretAccessKey}
+          placeholder={
+            settings.hasR2SecretAccessKey
+              ? "•••••••• (guardada)"
+              : "Configura tu secret access key"
+          }
+          hasStored={settings.hasR2SecretAccessKey}
+          cleared={clearedSecrets.has("r2SecretAccessKey")}
+          fallbackVariable="R2_SECRET_ACCESS_KEY"
+          onChange={(value) => setField("r2SecretAccessKey", value)}
+          onToggleClear={() => toggleClear("r2SecretAccessKey")}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Account ID">
-            <input
+            <Input
               value={values.r2AccountId}
               onChange={(event) => setField("r2AccountId", event.target.value)}
               placeholder="Cuenta de Cloudflare"
-              className={inputClass}
             />
           </Field>
           <Field label="Access key ID">
-            <input
+            <Input
               value={values.r2AccessKeyId}
               onChange={(event) =>
                 setField("r2AccessKeyId", event.target.value)
@@ -427,16 +436,15 @@ function ProviderCard({
           </p>
         </div>
         <div className="flex flex-col items-start sm:items-end gap-1">
-          <button
+          <Button variant="ghost" size="sm" className="border border-gray-200 dark:border-[#2d374e]"
             type="button"
             onClick={onVerify}
             disabled={verify.status === "verifying"}
-            className="text-xs font-medium rounded-[10px] px-4 h-[36px] cursor-pointer text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors disabled:opacity-50 border border-gray-200 dark:border-[#2d374e]"
           >
             {verify.status === "verifying"
               ? "Verificando…"
               : "Probar conexión"}
-          </button>
+          </Button>
           {verify.status === "ok" && (
             <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
               Conexión verificada
@@ -477,7 +485,7 @@ function SecretFieldInput({
   return (
     <Field label={label}>
       <div className="flex gap-2">
-        <input
+        <Input
           value={cleared ? "" : value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}

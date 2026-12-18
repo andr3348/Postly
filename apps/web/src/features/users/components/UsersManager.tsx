@@ -33,6 +33,8 @@ import type {
 } from "@/features/users/schemas";
 import { UserForm } from "@/features/users/components/UserForm";
 import { Modal } from "@/shared/components/Modal";
+import { Button } from "@/shared/components/ui/button";
+import { Select } from "@/shared/components/ui/select";
 
 export function UsersManager() {
   const user = useSessionUser();
@@ -571,21 +573,19 @@ function DeactivateUserDialog({
             className="rounded-[10px] border-[1.5px] border-[#ecedec] dark:border-slate-700 px-3 py-2.5 focus:outline-none focus:border-[#2d79f3] bg-transparent text-[#151717] dark:text-white text-sm w-full placeholder:text-gray-400 dark:placeholder:text-slate-300/80"
           />
         </label>
-        <div className="flex gap-2.5">
-          <button
+        <div className="flex flex-wrap gap-2.5 mt-1">
+          <Button variant="danger" size="lg"
             type="submit"
             disabled={saving}
-            className="bg-red-600 text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-red-700 transition-colors duration-200 disabled:opacity-50"
           >
             {saving ? "Desactivando…" : "Desactivar usuario"}
-          </button>
-          <button
+          </Button>
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
           >
             Cancelar
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
@@ -630,22 +630,20 @@ function ReactivateUserDialog({
           La cuenta de <span className="font-semibold">{user.name}</span> volverá
           a estar activa y podrá iniciar sesión con sus credenciales actuales.
         </p>
-        <div className="flex gap-2.5">
-          <button
+        <div className="flex flex-wrap gap-2.5 mt-1">
+          <Button variant="success" size="lg"
             type="button"
             onClick={() => void handleConfirm()}
             disabled={saving}
-            className="bg-emerald-600 text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-emerald-700 transition-colors duration-200 disabled:opacity-50"
           >
             {saving ? "Reactivando…" : "Reactivar usuario"}
-          </button>
-          <button
+          </Button>
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onClose}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
           >
             Cancelar
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

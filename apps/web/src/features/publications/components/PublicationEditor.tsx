@@ -16,6 +16,7 @@ import {
   type PublicationFormHandle,
 } from "@/features/publications/components/PublicationForm";
 import { PublicationStatusBadge } from "@/features/publications/components/StatusBadges";
+import { Button } from "@/shared/components/ui/button";
 import type {
   CreatePublicationFormInput,
   UpdateDraftFormInput,
@@ -81,12 +82,9 @@ function EditorInner({ id }: { id: string }) {
           Esta publicación ya entró al flujo de aprobación o publicación. Revisa
           sus canales y estado en el detalle.
         </p>
-        <Link
-          href={detailHref}
-          className="mt-4 inline-flex h-[36px] items-center rounded-[10px] bg-[#151717] px-4 text-xs font-medium text-white transition-colors hover:bg-[#252727]"
-        >
-          Volver al detalle
-        </Link>
+        <Button asChild variant="primary" size="sm" className="mt-4">
+          <Link href={detailHref}>Volver al detalle</Link>
+        </Button>
       </div>
     );
   }

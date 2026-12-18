@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/shared/components/ui/button";
 
 /**
  * 404 global: rutas sin coincidencia (p. ej. vistas planificadas en
@@ -14,12 +15,9 @@ export default function NotFound() {
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-5">
           Esta sección sigue el mapa de vistas de la documentación.
         </p>
-        <Link
-          href="/dashboard"
-          className="inline-block bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 py-2.5 hover:bg-[#252727] transition-colors duration-200"
-        >
-          Volver al resumen
-        </Link>
+        <Button asChild variant="primary" size="lg">
+          <Link href="/dashboard">Volver al resumen</Link>
+        </Button>
       </div>
     </div>
   );

@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import type { Brand } from "@/features/brands/api";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Select } from "@/shared/components/ui/select";
 import {
   createUserSchema,
   updateUserSchema,
@@ -94,28 +97,26 @@ export function UserForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       {errorMsg !== "" && (
-        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+        <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
       )}
 
       <Field label="Nombre completo">
-        <input
+        <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Ej. María Fernández"
           required
-          className={inputClass}
         />
       </Field>
 
       <Field label="Correo electrónico">
-        <input
+        <Input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="maria@almaquinta.com"
           required={mode === "create"}
           disabled={mode === "edit"}
-          className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
         />
         {mode === "edit" && (
           <span className="text-[11px] text-gray-500 dark:text-gray-400">
@@ -128,7 +129,7 @@ export function UserForm({
         label={mode === "create" ? "Contraseña" : "Nueva contraseña (opcional)"}
       >
         <div className="relative">
-          <input
+          <Input
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -138,7 +139,7 @@ export function UserForm({
                 : "Dejar vacío para mantener la actual"
             }
             required={mode === "create"}
-            className={`${inputClass} pr-20`}
+            className="pr-20"
             autoComplete="new-password"
           />
           <button
@@ -152,7 +153,7 @@ export function UserForm({
       </Field>
 
       <Field label="Rol">
-        <select
+        <Select
           value={role}
           onChange={(e) => {
             const nextRole = e.target.value as CreateUserInput["role"];
@@ -162,11 +163,10 @@ export function UserForm({
             }
           }}
           disabled={isSelf}
-          className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
         >
           <option value="MARKETING">Marketing</option>
           <option value="ADMIN">Administrador</option>
-        </select>
+        </Select>
         {isSelf && (
           <span className="text-[11px] text-gray-500 dark:text-gray-400">
             No puedes cambiar tu propio rol.
@@ -176,11 +176,10 @@ export function UserForm({
 
       {role === "MARKETING" && (
         <Field label="Marca asignada">
-          <select
+          <Select
             value={brandId}
             onChange={(e) => setBrandId(e.target.value)}
             disabled={brands.length <= 1 || isSelf}
-            className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}
             required
           >
             {brands.length === 0 && (
@@ -191,7 +190,7 @@ export function UserForm({
                 {brand.name}
               </option>
             ))}
-          </select>
+          </Select>
           {isSelf && (
             <span className="text-[11px] text-gray-500 dark:text-gray-400">
               No puedes cambiar tu propia marca.
@@ -205,22 +204,14 @@ export function UserForm({
         acceso en <span className="font-medium">/login</span>.
       </p>
 
-      <div className="flex gap-2.5 mt-1">
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] dark:bg-white dark:text-[#151717] dark:hover:bg-gray-200 transition-colors duration-200 disabled:opacity-50"
-        >
+      <div className="flex flex-wrap gap-2.5 mt-1">
+        <Button type="submit" variant="primary" size="lg" disabled={saving}>
           {saving ? "Guardando…" : submitLabel}
-        </button>
+        </Button>
         {onCancel !== undefined && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
-          >
+          <Button type="button" variant="secondary" size="lg" onClick={onCancel}>
             Cancelar
-          </button>
+          </Button>
         )}
       </div>
     </form>

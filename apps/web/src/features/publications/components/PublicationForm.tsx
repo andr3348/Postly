@@ -22,6 +22,9 @@ import {
   MAX_PUBLICATION_VIDEO_BYTES,
   uploadMedia,
 } from "@/features/uploads/api";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Select } from "@/shared/components/ui/select";
 
 export interface PublicationFormHandle {
   /** Inserta la media generada por IA sin remontar el formulario. */
@@ -218,15 +221,14 @@ export function PublicationForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       {errorMsg !== "" && (
-        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+        <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
       )}
       <Field label="Título (opcional)">
-        <input
+        <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Título breve para identificar la publicación…"
           maxLength={200}
-          className={inputClass}
         />
       </Field>
       <Field label="Descripción">
@@ -294,34 +296,31 @@ export function PublicationForm({
         </div>
       </Field>
       <Field label="Tipo de media">
-        <select
+        <Select
           value={mediaType}
           onChange={(e) => {
             const parsed = publicationMediaSchema.safeParse(e.target.value);
             if (parsed.success) setMediaType(parsed.data);
           }}
-          className={inputClass}
         >
           <option value="IMAGE">Imagen</option>
           <option value="VIDEO">Video</option>
-        </select>
+        </Select>
       </Field>
-      <div className="flex gap-2.5 mt-1">
-        <button
+      <div className="flex flex-wrap gap-2.5">
+        <Button variant="primary" size="lg"
           type="submit"
           disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50"
         >
           {saving ? "Guardando…" : submitLabel}
-        </button>
+        </Button>
         {onCancel !== undefined && (
-          <button
+          <Button variant="secondary" size="lg"
             type="button"
             onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
           >
             Cancelar
-          </button>
+          </Button>
         )}
       </div>
     </form>

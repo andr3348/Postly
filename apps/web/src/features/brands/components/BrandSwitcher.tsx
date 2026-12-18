@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useEffect, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { getBrandsCached, useBrandsVersion } from "@/features/brands/api";
 import { useBrand } from "@/features/brands/BrandContext";
 
@@ -30,6 +30,29 @@ function BrandSwitcherInner() {
   const { brands } = use(getBrandsCached());
   const { selectedId, select } = useBrand();
   const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Cierra con clic afuera o Escape (mismo patrón que el menú de usuarios).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (
+        menuRef.current !== null &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
 
   // Auto-repara una selección huérfana (marca borrada/recreada o DB
   // reseteada): si el ID persistido no existe —o no hay selección— la
@@ -55,27 +78,33 @@ function BrandSwitcherInner() {
   }
 
   return (
-    <div className="relative">
+    <div ref={menuRef} className="relative">
       <button
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-600 bg-transparent hover:border-gray-400 dark:hover:border-slate-400 text-xs sm:text-sm font-medium text-gray-800 dark:text-gray-200 cursor-pointer transition-colors"
       >
         <span className="truncate max-w-27.5 sm:max-w-35">{selected.name}</span>
         <svg
           viewBox="0 0 24 24"
-          className="w-3.5 h-3.5 text-gray-400 shrink-0"
+          aria-hidden="true"
+          className={`w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
         >
-          <polyline points="7 15 12 20 17 15" />
-          <polyline points="7 9 12 4 17 9" />
+          <polyline points="6 9 12 15 18 9" />
         </svg>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#232a3e] border border-gray-200 dark:border-[#2d374e] rounded-xl shadow-lg py-1.5 z-50">
+        <div
+          role="listbox"
+          aria-label="Marcas disponibles"
+          className="absolute right-0 z-50 mt-2 max-h-72 w-48 overflow-y-auto rounded-xl border border-gray-200 dark:border-[#2d374e] bg-white dark:bg-[#232a3e] py-1.5 shadow-lg"
+        >
           <div className="px-3 py-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
             Marcas disponibles
           </div>
@@ -93,9 +122,9 @@ function BrandSwitcherInner() {
                   : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#28324a]"
               }`}
             >
-              <span>{brand.name}</span>
+              <span className="min-w-0 truncate">{brand.name}</span>
               {brand.id === selected.id && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#083A3D] dark:bg-emerald-400" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
               )}
             </button>
           ))}

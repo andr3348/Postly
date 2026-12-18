@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { brandFormSchema, type BrandFormInput } from "@/features/brands/schemas";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import {
   MAX_BRAND_LOGO_BYTES,
   uploadMedia,
@@ -133,15 +135,14 @@ export function BrandForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       {errorMsg !== "" && (
-        <p className="text-red-500 text-sm text-center font-medium">{errorMsg}</p>
+        <p className="text-red-500 text-sm font-medium">{errorMsg}</p>
       )}
       <Field label="Nombre">
-        <input
+        <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Ej. Alma Quinta"
           required
-          className={inputClass}
         />
       </Field>
       <Field label="Logo de la marca">
@@ -186,19 +187,17 @@ export function BrandForm({
         </div>
       </Field>
       <Field label="Sitio web (URL)">
-        <input
+        <Input
           value={websiteUrl}
           onChange={(e) => setWebsiteUrl(e.target.value)}
           placeholder="https://…"
-          className={inputClass}
         />
       </Field>
       <Field label="Tono de IA">
-        <input
+        <Input
           value={aiTone}
           onChange={(e) => setAiTone(e.target.value)}
           placeholder="Profesional y persuasivo"
-          className={inputClass}
         />
       </Field>
       <Field label="Voz de marca (contexto IA)">
@@ -220,11 +219,10 @@ export function BrandForm({
         />
       </Field>
       <Field label="Hashtags (separados por comas)">
-        <input
+        <Input
           value={hashtags}
           onChange={(e) => setHashtags(e.target.value)}
           placeholder="#Marketing, #Arequipa"
-          className={inputClass}
         />
       </Field>
       <Field label="Paleta de marca (contexto IA)">
@@ -282,22 +280,14 @@ export function BrandForm({
           className={areaClass}
         />
       </Field>
-      <div className="flex gap-2.5 mt-1">
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-[#151717] text-white text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer hover:bg-[#252727] transition-colors duration-200 disabled:opacity-50"
-        >
+      <div className="flex flex-wrap gap-2.5 mt-1">
+        <Button type="submit" variant="primary" size="lg" disabled={saving}>
           {saving ? "Guardando…" : submitLabel}
-        </button>
+        </Button>
         {onCancel !== undefined && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="text-sm font-medium rounded-[10px] px-6 h-[44px] cursor-pointer text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-[#2d374e] transition-colors duration-200"
-          >
+          <Button type="button" variant="secondary" size="lg" onClick={onCancel}>
             Cancelar
-          </button>
+          </Button>
         )}
       </div>
     </form>

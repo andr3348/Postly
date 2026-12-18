@@ -9,6 +9,7 @@ import { getPublicationsCached } from "@/features/publications/api";
 import { publicationStatusSchema, type PublicationStatus } from "@/features/publications/schemas";
 import { PublicationStatusBadge } from "@/features/publications/components/StatusBadges";
 import { formatDateTime } from "@/lib/format";
+import { Button } from "@/shared/components/ui/button";
 
 const FILTERS: ReadonlyArray<{
   readonly label: string;

@@ -9,6 +9,7 @@ import {
   type AuthSessionView,
 } from "@/features/auth/api";
 import { clearSessionUser } from "@/features/auth/session";
+import { Button } from "@/shared/components/ui/button";
 
 /** Nombre legible del dispositivo a partir del User-Agent guardado al login. */
 function deviceLabel(userAgent: string | null): string {

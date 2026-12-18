@@ -10,6 +10,7 @@ import {
 } from "@/features/ai/api";
 import type { PromptTemplate } from "@/features/prompts/api";
 import { ApiError } from "@/lib/api";
+import { Select } from "@/shared/components/ui/select";
 
 export interface CopySelection {
   readonly variant: GeneratedVariant;
@@ -213,11 +214,10 @@ export function CopyGeneratorPanel({
           <span className="text-sm font-semibold text-[#151717] dark:text-gray-200">
             Plantilla de contenido (opcional)
           </span>
-          <select
+          <Select
             value={templateId}
             onChange={(event) => handleTemplateChange(event.target.value)}
             disabled={brandId === null}
-            className={selectClass}
           >
             <option value="">Sin plantilla: brief libre</option>
             {templates
@@ -227,7 +227,7 @@ export function CopyGeneratorPanel({
                   {template.category} · {template.name}
                 </option>
               ))}
-          </select>
+          </Select>
         </label>
 
         {selectedTemplate !== null && (
@@ -267,52 +267,61 @@ export function CopyGeneratorPanel({
           />
         </label>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <select
-            value={platform}
-            onChange={(event) =>
-              handlePlatformChange(
-                event.target.value as AiGenerationPlatform | "",
-              )
-            }
-            disabled={brandId === null}
-            className={selectClass}
-            aria-label="Plataforma"
-          >
-            <option value="">Plataforma: general</option>
-            <option value="FACEBOOK">Facebook</option>
-            <option value="INSTAGRAM">Instagram</option>
-            <option value="LINKEDIN">LinkedIn</option>
-            <option value="TIKTOK">TikTok</option>
-          </select>
-          <select
-            value={format}
-            onChange={(event) =>
-              handleFormatChange(event.target.value as AiGenerationFormat | "")
-            }
-            disabled={brandId === null}
-            className={selectClass}
-            aria-label="Formato"
-          >
-            <option value="">Formato: general</option>
-            <option value="FEED">Feed</option>
-            <option value="REEL">Reel</option>
-          </select>
-          <select
-            value={format === "REEL" ? "VIDEO" : mediaType}
-            onChange={(event) =>
-              handleMediaTypeChange(
-                event.target.value as AiGenerationMediaType | "",
-              )
-            }
-            disabled={brandId === null || format === "REEL"}
-            className={selectClass}
-            aria-label="Tipo de media"
-          >
-            <option value="">Media: general</option>
-            <option value="IMAGE">Imagen</option>
-            <option value="VIDEO">Video</option>
-          </select>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Plataforma
+            </span>
+            <Select
+              value={platform}
+              onChange={(event) =>
+                handlePlatformChange(
+                  event.target.value as AiGenerationPlatform | "",
+                )
+              }
+              disabled={brandId === null}
+            >
+              <option value="">General</option>
+              <option value="FACEBOOK">Facebook</option>
+              <option value="INSTAGRAM">Instagram</option>
+              <option value="LINKEDIN">LinkedIn</option>
+              <option value="TIKTOK">TikTok</option>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Formato
+            </span>
+            <Select
+              value={format}
+              onChange={(event) =>
+                handleFormatChange(event.target.value as AiGenerationFormat | "")
+              }
+              disabled={brandId === null}
+            >
+              <option value="">General</option>
+              <option value="FEED">Feed</option>
+              <option value="REEL">Reel</option>
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              Tipo de media
+            </span>
+            <Select
+              value={format === "REEL" ? "VIDEO" : mediaType}
+              onChange={(event) =>
+                handleMediaTypeChange(
+                  event.target.value as AiGenerationMediaType | "",
+                )
+              }
+              disabled={brandId === null || format === "REEL"}
+            >
+              <option value="">General</option>
+              <option value="IMAGE">Imagen</option>
+              <option value="VIDEO">Video</option>
+            </Select>
+          </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

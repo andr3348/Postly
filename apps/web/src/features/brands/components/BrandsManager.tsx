@@ -15,6 +15,7 @@ import { useBrand } from "@/features/brands/BrandContext";
 import { BrandForm } from "@/features/brands/components/BrandForm";
 import { BrandLogo } from "@/features/brands/components/BrandLogo";
 import { Modal } from "@/shared/components/Modal";
+import { Button } from "@/shared/components/ui/button";
 
 export function BrandsManager() {
   const version = useBrandsVersion();
