@@ -13,7 +13,7 @@
 - Cada lámina del cuerpo tiene: número, título, tiempo objetivo, palabras del texto, el texto exacto para decir y **lo que no debo olvidar** (cifra/frase, en negrita).
 - **Láminas rápidas (10 s, muestro sin explicar):** 11–13 (clases), 15–16 (casos ADMIN/sistemas), 17–19 (secuencias). En cada una digo una sola frase y avanzo.
 - **La demo (2:00)** va al final, después de Conclusiones (23) y antes de Gracias (24), sobre la aplicación ya abierta.
-- **Gracias (24)** es opcional (≤0:10), fuera del total de 12:00: si el tiempo aprieta, se omite.
+- **Gracias (24)** es el cierre opcional (~0:15), fuera del total de 12:00: si el tiempo aprieta, se omite.
 
 ## Cuerpo + demo — bloque por bloque en el orden del deck
 
@@ -34,6 +34,8 @@ _Fuente: — (portada) · ritmo real ≈ 116 ppm._
 **No olvidar:** Marketing Growth atiende varias marcas a la vez
 
 _Fuente: Tesis, Cap. I · ritmo real ≈ 113 ppm._
+
+**Transición →** Y si la empresa gestiona varias marcas a la vez, imagínense lo que pasa cuando hay que publicar cada pieza. Vamos al problema.
 
 ### Lámina 3 — Problema Actual · 0:20 · 38 palabras
 
@@ -59,6 +61,8 @@ _Fuente: Tesis, Cap. II (Objetivo general y específicos) · ritmo real ≈ 111 
 
 _Fuente: Tesis, Cap. II (Justificación) · ritmo real ≈ 114 ppm._
 
+**Transición →** Con el problema y el objetivo claros, pasemos a cómo lo medimos en el proceso actual.
+
 ### Lámina 6 — Ishikawa · causas raíz · 0:40 · 78 palabras
 
 > Para encontrar las causas raíz hicimos un Ishikawa con las seis M. En Métodos, no hay un flujo estándar y la aprobación depende de WhatsApp. En Máquinas, se trabaja con herramientas web aisladas, sin integración por APIs. En Mano de obra, los prompts se redactan por ensayo y error. En Datos, los activos están dispersos en cada computadora. Y en Medición no se registran tiempos ni errores. Todo converge en el mismo efecto: tiempo perdido y baja eficiencia.
@@ -82,6 +86,8 @@ _Fuente: Tesis, Cap. III §3.4 (Gráfico 6, p. 48) · ritmo real ≈ 90 ppm._
 **No olvidar:** 18 actividades · 38 min
 
 _Fuente: Tesis, Cap. III §3.2 (Gráfico 3, p. 40; Tabla de actividades) · ritmo real ≈ 110 ppm._
+
+**Transición →** Antes de ver el después, quiero mostrarles con qué construí la solución: la tecnología y la arquitectura.
 
 ### Lámina 9 — Tecnologías usadas · 0:20 · 37 palabras
 
@@ -171,6 +177,8 @@ _Fuente: docs/uml/05_secuencia_aprobacion.puml; docs/backend.md §4 · ritmo rea
 
 _Fuente: docs/uml/06_secuencia_despacho.puml; docs/n8n.md · ritmo real ≈ 90 ppm._
 
+**Transición →** Y ahora sí, como les prometí en la lámina 8, el DAP del método mejorado.
+
 ### Lámina 20 — Diagrama de Análisis de Proceso · Mejora · 0:10 · 17 palabras
 
 > El DAP mejorado: **9 actividades y 5 minutos** por pieza, **menos 86,8 %**; desaparecen transportes, demora y almacenaje.
@@ -178,6 +186,8 @@ _Fuente: docs/uml/06_secuencia_despacho.puml; docs/n8n.md · ritmo real ≈ 90 p
 **No olvidar:** 9 actividades · 5 min · −86,8 %
 
 _Fuente: Tesis, Cap. VI §6.1; Cap. VII §7.2–7.3 · ritmo real ≈ 102 ppm._
+
+**Transición →** Con el proceso ya mejorado, pasemos a lo que cuesta y lo que rinde.
 
 ### Lámina 21 — Costos del proyecto · 0:50 · 79 palabras
 
@@ -195,6 +205,8 @@ _Fuente: Tesis, Cap. V §5.2–5.7 (Tablas 4–10; resumen p. 145) · ritmo real
 
 _Fuente: Tesis, Cap. VI §6.2–6.3 (Tablas 11–15, p. 148–151) · ritmo real ≈ 95 ppm._
 
+**Transición →** Y con esas cifras, cierro la presentación.
+
 ### Lámina 23 — Conclusiones y Recomendaciones · 0:20 · 35 palabras
 
 > En resumen: de 38 a 5 minutos, **menos 86,8 %**; de 18 a 9 actividades, menos 50 %; inversión 7 469,40 soles, beneficio 12 000 en ocho meses y B/C de 1,61. El proyecto es viable.
@@ -202,6 +214,8 @@ _Fuente: Tesis, Cap. VI §6.2–6.3 (Tablas 11–15, p. 148–151) · ritmo real
 **No olvidar:** −86,8 % · B/C 1,61 · mes 8
 
 _Fuente: Tesis, Cap. VII §7.2–7.3 y §7.6 · ritmo real ≈ 105 ppm._
+
+**Transición →** Ahora paso a la aplicación y recorro el flujo completo.
 
 ### Demo en vivo (sin lámina, tras la 23) · 2:00 · 183 palabras
 
@@ -213,13 +227,15 @@ _Fuente: Guía detallada: docs/defensa/guia-exposicion.md (sección Demo en vivo
 
 ---
 
-## Cierre (opcional)
+## Cierre (opcional, ~15 s)
 
-**Cierre · Gracias (opcional) · ≤0:10**
+_Se dice al final, sobre la lámina 24 (Gracias), después de la demo._
 
-> Gracias, señores del jurado. Quedo atento a sus preguntas.
+**Cierre · Gracias (opcional) · 0:15**
 
-_9 palabras · Solo si sobra tiempo; si aprieta, se omite._
+> En una frase: de 38 a 5 minutos, 83,3 % de las causas vitales atacadas y B/C de 1,61. El proyecto es viable. Gracias; quedo atento a sus preguntas.
+
+_29 palabras · Opcional, fuera del total de 12:00: si el tiempo aprieta, se omite._
 
 ## Tabla de tiempos y palabras
 
@@ -250,7 +266,7 @@ _9 palabras · Solo si sobra tiempo; si aprieta, se omite._
 | 23 | Conclusiones y Recomendaciones | 0:20 | 35 | 105 |
 | Demo | Demo en vivo · Aplicativo (sin lámina) | 2:00 | 183 | 92 |
 | — | **TOTAL cuerpo + demo** | **12:00** | **1215** | — |
-| 24 | Gracias (opcional, fuera del total) | ≤0:10 | 9 | — |
+| 24 | Gracias (opcional, fuera del total) | 0:15 | 29 | — |
 
 ### Suma por bloques obligatorios
 
@@ -263,7 +279,7 @@ _9 palabras · Solo si sobra tiempo; si aprieta, se omite._
 | 5. Costo / Beneficio + conclusiones | 21–23 | 2:00 |
 | 6. Aplicativo (demo en vivo) | tras 23 | 2:00 |
 | **Total** | | **12:00** |
-| Cierre (opcional) | 24 | ≤0:10 |
+| Cierre (opcional, fuera del total) | 24 | 0:15 |
 
 ## Si voy lento: qué recortar (en este orden)
 
