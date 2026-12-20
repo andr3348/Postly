@@ -33,6 +33,12 @@ export interface PublicationFormHandle {
     readonly mediaType: PublicationMedia;
     readonly modelMedia?: string;
   }): void;
+  /** Inserta el texto elegido/refinado sin remontar el formulario. */
+  setText(text: {
+    readonly title?: string;
+    readonly copy?: string;
+    readonly originalPrompt?: string;
+  }): void;
 }
 
 interface PublicationFormProps {
@@ -93,6 +99,13 @@ export function PublicationForm({
         setModelMedia(media.modelMedia ?? "");
         setMediaFile(null);
         if (fileInputRef.current !== null) fileInputRef.current.value = "";
+      },
+      setText(text) {
+        if (text.title !== undefined) setTitle(text.title);
+        if (text.copy !== undefined) setCopy(text.copy);
+        if (text.originalPrompt !== undefined) {
+          setOriginalPrompt(text.originalPrompt);
+        }
       },
     }),
     [],

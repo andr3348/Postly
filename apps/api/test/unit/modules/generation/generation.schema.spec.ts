@@ -50,6 +50,21 @@ describe('generateCopySchema', () => {
     expect(parsed.success).toBe(true);
   });
 
+  it('acepta un borrador previo sin mediaPrompt ni hashtags', () => {
+    const parsed = generateCopySchema.safeParse({
+      brandId: 'brand-1',
+      feedback: 'Más corto',
+      previousVariants: [
+        { title: 'Borrador actual', copy: 'Texto actual del borrador' },
+      ],
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.previousVariants?.[0]?.mediaPrompt).toBe('');
+    }
+  });
+
   it('exige brief o plantilla cuando no hay variantes previas', () => {
     expect(generateCopySchema.safeParse({ brandId: 'brand-1' }).success).toBe(
       false,

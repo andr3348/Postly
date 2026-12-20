@@ -47,6 +47,8 @@ interface CopyGeneratorPanelProps {
   readonly initialPlatform?: AiGenerationPlatform | "";
   readonly initialFormat?: AiGenerationFormat | "";
   readonly initialMediaType?: AiGenerationMediaType | "";
+  /** Variantes ya existentes (p. ej. el copy de un borrador en edición). */
+  readonly initialVariants?: readonly GeneratedVariant[];
 }
 
 /**
@@ -62,6 +64,7 @@ export function CopyGeneratorPanel({
   initialPlatform = "",
   initialFormat = "",
   initialMediaType = "",
+  initialVariants,
 }: CopyGeneratorPanelProps) {
   const getInitialTemplate = (): PromptTemplate | undefined =>
     initialTemplateId === ""
@@ -82,7 +85,9 @@ export function CopyGeneratorPanel({
     if (initialMediaType !== "") return initialMediaType;
     return getInitialTemplate()?.defaultMediaType ?? "";
   });
-  const [variants, setVariants] = useState<GeneratedVariant[]>([]);
+  const [variants, setVariants] = useState<GeneratedVariant[]>(() => [
+    ...(initialVariants ?? []),
+  ]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [model, setModel] = useState("");
   const [usedPrompt, setUsedPrompt] = useState("");
@@ -131,7 +136,8 @@ export function CopyGeneratorPanel({
       setVariants(response.variants);
       setSelectedIndex(null);
       setModel(response.model);
-      setUsedPrompt(payload.prompt?.trim() ?? "");
+      const promptUsed = payload.prompt?.trim() ?? "";
+      if (promptUsed !== "") setUsedPrompt(promptUsed);
       if (mode === "revise") setFeedback("");
     } catch (err: unknown) {
       if (requestIdRef.current !== requestId) return;
@@ -477,7 +483,7 @@ export function CopyGeneratorPanel({
           </p>
           <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
             Pide cambios sobre estas variantes o regenera alternativas distintas.
-            La nueva respuesta reemplaza las tres variantes.
+            La nueva respuesta reemplaza las variantes mostradas.
           </p>
           <label className="mt-3 flex flex-col gap-1">
             <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
