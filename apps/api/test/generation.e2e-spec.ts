@@ -346,6 +346,63 @@ describe('Generation (e2e)', () => {
     expect(count).toBe(0);
   });
 
+  it('refina el copy con feedback y variantes previas sin persistir', async () => {
+    const agent = request.agent(app.getHttpServer());
+
+    await seedUserAndLogin(agent, app, {
+      email,
+      name: 'E2E Generation',
+      role: 'ADMIN',
+    });
+
+    const brand = await agent
+      .post('/api/brands')
+      .send({ name: 'Marca Generation' })
+      .expect(201);
+    brandId = brand.body.brand.id as string;
+
+    generate.mockResolvedValueOnce({
+      model: 'fake-model',
+      tokensUsed: 12,
+      text: agentVariantsText,
+    });
+
+    const response = await agent
+      .post('/api/v1/generations/copy')
+      .send({
+        brandId,
+        prompt: 'Anuncio de feed',
+        platform: 'FACEBOOK',
+        format: 'FEED',
+        feedback: 'Más corto y con tono cercano',
+        previousVariants: [
+          {
+            ...AGENT_VARIANT,
+            title: 'Título anterior',
+            copy: 'Copy anterior que no convenció',
+          },
+        ],
+      })
+      .expect(200);
+
+    expect(response.body.variants).toHaveLength(1);
+    const llmCall = generate.mock.calls.at(-1)?.[0] as {
+      mode: string;
+      userPrompt: string;
+    };
+    expect(llmCall.mode).toBe('COPY');
+    expect(llmCall.userPrompt).toContain(
+      'Requested changes from the user: Más corto y con tono cercano',
+    );
+    expect(llmCall.userPrompt).toContain('Previous copy variants to revise');
+    expect(llmCall.userPrompt).toContain('Copy anterior que no convenció');
+
+    const count = await prisma.client.publication.count({
+      where: { brandId },
+    });
+    expect(count).toBe(0);
+  });
+
   it('usa la plantilla de la marca al generar texto y permite omitir el brief', async () => {
     const agent = request.agent(app.getHttpServer());
 

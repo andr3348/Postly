@@ -27,7 +27,7 @@ interface IdeasChatProps {
 }
 
 const MAX_HISTORY_TURNS = 12;
-const MAX_HISTORY_CHARS = 2000;
+const MAX_HISTORY_CHARS = 3000;
 
 /**
  * Orquestador del chat de ideación (solo `ideas[]`). La memoria es volátil:
@@ -100,26 +100,42 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
   ): GenerationHistoryItem[] =>
     list.slice(-MAX_HISTORY_TURNS).map((message) => ({
       role: message.role,
-      content: message.text.slice(0, MAX_HISTORY_CHARS),
+      content:
+        message.role === "assistant"
+          ? assistantHistoryContent(message)
+          : message.text.slice(0, MAX_HISTORY_CHARS),
     }));
 
   const executeGeneration = async (
     payload: GenerateTextPayload,
     userText: string,
+    options: { readonly retry?: boolean } = {},
   ): Promise<void> => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
     setLoading(true);
     setError(null);
     setRetryPayload(null);
+    setBriefRetry(null);
+    setVaryRetry(null);
 
-    const userMessage: ChatMessage = {
-      key: nextKey(),
-      role: "user",
-      text: userText,
-    };
-    const baseMessages = [...messages, userMessage];
-    setMessages(baseMessages);
+    let baseMessages: ChatMessage[];
+    if (
+      options.retry === true &&
+      messages.length > 0 &&
+      messages[messages.length - 1]?.role === "user"
+    ) {
+      // El mensaje fallido ya está en el historial visible: no duplicarlo.
+      baseMessages = messages;
+    } else {
+      const userMessage: ChatMessage = {
+        key: nextKey(),
+        role: "user",
+        text: userText,
+      };
+      baseMessages = [...messages, userMessage];
+      setMessages(baseMessages);
+    }
 
     try {
       const response = await generateText({
@@ -165,7 +181,10 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       ? "Los reels solo aplican a Facebook e Instagram."
       : null;
 
-  const buildIdeasPayload = (promptText: string): GenerateTextPayload => ({
+  const buildIdeasPayload = (
+    promptText: string,
+    options: { readonly excludePrevious?: boolean } = {},
+  ): GenerateTextPayload => ({
     brandId,
     mode: "IDEAS",
     prompt: promptText,
@@ -173,14 +192,15 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     ...(format === "" ? {} : { format }),
     ...(mediaType === "" ? {} : { mediaType }),
     ...(templateId === "" ? {} : { templateId }),
-    ...(allIdeaTitles(messages).length === 0
-      ? {}
-      : { excludeIdeas: allIdeaTitles(messages).slice(-30) }),
+    ...(options.excludePrevious === true && allIdeaTitles(messages).length > 0
+      ? { excludeIdeas: allIdeaTitles(messages).slice(-30) }
+      : {}),
   });
 
   const sendIdeasRequest = async (
     promptText: string,
     userLabel: string,
+    options: { readonly excludePrevious?: boolean } = {},
   ): Promise<void> => {
     const formatError = reelError();
     if (formatError !== null) {
@@ -188,7 +208,7 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       return;
     }
     markChatStarted();
-    await executeGeneration(buildIdeasPayload(promptText), userLabel);
+    await executeGeneration(buildIdeasPayload(promptText, options), userLabel);
   };
 
   const runGeneration = async (): Promise<void> => {
@@ -208,7 +228,9 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       brief.trim() === ""
         ? "Genera más ideas distintas sobre lo anterior."
         : brief.trim();
-    await sendIdeasRequest(prompt, "Dame más ideas.");
+    await sendIdeasRequest(prompt, "Dame más ideas.", {
+      excludePrevious: true,
+    });
   };
 
   /** Refinamientos guiados de un clic (deterministas, sin clasificador). */
@@ -219,7 +241,7 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
 
   const handleRetry = (): void => {
     if (retryPayload === null || loading) return;
-    void executeGeneration(retryPayload, retryPayload.prompt);
+    void executeGeneration(retryPayload, retryPayload.prompt, { retry: true });
   };
 
   const handleReset = (): void => {
@@ -256,6 +278,9 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
   ): Promise<void> => {
     setUsingIdeaKey(idea.title);
     setError(null);
+    setRetryPayload(null);
+    setBriefRetry(null);
+    setVaryRetry(null);
     try {
       const response = await generateText(payload);
       const brief = response.brief?.trim() ?? "";
@@ -352,6 +377,9 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
     const cardKey = `${ideaTitle}-${index}`;
     setVaryingKey(cardKey);
     setError(null);
+    setRetryPayload(null);
+    setBriefRetry(null);
+    setVaryRetry(null);
     try {
       const response = await generateText({
         ...payload,
@@ -533,6 +561,38 @@ export function IdeasChat({ brandId, templates }: IdeasChatProps) {
       </div>
     </section>
   );
+}
+
+function clipHistoryText(value: string, maxLength: number): string {
+  return value.length <= maxLength
+    ? value
+    : `${value.slice(0, Math.max(0, maxLength - 1))}…`;
+}
+
+/**
+ * El historial debe incluir las tarjetas de ideas, no solo el `reply`: si el
+ * usuario pide una corrección, el modelo necesita el texto que va a ajustar.
+ */
+function assistantHistoryContent(message: ChatMessage): string {
+  const reply = message.text.trim();
+  if (message.ideas === undefined || message.ideas.length === 0) {
+    return (reply === "" ? "Sin respuesta." : reply).slice(0, MAX_HISTORY_CHARS);
+  }
+  const ideas = message.ideas
+    .map((idea, index) =>
+      [
+        `Idea ${index + 1}: ${clipHistoryText(idea.title, 100)}`,
+        `Ángulo: ${clipHistoryText(idea.angle, 140)}`,
+        `Texto: ${clipHistoryText(idea.textPlan, 220)}`,
+        `Media: ${clipHistoryText(idea.mediaPlan, 100)}`,
+        `Fuente: ${idea.mediaSource}`,
+        `Objetivo: ${clipHistoryText(idea.objective, 100)}`,
+        `Formato: ${clipHistoryText(idea.suggestedFormat, 30)}`,
+      ].join(" | "),
+    )
+    .join("\n");
+  const content = reply === "" ? ideas : `${reply}\n${ideas}`;
+  return content.slice(0, MAX_HISTORY_CHARS);
 }
 
 function fallbackSummary(ideas: readonly GeneratedIdea[]): string {

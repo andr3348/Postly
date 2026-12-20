@@ -66,6 +66,13 @@ export interface GenerateTextInput {
   readonly templateId?: string;
   /** Historial del chat de ideas (volátil, lo envía el frontend). */
   readonly history?: readonly GenerationHistoryItem[];
+  /** Cambios pedidos por el usuario sobre variantes previas (modo COPY). */
+  readonly feedback?: string;
+  /**
+   * Variantes de copy que el usuario ya vio (modo COPY). Con `feedback` se
+   * corrigen; sin `feedback` se piden alternativas distintas.
+   */
+  readonly previousVariants?: readonly GenerationVariant[];
   /** Assets reales de la marca (subidas manuales); guía `mediaSource` en IDEAS. */
   readonly realAssetsCount?: number;
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { GenerateMediaResponse } from "@/features/ai/api";
 import { AiAssistantPanel } from "@/features/ai/components/AiAssistantPanel";
+import { DraftCopyRefiner } from "@/features/ai/components/DraftCopyRefiner";
 import { MediaGeneratorPanel } from "@/features/ai/components/MediaGeneratorPanel";
 import {
   getPublicationCached,
@@ -52,6 +53,13 @@ function EditorInner({ id }: { id: string }) {
       mediaType: media.mediaType,
       modelMedia: media.model,
     });
+  };
+
+  const handleCopyApplied = (text: {
+    readonly title: string;
+    readonly copy: string;
+  }): void => {
+    formRef.current?.setText(text);
   };
 
   const handleSave = async (
@@ -109,6 +117,14 @@ function EditorInner({ id }: { id: string }) {
             key={publication.brandId}
             brandId={publication.brandId}
             hideAgent
+          />
+          <DraftCopyRefiner
+            key={`copy-refiner-${publication.id}`}
+            brandId={publication.brandId}
+            draftTitle={publication.title}
+            draftCopy={publication.copy}
+            originalPrompt={publication.originalPrompt}
+            onApply={handleCopyApplied}
           />
           <MediaGeneratorPanel
             key={`media-${publication.id}`}

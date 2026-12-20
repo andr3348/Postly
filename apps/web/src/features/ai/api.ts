@@ -63,6 +63,10 @@ export interface GenerateCopyPayload {
   readonly format?: AiGenerationFormat;
   readonly mediaType?: AiGenerationMediaType;
   readonly templateId?: string;
+  /** Cambios pedidos por el usuario sobre las variantes mostradas. */
+  readonly feedback?: string;
+  /** Variantes ya mostradas: con feedback se corrigen; sin feedback se varían. */
+  readonly previousVariants?: GeneratedVariant[];
 }
 
 export interface GenerateCopyResponse {
