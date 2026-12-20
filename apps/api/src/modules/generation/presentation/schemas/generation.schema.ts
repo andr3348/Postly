@@ -17,7 +17,7 @@ export const generationVideoDurationSchema = z.number().int().min(3).max(15);
 
 export const generationHistoryItemSchema = z.object({
   role: z.enum(['user', 'assistant']),
-  content: z.string().trim().min(1).max(2000),
+  content: z.string().trim().min(1).max(3000),
 });
 
 export const generateTextSchema = z.object({
@@ -54,6 +54,16 @@ const reelPlatformRule = (
   }
 };
 
+/** Variante previa que el usuario pide corregir o de la que pide alternativas. */
+const previousVariantSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  copy: z.string().trim().min(1).max(10000),
+  hashtags: z.array(z.string().trim().max(100)).max(30).default([]),
+  cta: z.string().trim().max(800).default(''),
+  mediaPrompt: z.string().trim().min(1).max(4000),
+  altText: z.string().trim().max(1000).default(''),
+});
+
 /** Paso 1 (UI): genera solo el texto, sin persistir nada. */
 export const generateCopySchema = z
   .object({
@@ -63,12 +73,16 @@ export const generateCopySchema = z
     format: generationFormatSchema.optional(),
     mediaType: generationMediaTypeSchema.optional(),
     templateId: z.string().min(1).max(100).optional(),
+    /** Inconformidad o cambios pedidos sobre las variantes previas. */
+    feedback: z.string().trim().min(1).max(2000).optional(),
+    /** Variantes ya mostradas para corregir o variar sin perder el contexto. */
+    previousVariants: z.array(previousVariantSchema).min(1).max(5).optional(),
   })
   .superRefine((data, context) => {
-    if (
-      (data.prompt === undefined || data.prompt.trim() === '') &&
-      data.templateId === undefined
-    ) {
+    const hasBrief =
+      (data.prompt !== undefined && data.prompt.trim() !== '') ||
+      data.templateId !== undefined;
+    if (!hasBrief && (data.previousVariants?.length ?? 0) === 0) {
       context.addIssue({
         code: 'custom',
         path: ['prompt'],

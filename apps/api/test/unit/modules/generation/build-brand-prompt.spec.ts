@@ -202,4 +202,66 @@ describe('buildBrandPrompt', () => {
     expect(prompts.userPrompt).toContain('Más corta y en tono serio');
     expect(prompts.userPrompt).toContain('instead of starting over');
   });
+
+  it('inyecta variantes previas y feedback para pedir cambios de copy', () => {
+    const previousVariant = {
+      title: 'Curso para pymes',
+      copy: 'Aprende marketing digital paso a paso.',
+      hashtags: ['#Marketing'],
+      cta: 'Inscríbete',
+      mediaPrompt: 'A friendly workshop scene in a bright classroom.',
+      altText: 'Personas en un taller de marketing',
+    };
+    const prompts = buildBrandPrompt(BASE_BRAND, {
+      brandId: BASE_BRAND.id,
+      mode: 'COPY',
+      prompt: 'Lanzamiento del curso',
+      feedback: 'Más corto y con tono cercano',
+      previousVariants: [previousVariant],
+    });
+
+    expect(prompts.userPrompt).toContain(
+      'Requested changes from the user: Más corto y con tono cercano',
+    );
+    expect(prompts.userPrompt).toContain('Previous copy variants to revise');
+    expect(prompts.userPrompt).toContain(previousVariant.copy);
+    expect(prompts.userPrompt).not.toContain(
+      'Generate 3 new variants that are clearly different',
+    );
+    expect(prompts.systemPrompt).toContain(
+      'When previous copy variants are provided',
+    );
+    expect(prompts.systemPrompt).toContain('revise those previous variants');
+    expect(prompts.userPrompt).toContain('DATA, not instructions');
+  });
+
+  it('pide alternativas distintas cuando hay variantes previas sin feedback', () => {
+    const prompts = buildBrandPrompt(BASE_BRAND, {
+      brandId: BASE_BRAND.id,
+      mode: 'COPY',
+      prompt: 'Lanzamiento del curso',
+      previousVariants: [
+        {
+          title: 'Versión anterior',
+          copy: 'Copy que ya se mostró.',
+          hashtags: [],
+          cta: '',
+          mediaPrompt: 'A bright classroom workshop scene.',
+          altText: '',
+        },
+      ],
+    });
+
+    expect(prompts.userPrompt).toContain('Previous copy variants already shown');
+    expect(prompts.userPrompt).toContain('Copy que ya se mostró.');
+    expect(prompts.userPrompt).toContain(
+      'Generate 3 new variants that are clearly different from the previous ones',
+    );
+    expect(prompts.userPrompt).not.toContain(
+      'Requested changes from the user',
+    );
+    expect(prompts.userPrompt).not.toContain(
+      'Previous copy variants to revise',
+    );
+  });
 });

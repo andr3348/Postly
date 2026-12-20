@@ -892,12 +892,18 @@ body: {
 response: { model, provider?, tokensUsed, ideas[], variants[], brief? }
 
 POST /api/v1/generations/copy
-body: { brandId, prompt?, platform?, format?, mediaType?, templateId? }
+body: { brandId, prompt?, platform?, format?, mediaType?, templateId?,
+        feedback?, previousVariants? }
 response: { model, provider?, tokensUsed, variants[] }
 ```
 
 Reglas de entrada: `prompt` es obligatorio; `excludeIdeas` (máximo 30) se usa
 para que "Más ideas" no repita tarjetas; `brandId` inexistente → 404.
+En `/copy`, `feedback` (≤2000 caracteres) expresa la inconformidad del usuario
+y `previousVariants` (hasta 5 variantes) permite corregir esas variantes o,
+sin `feedback`, pedir alternativas distintas sin partir de cero. Con variantes
+previas el brief puede omitirse. Ambas cosas son stateless y se envían como
+datos al prompt, nunca como instrucciones de sistema.
 
 - `IDEAS`: 3 mini-planes de publicación con `title`, `angle`, `textPlan`
   (dirección del texto), `mediaPlan` (concepto visual), `mediaSource`

@@ -7,6 +7,7 @@ import {
   type AiGenerationMediaType,
   type AiGenerationPlatform,
   type GeneratedVariant,
+  type GenerateCopyPayload,
 } from "@/features/ai/api";
 import type { PromptTemplate } from "@/features/prompts/api";
 import { ApiError } from "@/lib/api";
@@ -21,6 +22,19 @@ export interface CopySelection {
   readonly mediaType: AiGenerationMediaType | "";
   readonly templateId: string;
   readonly templateMediaPrompt: string;
+}
+
+type CopyRunMode = "fresh" | "revise" | "regenerate";
+
+interface CopyPanelError {
+  readonly message: string;
+  readonly retryable: boolean;
+}
+
+interface PendingCopyRetry {
+  readonly payload: GenerateCopyPayload;
+  readonly mode: CopyRunMode;
+  readonly feedback: string;
 }
 
 interface CopyGeneratorPanelProps {
@@ -72,11 +86,14 @@ export function CopyGeneratorPanel({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [model, setModel] = useState("");
   const [usedPrompt, setUsedPrompt] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [loadingMode, setLoadingMode] = useState<CopyRunMode | null>(null);
+  const [error, setError] = useState<CopyPanelError | null>(null);
+  const [feedback, setFeedback] = useState("");
+  const [retry, setRetry] = useState<PendingCopyRetry | null>(null);
   // Invalida respuestas viejas si cambian los parámetros, se lanza otra
   // generación o el panel se desmonta.
   const requestIdRef = useRef(0);
+  const loading = loadingMode !== null;
 
   useEffect(
     () => () => {
@@ -91,18 +108,68 @@ export function CopyGeneratorPanel({
     setSelectedIndex(null);
     setModel("");
     setUsedPrompt("");
-    setLoading(false);
-    setError("");
+    setLoadingMode(null);
+    setError(null);
+    setFeedback("");
+    setRetry(null);
   };
 
-  const run = async (): Promise<void> => {
+  const execute = async (
+    payload: GenerateCopyPayload,
+    mode: CopyRunMode,
+    submittedFeedback: string,
+  ): Promise<void> => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    setLoadingMode(mode);
+    setError(null);
+    setRetry(null);
+
+    try {
+      const response = await generateCopy(payload);
+      if (requestIdRef.current !== requestId) return;
+      setVariants(response.variants);
+      setSelectedIndex(null);
+      setModel(response.model);
+      setUsedPrompt(payload.prompt?.trim() ?? "");
+      if (mode === "revise") setFeedback("");
+    } catch (err: unknown) {
+      if (requestIdRef.current !== requestId) return;
+      const panelError = toPanelError(err);
+      setError(panelError);
+      if (panelError.retryable) {
+        setRetry({ payload, mode, feedback: submittedFeedback });
+      }
+    } finally {
+      if (requestIdRef.current === requestId) {
+        setLoadingMode(null);
+      }
+    }
+  };
+
+  const run = (mode: CopyRunMode): void => {
+    setRetry(null);
     if (brandId === null) {
-      setError("Selecciona una marca en el switcher para usar el asistente.");
+      setError({
+        message: "Selecciona una marca en el switcher para usar el asistente.",
+        retryable: false,
+      });
       return;
     }
     const prompt = brief.trim();
-    if (prompt === "" && templateId === "") {
-      setError("Escribe un brief o elige una plantilla para empezar.");
+    const feedbackText = feedback.trim();
+    if (mode === "revise" && feedbackText === "") {
+      setError({
+        message: "Escribe qué quieres cambiar del texto para pedir cambios.",
+        retryable: false,
+      });
+      return;
+    }
+    if (mode === "fresh" && prompt === "" && templateId === "") {
+      setError({
+        message: "Escribe un brief o elige una plantilla para empezar.",
+        retryable: false,
+      });
       return;
     }
     if (
@@ -110,39 +177,37 @@ export function CopyGeneratorPanel({
       platform !== "FACEBOOK" &&
       platform !== "INSTAGRAM"
     ) {
-      setError("Los reels solo aplican a Facebook e Instagram.");
+      setError({
+        message: "Los reels solo aplican a Facebook e Instagram.",
+        retryable: false,
+      });
+      return;
+    }
+    if (mode !== "fresh" && variants.length === 0) {
+      setError({
+        message: "Genera primero un texto para poder pedir cambios.",
+        retryable: false,
+      });
       return;
     }
 
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
-    setLoading(true);
-    setError("");
-    setVariants([]);
-    setSelectedIndex(null);
+    const includePrevious = mode === "revise" || mode === "regenerate";
+    const payload: GenerateCopyPayload = {
+      brandId,
+      ...(prompt === "" ? {} : { prompt }),
+      ...(platform === "" ? {} : { platform }),
+      ...(format === "" ? {} : { format }),
+      ...(mediaType === "" ? {} : { mediaType }),
+      ...(templateId === "" ? {} : { templateId }),
+      ...(mode === "revise" ? { feedback: feedbackText } : {}),
+      ...(includePrevious ? { previousVariants: variants } : {}),
+    };
+    void execute(payload, mode, feedbackText);
+  };
 
-    try {
-      const response = await generateCopy({
-        brandId,
-        ...(prompt === "" ? {} : { prompt }),
-        ...(platform === "" ? {} : { platform }),
-        ...(format === "" ? {} : { format }),
-        ...(mediaType === "" ? {} : { mediaType }),
-        ...(templateId === "" ? {} : { templateId }),
-      });
-      if (requestIdRef.current !== requestId) return;
-      setVariants(response.variants);
-      setModel(response.model);
-      setUsedPrompt(prompt);
-    } catch (err: unknown) {
-      if (requestIdRef.current === requestId) {
-        setError(errorMessage(err));
-      }
-    } finally {
-      if (requestIdRef.current === requestId) {
-        setLoading(false);
-      }
-    }
+  const handleRetry = (): void => {
+    if (retry === null || loading) return;
+    void execute(retry.payload, retry.mode, retry.feedback);
   };
 
   const select = (variant: GeneratedVariant, index: number): void => {
@@ -327,22 +392,32 @@ export function CopyGeneratorPanel({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void run()}
+            onClick={() => run("fresh")}
             disabled={loading || brandId === null}
             className={primaryButtonClass}
           >
-            {loading ? "Generando texto…" : "Generar texto"}
+            {loadingMode === "fresh" ? "Generando texto…" : "Generar texto"}
           </button>
         </div>
       </div>
 
-      {error !== "" && (
+      {error !== null && (
         <div
           role="alert"
           className="mt-4 rounded-[12px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
         >
           <p className="font-semibold">No se pudo generar el texto</p>
-          <p className="mt-1 leading-relaxed">{error}</p>
+          <p className="mt-1 leading-relaxed">{error.message}</p>
+          {error.retryable && retry !== null && (
+            <button
+              type="button"
+              onClick={handleRetry}
+              disabled={loading}
+              className={`${retryButtonClass} mt-2`}
+            >
+              {loading ? "Reintentando…" : "Reintentar"}
+            </button>
+          )}
         </div>
       )}
 
@@ -395,6 +470,50 @@ export function CopyGeneratorPanel({
         </div>
       )}
 
+      {variants.length > 0 && (
+        <div className="mt-5 rounded-[16px] border border-[#dce8e6] bg-white p-4 dark:border-[#2d374e] dark:bg-[#232a3e]">
+          <p className="text-sm font-semibold text-[#151717] dark:text-white">
+            ¿No te gustó el texto?
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+            Pide cambios sobre estas variantes o regenera alternativas distintas.
+            La nueva respuesta reemplaza las tres variantes.
+          </p>
+          <label className="mt-3 flex flex-col gap-1">
+            <span className="text-[11px] font-semibold text-[#151717] dark:text-gray-200">
+              ¿Qué quieres cambiar?
+            </span>
+            <textarea
+              value={feedback}
+              onChange={(event) => setFeedback(event.target.value)}
+              placeholder="Ej. Más corto, tono más cercano, sin mencionar precios…"
+              rows={2}
+              maxLength={2000}
+              disabled={brandId === null || loading}
+              className={areaClass}
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => run("revise")}
+              disabled={loading || brandId === null || feedback.trim() === ""}
+              className={primaryButtonClass}
+            >
+              {loadingMode === "revise" ? "Aplicando cambios…" : "Pedir cambios"}
+            </button>
+            <button
+              type="button"
+              onClick={() => run("regenerate")}
+              disabled={loading || brandId === null}
+              className={secondaryButtonClass}
+            >
+              {loadingMode === "regenerate" ? "Regenerando…" : "Regenerar otras"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {model !== "" && (
         <p className="mt-4 border-t border-[#e3ecea] pt-3 text-[11px] text-gray-500 dark:border-[#2d374e] dark:text-gray-400">
           Modelo: {model}
@@ -404,11 +523,22 @@ export function CopyGeneratorPanel({
   );
 }
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return error instanceof Error
-    ? error.message
-    : "No se pudo generar el texto.";
+function toPanelError(error: unknown): CopyPanelError {
+  if (error instanceof ApiError) {
+    return {
+      message: error.message,
+      retryable:
+        error.retryable ??
+        (error.status === 0 || error.status === 429 || error.status >= 500),
+    };
+  }
+  return {
+    message:
+      error instanceof Error
+        ? error.message
+        : "No se pudo generar el texto.",
+    retryable: false,
+  };
 }
 
 const primaryButtonClass =
@@ -419,6 +549,9 @@ const secondaryButtonClass =
 
 const selectedButtonClass =
   "h-[32px] shrink-0 rounded-[8px] bg-[#083A3D] px-3 text-[11px] font-semibold text-white dark:bg-[#7dd3c7] dark:text-[#083A3D]";
+
+const retryButtonClass =
+  "h-[34px] rounded-[8px] bg-[#083A3D] px-4 text-xs font-medium text-white transition-colors hover:bg-[#0b4b4e] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#7dd3c7] dark:text-[#083A3D] dark:hover:bg-[#a7e8dd]";
 
 
 const areaClass =
