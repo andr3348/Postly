@@ -2,7 +2,7 @@
 
 **Uso:** guía única para cuando el jurado pida *ver o explicar el código* (no es para la demo en vivo).
 **Forma de mostrarlo:** se navega el repo **directamente en GitHub** desde el navegador (no hay VS Code ni ejecución local en la laptop). Si piden ver funcionando, se muestra la **app ya desplegada**.
-**Contenido:** §0 cómo navegar GitHub · §1–§2 mapa y stack · §3–§5 backend, base de datos y frontend · §6 fragmentos clave · **§7 método para explicar cualquier archivo · §8 traductor de convenciones · §9 ficha por archivo · §10 los 8 tipos de pedido · §11 simulacro con 20 "explícame…"** · §12 preguntas simples · §13 recorrido de 5 pestañas · §14 glosario · §15 qué no afirmar · **§16 funcionalidades de punta a punta (F1–F13: recorrido, reglas, archivos, pregunta típica) · §17 plan de estudio en 4 sesiones + autoevaluación + mini simulacro de 15 preguntas**.
+**Contenido:** §0 cómo navegar GitHub · §1–§2 mapa y stack · §3–§5 backend, base de datos y frontend · §6 fragmentos clave · **§7 método para explicar cualquier archivo · §8 traductor de convenciones · §9 ficha por archivo · §10 los 8 tipos de pedido · §11 simulacro con 20 "explícame…"** · §12 preguntas simples · §13 recorrido de 5 pestañas · §14 glosario · §15 qué no afirmar · **§16 funcionalidades de punta a punta (F1–F13: recorrido, reglas, archivos, pregunta típica) · §17 lo que te pueden preguntar sobre el código (con la respuesta lista): el flujo en 90 s, 10 archivos clave con su respuesta, 19 preguntas de funcionamiento, chuleta por funcionalidad y 15 preguntas cortas**.
 **Repo:** `https://github.com/andr3348/Postly` (rama `main`).
 **Nota:** esta guía y los demás archivos de `docs/defensa/` son locales (rama `defensa/sustentacion`, sin push); en GitHub se ve `main`, que tiene el código y la documentación (`README.md`, `docs/`).
 
@@ -906,55 +906,59 @@ Cada funcionalidad se estudia con la misma plantilla: **qué hace → recorrido 
 
 ---
 
-## 17. Plan de estudio y autoevaluación (cómo preparar el código en 4 sesiones)
+## 17. Lo que te pueden preguntar sobre el código (con la respuesta lista)
 
-### Ruta de 4 sesiones (45–60 min cada una)
+Esta sección no es un temario: es **lo que puedes responder**. Primero el relato de 90 segundos de todo el sistema, después los archivos que el jurado suele señalar con su respuesta, luego las preguntas de funcionamiento con su respuesta corta y archivo para abrir.
 
-| Sesión | Foco (qué estudiar en este md) | Objetivo: al terminar debes poder… |
+### A. El flujo que debes saber contar (90 segundos)
+
+> «Postly recibe un brief con el perfil de la marca; **Gemini** genera el copy y **fal.ai** la imagen o el video, que se copia a **Cloudflare R2**. Con eso se crea un borrador en estado **`DRAFT`**. El equipo lo revisa y lo envía a aprobación: pasa a **`PENDING_APPROVAL`**. Solo un **ADMIN** puede aprobarlo —pasa a **`SCHEDULED`** con fecha y hora— o rechazarlo (vuelve a `DRAFT`). Si el ADMIN pulsa **publicar ahora**, se aprueba con la hora actual y se avisa a **n8n** por webhook; si el webhook fallara, el **cron de cada minuto** lo recoge igual.
+>
+> n8n se autentica con **`x-api-key`** y llama a **`POST /api/v1/dispatch/claim`**. El backend busca hasta 10 piezas vencidas y marca la primera con un **`updateMany` condicional** (claim atómico) pasándola a **`PROCESSING`** con un **lease de 15 minutos**; le devuelve a n8n los destinos con sus credenciales descifradas y el texto final. n8n publica en cada red y llama a **`report`** por destino; el backend, dentro de una transacción, cierra la pieza como **`PUBLISHED`**, **`PARTIAL`** o **`FAILED`**. Cada paso queda en **`PublicationAuditEvent`**. Si el lease vence sin reportes, la pieza se reencola; si hay fallos reintentables, el ADMIN puede reintentar (máximo 3 intentos). Cada 6 horas n8n trae las métricas de Meta a **`TargetMetric`**, que alimentan **Analytics** y sus insights con IA.»
+
+### B. Los 10 archivos que el jurado puede señalar (y qué responder)
+
+| Archivo (línea) | Si te lo señalan, respondes… |
+|---|---|
+| `publication.entity.ts` (l. 9-11, 51-63) | «Es la entidad central del dominio: define los 7 estados y `ALLOWED_TRANSITIONS`, con `canTransition` que valida el paso. El dashboard solo puede hacer `DRAFT → PENDING_APPROVAL → SCHEDULED` o devolver a `DRAFT`; las transiciones de despacho las hacen los casos de uso de `dispatch`». |
+| `approve-publication.use-case.ts` y `reject-publication.use-case.ts` | «Aprobar exige que el usuario sea ADMIN, que la transición sea válida y que haya al menos un destino (si no, error 400); guarda `approvedById`, `approvedAt`, `scheduledAt` y evento `APPROVED`. Rechazar solo ADMIN, devuelve a `DRAFT` y audita `REJECTED`». |
+| `submit-publication.use-case.ts` y `publish-now.use-case.ts` | «Enviar pasa de `DRAFT` a `PENDING_APPROVAL` (dueño o ADMIN, con al menos un canal). Publicar ahora reutiliza la aprobación con `scheduledAt = ahora` y avisa a n8n con un webhook sin payload; el cron es la garantía si el webhook falla». |
+| `prisma-publications.repository.ts` (l. 157-164, 166-191) | «`findDueDispatch` trae las `SCHEDULED` vencidas ordenadas por fecha. `markProcessing` hace un `updateMany` dentro de una transacción con `where { id, status: 'SCHEDULED' }`: si el conteo es 0, otro worker la tomó; si gana, escribe la auditoría. Ese `where` es el claim atómico». |
+| `claim-dispatch.use-case.ts` (l. 57-90) | «Expira leases vencidos, busca hasta 10 vencidas y por cada una pide credenciales y marca `PROCESSING`; devuelve la primera con sus destinos y caption. **Aquí está el bug**: si una publicación tiene un destino sin cuenta `CONNECTED`, la excepción de credenciales (400) corta el bucle y las siguientes del lote no se reclaman; la corrección es aislar ese error por publicación». |
+| `expire-stale-claims.use-case.ts` y `report-target.use-case.ts` | «Vencido el lease de 15 min sin reportes, se reencola en `SCHEDULED`; si hubo reportes parciales se cierra con `UNKNOWN_OUTCOME`. El reporte corre en una transacción con lock: valida `dispatchAttemptId` (uno viejo da 409), guarda estado/métricas y cierra la publicación cuando ya no quedan destinos pendientes; un duplicado del mismo estado es idempotente». |
+| `n8n-api-key.guard.ts` (l. 12-34) | «Lee `N8N_API_KEY`, la hashea con SHA-256 y la compara con `timingSafeEqual` contra el header `x-api-key`; si no coincide responde 401. n8n no usa JWT de usuario; el webhook `publish-now` usa `x-webhook-secret`». |
+| `generation.controller.ts` (l. 34-64) | «Expone los 4 endpoints de IA: `text` (ideas), `copy`, `media` y `agent`. Los tres primeros son stateless, solo devuelven contenido; todos validan el acceso a la marca con `assertBrandAccess`». |
+| `generate-text.use-case.ts`, `generate-media.use-case.ts` y `build-brand-prompt.ts` | «`buildBrandPrompt` arma el prompt con tono, voz, audiencia, hashtags y plantilla de la marca; el generador de texto llama a Gemini (con fallback) y el de media a fal.ai; la media se copia a R2. Si falla la generación o la subida a R2, no se crea el `DRAFT`». |
+| `docs/n8n.md` y `docs/n8n/*.workflow.json` | «n8n no decide qué publicar: solo ejecuta. Reclama piezas ya aprobadas con `claim`, publica en Facebook/Instagram (Feed/Reel), reporta por destino y cada 6 h trae métricas. El cron de 1 min es red de seguridad y el webhook acelera». |
+
+### C. Preguntas de funcionamiento (respuesta corta + archivo para abrir)
+
+| Pregunta probable | Respuesta corta | Abre en GitHub |
 |---|---|---|
-| 1 | **F5, F7, F8** + §6.1–§6.4 | Explicar el flujo crítico de la tesis: crear con IA → DRAFT → enviar → aprobar/rechazar → publicar ahora → n8n reclama/publica/reporta; y el bug del claim con su mitigación. |
-| 2 | **F1, F2, F4, F10, F12** + §6.5–§6.7 | Explicar autenticación (cookies, argon2, refresh rotativo), roles y acceso por marca, conexión OAuth de cuentas, cifrado AES-GCM y auditoría. |
-| 3 | **F3, F6, F9, F11, F13** + §6.8–§6.10 | Explicar identidad de marca y su uso en prompts, biblioteca de medios/R2, analytics e insights, plantillas y proxy del front. |
-| 4 | **§7–§11** + este §17 | Responder «explícame cualquier archivo» usando el método de 5 pasos; hacer el simulacro sin mirar y decir cada funcionalidad en 60 s. |
+| ¿Qué impide publicar sin aprobación? | Solo el ADMIN pasa a `SCHEDULED`; n8n solo despacha ese estado. | `approve-publication.use-case.ts`, `publication.entity.ts:51-63` |
+| ¿Cómo se evita publicar dos veces? | Claim atómico con `updateMany` condicional + validación del intento (409 al viejo) + reporte idempotente. | `prisma-publications.repository.ts:166-191`, `report-target.use-case.ts` |
+| ¿Qué pasa si falla Meta en un destino? | Ese target queda `FAILED`; la publicación cierra `PARTIAL` o `FAILED`; se reintenta si es reintentable (máx. 3). `UNKNOWN_OUTCOME` no se reintenta. | `report-target.use-case.ts`, `target-failure.ts` |
+| ¿Qué pasa si n8n no reporta? | Lease de 15 min: `expire-stale-claims` reencola en `SCHEDULED` o cierra según reportes; el cron de 1 min vuelve a reclamar. | `expire-stale-claims.use-case.ts` |
+| ¿Cuál es el bug del claim y cómo se mitiga? | Publicación vencida con un destino sin cuenta `CONNECTED` → 400 y se bloquean las siguientes del lote; hoy no ocurre (no hay rezagadas). Mitigación: aislar el error por publicación y seguir con las demás. | `claim-dispatch.use-case.ts:57-90`, `get-credentials.use-case.ts:39`, `filters.ts:172-176` |
+| ¿Cómo se genera el contenido con IA? | Ideas/copy/media son stateless; el borrador se crea al guardar (`POST /api/publications`). `agent` encadena todo (API-only). | `generation.controller.ts:34-64`, `features/ai/api.ts` |
+| ¿Cómo se mantiene el tono de marca? | `Brand` guarda tono, voz, audiencia, hashtags, colores y estilo; `buildBrandPrompt` los inyecta; las plantillas prellenan. | `build-brand-prompt.ts`, `domain/brand.entity.ts` |
+| ¿Qué pasa si falla la IA o R2? | Gemini tiene fallback y respaldo OpenAI-compatible opcional; si todo falla o falla R2, no se crea `DRAFT` y el error es visible. | `generation/application/*`, `.env.example` |
+| ¿Cómo se conectan las redes? | OAuth de Meta: páginas de Facebook e Instagram (IG no tiene OAuth propio: se conecta desde la página). LinkedIn solo conexión OAuth. Tokens cifrados con AES-256-GCM; solo `CONNECTED` despacha. | `meta-oauth.controller.ts`, `complete-meta-oauth.use-case.ts`, `prisma-connected-accounts.repository.ts:294-313` |
+| ¿Cómo funciona el login y la sesión? | Cookies HttpOnly: access JWT 15 min + refresh opaco 7 días con hash SHA-256 y rotación; el guard global valida firma, sesión activa y usuario activo en BD; el front revalida con `/auth/me`. | `auth.controller.ts`, `jwt-auth.guard.ts`, `refresh.use-case.ts`, `auth-cookies.ts` |
+| ¿Cómo se guardan las contraseñas? | Argon2id (memoria 19 456, iteraciones 2, paralelismo 1); nunca en claro; se verifica con `argon2.verify`. | `argon2-password-hasher.ts:13-23` |
+| ¿Cómo se separan los roles? | `ADMIN` es global; `MARKETING` está atado a su marca (`assertBrandAccess`, `publication-brand.guard.ts`). Los usuarios se desactivan con motivo, no se borran. | `shared/brand-access.ts`, `users.controller.ts` |
+| ¿Dónde viven las claves de IA? | En variables de entorno o en `BrandAiSettings` (cifradas); la vista segura devuelve solo flags `has*`; solo ADMIN las edita y las verifica. | `brand-ai-settings.controller.ts`, `shared/encryption.ts` |
+| ¿Cómo se audita quién aprobó? | `approvedById/approvedAt` en `Publication` + evento `APPROVED` en `PublicationAuditEvent` (actor, de→a, motivo); actor nulo = proceso automático. | `publication.entity.ts`, `list-publication-audit.use-case.ts` |
+| ¿De dónde salen las métricas de Analytics? | n8n (`Collect Metrics`, cada 6 h) consulta Meta y guarda `TargetMetric` vía dispatch; `/analytics/summary` resume y `/analytics/insights` genera Insights con IA cacheados por hash. | `docs/n8n/collect-metrics.workflow.json`, `analytics.controller.ts` |
+| ¿Cómo está hecho el frontend? | Next.js 16 App Router con `page.tsx` delgadas; la lógica vive en `features/<x>/{api.ts, schemas.ts, components}`; axios base `/api` con refresh-on-401 single-flight; proxy same-origin que reenvía cookies. | `features/publications/api.ts`, `lib/api.ts:41-96`, `app/api/[...path]/route.ts` |
+| ¿Qué pasa cuando expira el token? | Un 401 dispara un solo `POST /auth/refresh` para todas las peticiones; si rota, reintenta una vez; si falla, limpia sesión y va a `/login`. | `lib/api.ts:41-96`, `features/auth/session.ts` |
+| ¿Cómo se publica ahora de punta a punta? | Botón en `PublicationDetail` (l. 218) → `publishNow` → `POST /publications/:id/publish-now` → use case aprueba con `now` y webhook a n8n → `claim` → publica → `report` → `PUBLISHED`. | `PublicationDetail.tsx:218`, `features/publications/api.ts:196-199` |
+| ¿Qué pruebas hay? | 86 archivos unitarios (Vitest) y 17 e2e (Supertest) en `apps/api/test`; `apps/web` sin tests; cobertura no medida. | `apps/api/test/`, `apps/api/package.json` |
+| ¿Qué limitaciones reconoces? | LinkedIn/TikTok fuera del despacho; bug del claim; multiempresa pendiente; cold start de Render; sin tests de front; CSRF tokens pendientes; sin VAN/TIR. | `docs/n8n.md` §9, `README.md` §7 |
 
-### Autoevaluación por sesión (si no la respondes, vuelve a la sección)
+### D. Respuesta de una línea por funcionalidad
 
-**Sesión 1 (flujo crítico):**
-1. ¿Qué pasa entre pulsar «Enviar a aprobación» y ver `PENDING_APPROVAL`? (F7)
-2. ¿Quién puede aprobar y qué se guarda en BD? (F7: `isAdmin`, `approvedById`, `approvedAt`, `scheduledAt`, evento `APPROVED`)
-3. ¿Qué hace `publish-now` si el webhook de n8n falla? (El cron de 1 min igual la reclama)
-4. ¿Cómo evita el backend que dos workers publiquen la misma pieza? (§6.3 `updateMany` + reporte idempotente)
-5. Explica el bug del claim y su mitigación en 30 s. (§6.2)
 
-**Sesión 2 (acceso y seguridad):**
-1. ¿Dónde se guardan los tokens de sesión y por qué en cookie HttpOnly? (F1)
-2. ¿Cómo se guarda una contraseña y cómo se verifica? (F1, §6.6)
-3. ¿Qué pasa con el refresh si se reutiliza un token ya consumido? (se revoca la sesión; `refresh.use-case.ts`)
-4. ¿Cómo se logra que MARKETING solo vea su marca? (F2: `brand-access.ts` + `publication-brand.guard.ts`)
-5. ¿Qué cifra los tokens de Meta/Instagram y con qué algoritmo? (F4, §6.5 AES-256-GCM)
-
-**Sesión 3 (contenido y datos):**
-1. ¿Cómo llega la identidad de marca al prompt de IA? (F5: `Brand` + `buildBrandPrompt`)
-2. ¿Dónde queda la imagen generada y qué pasa si falla la subida? (F5: R2; no se crea el DRAFT)
-3. ¿Cuál es la diferencia entre `generateCopy`, `generateMedia` y el modo `agent`? (F5: stateless vs encadenado API-only)
-4. ¿Cómo llegan las métricas de una publicación a Analytics? (F9: n8n Collect Metrics → dispatch → `TargetMetric` → summary/insights)
-5. ¿Para qué sirve `PromptTemplate` y quién puede editarla? (F11: plantillas por marca; ADMIN)
-
-**Sesión 4 (cualquier archivo y simulacro):**
-1. ¿Qué es un `*.use-case.ts`, un `*.guard.ts` y un `*.repository.ts`? (§8)
-2. Si te señalo `lib/api.ts`, ¿qué explicarías? (F1, §6.8)
-3. ¿Cómo responderías si no recuerdas un archivo? (§7, frases seguras)
-4. Nombra las 13 funcionalidades de esta sección y di una frase de cada una.
-5. ¿Qué afirmaciones no debes hacer nunca? (§15)
-
-### Plantilla: «explícame esta funcionalidad en 60 s»
-
-> «[Nombre] sirve para [para qué]. El usuario lo usa en [pantalla del front], que llama a [función/endpoint]. El backend pasa por [controlador → caso de uso → repositorio/externo] y guarda en [tabla]. La regla importante es [regla]. Si falla [caso], responde [consecuencia].»
-
-**Ejemplo (60 s) — F7:**
-> «El flujo editorial sirve para garantizar que nada se publique sin aprobación humana. Se usa desde `/dashboard/publications` y el detalle; el front llama a `POST /publications/:id/submit`, `approve`, `reject` y `publish-now`. El backend pasa por `ApprovalPublicationUseCase`, que verifica que el solicitante sea ADMIN, que la transición sea válida y que haya al menos un destino; guarda el estado `SCHEDULED` con aprobador y fecha y escribe un `PublicationAuditEvent`. Si falta un destino, responde 400. Después, n8n reclama con el claim y publica. El límite conocido es el bug del claim cuando falta una cuenta conectada.»
-
-### Chuleta de 1 línea por funcionalidad
 
 | # | Si me preguntan por… | Empiezo con… |
 |---|---|---|
@@ -972,7 +976,7 @@ Cada funcionalidad se estudia con la misma plantilla: **qué hace → recorrido 
 | F12 | Auditoría | «Cada transición queda en `PublicationAuditEvent` con actor, de/para y motivo; actor nulo = sistema.» |
 | F13 | Home/salud | «KPIs reales del resumen; `/` redirige por cookie; `GET /api` responde Hello World.» |
 
-### Mini simulacro: 15 preguntas de funcionalidades (respuesta corta + dónde verificar)
+### E. 15 preguntas cortas de funcionalidades (respuesta + dónde verificar)
 
 | # | Pregunta | Respuesta en 1–2 frases | Abrir |
 |---|---|---|---|
@@ -991,3 +995,9 @@ Cada funcionalidad se estudia con la misma plantilla: **qué hace → recorrido 
 | 13 | ¿Cómo se audita quién aprobó? | `approvedById`/`approvedAt` en `Publication` + evento `APPROVED` en `PublicationAuditEvent`. | `publication.entity.ts`, `schema.prisma` |
 | 14 | ¿Cómo sube un archivo el usuario? | `POST /api/uploads` multipart → `UploadMediaUseCase` valida y sube a R2; límite 100 MB. | `uploads.controller.ts:45` |
 | 15 | ¿Qué hace n8n en este flujo? | Reclama publicaciones aprobadas vencidas, publica por canal, reporta resultado y recolecta métricas; no decide qué publicar. | `docs/n8n.md`, `docs/n8n/*.json` |
+
+### F. Lo que no hace falta estudiarse (solo ubicarlo por el nombre)
+
+- **No memorices línea a línea:** verifiers de proveedores (`http-*-verifier.ts`), generador `openai-compatible-text.generator.ts`, clientes OAuth de Meta/LinkedIn (`http-linkedin-oauth.client.ts`, `meta-graph-oauth.client.ts`), schemas Zod completos, `seed.ts`, migraciones SQL individuales, `src/generated/prisma/*`, estilos (`globals.css`) y archivos de test sueltos.
+- **Solo ubícalos por convención:** `uploads` (multipart → R2, 100 MB), `library` (lista media), `ideas` (chat), `ai-settings` y `prompts` (formularios), `users` (tabla admin), `docs/uml` (diagramas), `docs/backend.md` y `docs/frontend.md` (explicación por módulo).
+- **Si te señalan un archivo desconocido:** nombre de la capa (`.use-case.ts` = caso de uso, `.repository.ts` = Prisma, `.guard.ts` = seguridad, `page.tsx` = ruta) y «lo leo en 20 segundos y te lo explico» (método en §7).
