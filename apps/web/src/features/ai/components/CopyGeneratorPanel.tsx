@@ -47,8 +47,6 @@ interface CopyGeneratorPanelProps {
   readonly initialPlatform?: AiGenerationPlatform | "";
   readonly initialFormat?: AiGenerationFormat | "";
   readonly initialMediaType?: AiGenerationMediaType | "";
-  /** Variantes ya existentes (p. ej. el copy de un borrador en edición). */
-  readonly initialVariants?: readonly GeneratedVariant[];
 }
 
 /**
@@ -64,7 +62,6 @@ export function CopyGeneratorPanel({
   initialPlatform = "",
   initialFormat = "",
   initialMediaType = "",
-  initialVariants,
 }: CopyGeneratorPanelProps) {
   const getInitialTemplate = (): PromptTemplate | undefined =>
     initialTemplateId === ""
@@ -85,9 +82,7 @@ export function CopyGeneratorPanel({
     if (initialMediaType !== "") return initialMediaType;
     return getInitialTemplate()?.defaultMediaType ?? "";
   });
-  const [variants, setVariants] = useState<GeneratedVariant[]>(() => [
-    ...(initialVariants ?? []),
-  ]);
+  const [variants, setVariants] = useState<GeneratedVariant[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [model, setModel] = useState("");
   const [usedPrompt, setUsedPrompt] = useState("");

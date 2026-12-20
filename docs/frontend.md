@@ -43,6 +43,7 @@ Esta es la capa donde reside el verdadero valor de la aplicación. En lugar de o
 - **`src/features/ai`:**
   - `api.ts`: contrato tipado de `POST /api/v1/generations/text` (solo `IDEAS`), `/copy` (variantes de texto), `/media` (imagen/video fal + R2) y `/agent` (atajo encadenado API-only).
   - `components/CopyGeneratorPanel.tsx`: paso 1 de creación; genera variantes y prellena el formulario sin persistir.
+  - `components/DraftCopyRefiner.tsx`: regeneración enfocada del borrador; solo pide cambios/alternativas sobre el copy actual y lo aplica al formulario.
   - `components/MediaGeneratorPanel.tsx`: paso 2; genera imagen/video, lo sube a R2 y actualiza la media del formulario.
   - `components/AiAssistantPanel.tsx`: panel de ideas para el editor; las ideas son acumulativas con "Más ideas". La pestaña Agente solo queda como compatibilidad API, no se usa en la UI nueva.
 - **`src/features/prompts`:**
@@ -101,7 +102,7 @@ El frontend delega por completo la seguridad y emisión de JWT al backend (tal c
 | Biblioteca de medios               | `/dashboard/library?type=`      | Completado    | `GET /api/publications/media?brandId=&mediaType=&page=&limit=24` — solo `modelMedia` fal, filtros `?type=IMAGE/VIDEO` y "Cargar más" |
 | Crear publicación                  | `/dashboard/publications/new`   | Completado    | Flujo en 3 pasos: `/api/v1/generations/copy` (texto stateless) → `/api/v1/generations/media` (imagen/video fal + R2) → `POST /api/publications` (DRAFT de la marca activa con `modelText`/`modelMedia`). La media manual sigue usando `POST /api/uploads?kind=publication-media`; el Agente (`/api/v1/generations/agent`) queda como atajo API-only. Acepta handoff de un solo uso desde Ideas (`?idea=1` + `sessionStorage postly:idea-handoff`, leído en efecto tras hidratar): prellena brief/plantilla/plataforma/formato/media para que el usuario revise y pulse “Generar texto” |
 | Ideas (chat)                       | `/dashboard/ideas`              | Completado    | Chat de ideación con `POST /api/v1/generations/text` (`IDEAS`: plan de texto + plan de media + fuente `AI`/`REAL` según assets reales de la marca + objetivo + `reply` conversacional; `history` de sesión, `excludeIdeas` para “Más ideas”, chips de refinamiento deterministas (`Más cortas`, `Más cercanas`, `Con material real disponible`, `Enfocadas en comunidad`, sin arrastre de plataforma ni invención de precios) y “Variar” por tarjeta); “Usar esta idea” genera el brief con `mode: BRIEF` y pide confirmación antes de redirigir a `/dashboard/publications/new?idea=1` con handoff en `sessionStorage` (sin cortar-pegar, sin persistir nada). El historial incluye las tarjetas de ideas (título, ángulo, plan de texto, media y objetivo) para que una corrección ajuste lo mostrado; `excludeIdeas` solo se envía en “Más ideas” y “Variar”, no al pedir cambios. Métricas de tiempos (`ideas_generated → brief_generated → handoff_accepted → draft_created`) en `localStorage postly:idea-metrics` para la medición de tesis. Los rechazos fuera de alcance (`422` `AI_OUT_OF_SCOPE`) se muestran en una alerta ámbar “Fuera del alcance del asistente”, sin botón de reintento. |
-| Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /api/publications/:id` + `PATCH /api/publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente y suma `CopyGeneratorPanel` para pedir cambios o regenerar el texto del borrador |
+| Editar borrador                    | `/dashboard/publications/:id/edit` | Completado | `GET /api/publications/:id` + `PATCH /api/publications/:id` (dueño/ADMIN en `DRAFT`) — misma vista que crear; el panel IA oculta Agente y suma `DraftCopyRefiner` (solo pedir cambios/regenerar el texto del borrador) |
 | Detalle + flujo                    | `/dashboard/publications/:id`   | Completado    | `PATCH` (dueño/ADMIN en DRAFT desde el editor unificado), `submit` (dueño/ADMIN, exige targets), `approve` (ADMIN + agenda) / `publish-now` (ADMIN, inmediato) / `reject` (ADMIN), targets add/remove y selector Feed/Reel para video en Facebook/Instagram, historial de métricas (+ snapshot manual dueño/ADMIN en canal publicado) |
 | Auditoría (solo ADMIN)             | `/dashboard/audit`              | Completado    | `GET /api/publications/audit?limit=100` (ADMIN es global: ve todas las marcas) + `GET /api/publications/:id/audit` (filtros `action`, `actorUserId` y `status` disponibles en la API); timeline inmutable de eventos y acceso desde el detalle |
 | Cuentas conectadas                 | `/dashboard/accounts`           | Completado    | `GET /api/brands/:id/accounts` para ambos roles; conectar/renovar/desvincular (OAuth de Meta y LinkedIn, CRUD anidado, `POST /verify` manual) solo ADMIN. MARKETING ve el estado y los badges `EXPIRED` en modo lectura |
@@ -168,11 +169,12 @@ La creación (`/dashboard/publications/new`) usa tres pasos en la misma vista:
 
 En el editor (`/dashboard/publications/:id/edit`) se mantiene
 `AiAssistantPanel` en modo Ideas (sin Agente) y se agrega
-`CopyGeneratorPanel` con el copy actual del borrador como variante previa para
-pedir cambios o regenerar el texto; al elegir una variante se actualizan
-título, descripción y prompt original del formulario sin remontarlo. También
-se mantiene `MediaGeneratorPanel` para regenerar la media del borrador;
-guardar hace `PATCH /api/publications/:id`.
+`DraftCopyRefiner`, un panel enfocado que solo muestra el campo de cambios y
+los botones **Pedir cambios** / **Regenerar** sobre el copy actual del borrador
+(sin brief, plantilla, plataforma, formato ni tipo de media). Al elegir una
+variante se actualizan título y descripción del formulario sin remontarlo.
+También se mantiene `MediaGeneratorPanel` para regenerar la media del
+borrador; guardar hace `PATCH /api/publications/:id`.
 
 - **Copy y media son stateless:** no crean publicaciones ni escriben en la base
   de datos. El `DRAFT` se crea recién en el paso 3. El modo Agente
@@ -204,8 +206,8 @@ guardar hace `PATCH /api/publications/:id`.
 - `PublicationEditor` carga el borrador con `getPublicationCached`, usa el
   `brandId` del propio borrador, oculta la pestaña Agente (queda solo Ideas),
   agrega `MediaGeneratorPanel` para regenerar la media, suma
-  `CopyGeneratorPanel` con el copy actual como variante previa para pedir
-  cambios o regenerar texto (al elegir una variante actualiza el formulario vía
+  `DraftCopyRefiner` para pedir cambios o regenerar el texto usando el copy
+  actual como variante previa (al elegir una variante actualiza el formulario vía
   `PublicationFormHandle.setText`) y precarga todos los campos (incluido el
   título). Solo se edita `DRAFT`: si el estado avanzó, muestra un aviso con
   enlace al detalle.

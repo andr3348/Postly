@@ -3,18 +3,10 @@
 import { Suspense, use, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  variantToCopy,
-  type GeneratedVariant,
-  type GenerateMediaResponse,
-} from "@/features/ai/api";
+import type { GenerateMediaResponse } from "@/features/ai/api";
 import { AiAssistantPanel } from "@/features/ai/components/AiAssistantPanel";
-import {
-  CopyGeneratorPanel,
-  type CopySelection,
-} from "@/features/ai/components/CopyGeneratorPanel";
+import { DraftCopyRefiner } from "@/features/ai/components/DraftCopyRefiner";
 import { MediaGeneratorPanel } from "@/features/ai/components/MediaGeneratorPanel";
-import { getPromptTemplatesCached } from "@/features/prompts/api";
 import {
   getPublicationCached,
   invalidatePublications,
@@ -52,7 +44,6 @@ export function PublicationEditor({ id }: { id: string }) {
 function EditorInner({ id }: { id: string }) {
   const router = useRouter();
   const publication = use(getPublicationCached(id, 0));
-  const templates = use(getPromptTemplatesCached(publication.brandId));
   const formRef = useRef<PublicationFormHandle>(null);
   const detailHref = `/dashboard/publications/${id}`;
 
@@ -64,13 +55,11 @@ function EditorInner({ id }: { id: string }) {
     });
   };
 
-  const handleCopySelected = (selection: CopySelection): void => {
-    const prompt = selection.prompt.trim();
-    formRef.current?.setText({
-      title: selection.variant.title,
-      copy: variantToCopy(selection.variant),
-      ...(prompt === "" ? {} : { originalPrompt: prompt }),
-    });
+  const handleCopyApplied = (text: {
+    readonly title: string;
+    readonly copy: string;
+  }): void => {
+    formRef.current?.setText(text);
   };
 
   const handleSave = async (
@@ -108,19 +97,6 @@ function EditorInner({ id }: { id: string }) {
     );
   }
 
-  const activeTemplate = templates.find(
-    (template) =>
-      template.id === publication.promptTemplateId && template.isActive,
-  );
-  const draftVariant: GeneratedVariant = {
-    title: publication.title?.trim() || "Borrador actual",
-    copy: publication.copy,
-    hashtags: [],
-    cta: "",
-    mediaPrompt: "",
-    altText: "",
-  };
-
   return (
     <div className="flex flex-col gap-5 pb-6">
       <div>
@@ -142,15 +118,13 @@ function EditorInner({ id }: { id: string }) {
             brandId={publication.brandId}
             hideAgent
           />
-          <CopyGeneratorPanel
-            key={`copy-${publication.id}`}
+          <DraftCopyRefiner
+            key={`copy-refiner-${publication.id}`}
             brandId={publication.brandId}
-            templates={templates}
-            onSelect={handleCopySelected}
-            initialBrief={publication.originalPrompt}
-            initialTemplateId={activeTemplate?.id ?? ""}
-            initialMediaType={publication.mediaType}
-            initialVariants={[draftVariant]}
+            draftTitle={publication.title}
+            draftCopy={publication.copy}
+            originalPrompt={publication.originalPrompt}
+            onApply={handleCopyApplied}
           />
           <MediaGeneratorPanel
             key={`media-${publication.id}`}
