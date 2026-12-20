@@ -1,7 +1,8 @@
-# Recorrido del código — Postly (para mostrar en GitHub)
+# Código de Postly — recorrido, cómo explicarlo y simulacro (para mostrar en GitHub)
 
-**Uso:** guía para cuando el jurado pida *ver el código* (no es para la demo en vivo).
+**Uso:** guía única para cuando el jurado pida *ver o explicar el código* (no es para la demo en vivo).
 **Forma de mostrarlo:** se navega el repo **directamente en GitHub** desde el navegador (no hay VS Code ni ejecución local en la laptop). Si piden ver funcionando, se muestra la **app ya desplegada**.
+**Contenido:** §0 cómo navegar GitHub · §1–§2 mapa y stack · §3–§5 backend, base de datos y frontend · §6 fragmentos clave · **§7 método para explicar cualquier archivo · §8 traductor de convenciones · §9 ficha por archivo · §10 los 8 tipos de pedido · §11 simulacro con 20 "explícame…"** · §12 preguntas simples · §13 recorrido de 5 pestañas · §14 glosario · §15 qué no afirmar.
 **Repo:** `https://github.com/andr3348/Postly` (rama `main`).
 **Nota:** esta guía y los demás archivos de `docs/defensa/` son locales (rama `defensa/sustentacion`, sin push); en GitHub se ve `main`, que tiene el código y la documentación (`README.md`, `docs/`).
 
@@ -400,7 +401,271 @@ Reenvía `method`, headers (quitando `host`, `connection`, `content-length`, `ac
 
 ---
 
-## 7. Preguntas simples → dónde mirar en GitHub
+## 7. Método universal para explicar CUALQUIER archivo (30–60 s)
+
+Cuando el jurado señale un archivo o pregunte "explícame esto", no se lee todo: se responde con esta estructura de 5 pasos. Sirve incluso si es la primera vez que ves ese archivo.
+
+| Paso | Pregunta mental | Qué decir |
+|---|---|---|
+| 1. Ubicar | ¿Qué es: módulo, capa, ruta, página, componente? | «Esto es la capa [domain / application / infrastructure / presentation] del módulo [X]» o «es una vista / componente de [X] en el front». |
+| 2. Responsabilidad | ¿De qué se encarga en una frase? | «Su responsabilidad es [validar / orquestar / persistir / mostrar] …». |
+| 3. Flujo | ¿Quién lo llama y a quién llama? | «Entra por [controlador / componente] y llama a [caso de uso / repositorio / api.ts]». |
+| 4. Resultado | ¿Qué devuelve o qué efecto tiene? | «Devuelve [una Publication / 200 con user / un booleano] y [guarda auditoría / crea cookie / cambia estado]». |
+| 5. Regla o límite | ¿Qué decisión importante hay aquí? | «Lo clave es [la validación / la transacción / el guard] …; hoy tiene la limitación [X]». |
+
+**Plantilla para decir en voz alta:**
+> «Esto es [tipo de archivo] del módulo [X]. Se encarga de [responsabilidad]. En el flujo entra por [quién lo llama] y llama a [a quién]. Devuelve/efecto: [x]. Lo importante aquí es [regla], y tiene [tal límite] si aplica.»
+
+**Ejemplo resuelto (30 s) con `publication-brand.guard.ts`:**
+> «Esto es un guard de NestJS en la capa de infraestructura del módulo publications. Su responsabilidad es impedir que un usuario con marca asignada lea o modifique una publicación de otra marca aunque conozca el id. Se ejecuta antes del controlador en las rutas `/publications/:id`. Si la publicación no pertenece a su marca, lanza 403. Es parte del aislamiento por marca, porque ADMIN es global y MARKETING solo opera su marca.»
+
+**Reglas de oro:**
+- Primero la **responsabilidad en una frase**; después el detalle.
+- No leer varias líneas seguidas: se señala la línea clave y se explica.
+- Si es un archivo grande, decir: «lo importante está en la función X (línea N)».
+- **Si no lo recuerdas:** «Déjame ubicarlo en el flujo» → mirar los `import` arriba y el nombre de la función → decir la capa y la responsabilidad → y si aún no, ser honesto: «de memoria no te lo puedo detallar; en el archivo está en la línea N, lo leo y te lo explico».
+
+**Si me quedo en blanco (frases seguras, no inventar):**
+- «Déjame ubicarlo en el flujo para no decirte una imprecisión».
+- «Ese archivo pertenece a [capa/módulo]; su responsabilidad es [X]; el detalle exacto lo verifico en la línea N y te lo confirmo».
+- «No lo tengo memorizado; lo que sí está documentado es [regla del flujo]».
+- **Nunca** inventar nombres de funciones, endpoints ni números de línea; si toca leerlo, se lee con calma y se explica en voz alta.
+
+---
+
+## 8. Traductor: cada tipo de archivo y de código, en una frase
+
+Si señalan un archivo que no está en las fichas (§9), su **convención de nombre** dice qué es:
+
+| Lo que ves | Qué es | Frase para decir |
+|---|---|---|
+| `*/*.entity.ts` (backend) | Entidad de dominio | «Aquí están los datos y las reglas del dominio; no sabe de HTTP ni de base de datos». |
+| `*.use-case.ts` | Caso de uso (capa application) | «Es una acción del negocio; `execute()` recibe la entrada, llama a puertos y devuelve el resultado». |
+| `domain/ports/*.ts` | Interfaz (puerto) | «Define el contrato; el caso de uso depende de él y no de la implementación». |
+| `infrastructure/*.repository.ts` | Adaptador Prisma | «Implementa el puerto hablando con PostgreSQL vía Prisma». |
+| `infrastructure/*.guard.ts` | Guard de NestJS | «Se ejecuta antes del controlador y decide si la petición pasa (401/403)». |
+| `infrastructure/*.client.ts` / `*.generator.ts` / `*storage*.ts` | Cliente externo | «Adaptador que habla con un servicio externo (Meta, Gemini, fal.ai, R2)». |
+| `*.controller.ts` | Controlador HTTP (presentation) | «Es la puerta HTTP del módulo: valida con Zod, llama al caso de uso y devuelve JSON/cookies». |
+| `presentation/schemas/*.ts` | Esquemas Zod del API | «Valida el cuerpo/query en el servidor; si no cumple, 400». |
+| `*.module.ts` | Módulo NestJS | «Agrupa y conecta los providers del módulo; registra puertos con sus adaptadores». |
+| `shared/*.ts` | Utilidades transversales | «Filtros de errores, cifrado, acceso por marca, decoradores; lo comparten todos los módulos». |
+| `packages/database/prisma/schema.prisma` | Modelo de datos | «Son las tablas, columnas, enums y relaciones; Prisma genera el cliente tipado». |
+| `migrations/*/migration.sql` | Migración | «Es el cambio de esquema aplicado a la base; versionado y en orden». |
+| `prisma/seed.ts` | Seed | «Datos iniciales para arrancar: admin, marca y publicación demo». |
+| `docs/uml/*.puml` | Diagrama UML fuente | «El diagrama se genera de este texto PlantUML y refleja el dominio del código». |
+| `*.test.ts` / `*.spec.ts` | Test Vitest | «Es una prueba automática de una regla o caso de uso». |
+| `*.e2e-spec.ts` | Test end-to-end | «Prueba el API completo con Supertest y base de datos». |
+| `app/**/page.tsx` (front) | Ruta de Next.js | «`page.tsx` delgada: solo monta el componente del feature». |
+| `features/*/components/*.tsx` | Componente React | «Componente de UI del feature; llama a `api.ts` del feature y muestra el estado». |
+| `features/*/api.ts` | Cliente del feature | «Funciones tipadas que llaman a los endpoints; los componentes no usan `fetch` crudo». |
+| `features/*/schemas.ts` | Zod del cliente | «Espeja las reglas del backend para validar temprano y mostrar mensajes en español». |
+| `features/*/components/*Loader.tsx` | Cargador de datos | «Resuelve la lectura (con caché/Suspense) y entrega datos al componente de vista». |
+
+**Palabras de código que pueden señalarte (traducidas):**
+
+| Sintaxis | En español |
+|---|---|
+| `@Controller('publications')` | «Este controlador atiende `/api/publications`». |
+| `@Get(':id')`, `@Post('submit')` | «Método HTTP GET/POST sobre esa ruta». |
+| `@UseGuards(X)` | «Antes de ejecutar esto, se valida con el guard X». |
+| `@Public()` | «Lo saltado por el guard global de JWT (ruta pública)». |
+| `@Inject(SIMBOLO)` | «Inyección de dependencia: recibe la implementación registrada de ese puerto». |
+| `@Body({ schema })` | «El cuerpo se valida con ese esquema Zod». |
+| `APP_GUARD` / `APP_PIPE` / `APP_FILTER` | «Se aplica globalmente: guard JWT, validación Zod y filtro de errores». |
+| `updateMany({ where: { status: 'SCHEDULED' }, ... })` | «Actualización condicional: solo cambia si el estado es todavía el esperado (claim atómico)». |
+| `$transaction(async (tx) => { ... })` | «Todo lo de adentro se confirma o revierte junto». |
+| `canTransition(from, to)` | «Regla de negocio: mira la tabla de transiciones permitidas». |
+| `createCipheriv('aes-256-gcm', ...)` | «Cifra con AES-256-GCM: IV aleatorio y etiqueta de autenticación». |
+| `argon2.hash(..., { type: argon2id })` | «Genera el hash de contraseña con Argon2id». |
+| `"use client"` (arriba de un `.tsx`) | «Este componente corre en el navegador y puede usar estado/clicks». |
+| `Suspense` + `use(promise)` | «Suspende el render hasta que llegan los datos; el `Loader` crea el `promise`». |
+| `useSyncExternalStore` (en `session.ts`) | «Suscribe el componente a una fuente externa (localStorage/eventos) para leer la sesión». |
+| `interceptors.response.use(... 401 ...)` | «Si el API responde 401, intenta un refresh y reintenta una vez». |
+| `axios.create({ baseURL: '/api', withCredentials: true })` | «Todas las llamadas van al mismo origen con cookies». |
+| `useForm`/`zod` `safeParse` | «Valida la entrada antes de enviarla y devuelve el primer error». |
+| `export const dynamic = 'force-dynamic'` | «La pantalla se renderiza por petición (datos por usuario), sin caché estática». |
+
+---
+
+## 9. Ficha rápida "qué decir" por archivo (los que más se señalan)
+
+### Backend — auth (`apps/api/src/modules/auth/`)
+| Archivo | Qué es | Frase para decir |
+|---|---|---|
+| `presentation/auth.controller.ts` | Endpoints de login, refresh, logout, me y sesiones | «Las rutas de sesión: el login valida (Zod), delega y deja los tokens en cookies HttpOnly; el JSON solo lleva `{ user }`». |
+| `presentation/users.controller.ts` | Gestión de usuarios (solo ADMIN) | «Alta, edición, desactivación con motivo, reactivación y auditoría; nunca se borra al usuario». |
+| `application/login.use-case.ts` | Valida credenciales y emite sesión | «Busca el usuario, verifica la contraseña con argon2 y crea la sesión con su refresh». |
+| `application/refresh.use-case.ts` | Rotación de refresh | «Consume el refresh actual, crea uno nuevo y emite un access JWT; si el refresh fue reutilizado, no rota (la sesión se revoca)». |
+| `application/logout.use-case.ts` | Cierra sesión | «Revoca la sesión en la base y el controlador borra ambas cookies». |
+| `application/get-me.use-case.ts` | Perfil del usuario autenticado | «Devuelve el usuario seguro: id, email, name, role, brandId». |
+| `infrastructure/jwt-auth.guard.ts` | Guard global de autenticación | «Lee la cookie `accessToken`, verifica firma/expiración y además confirma en BD que la sesión y el usuario siguen activos; rol y marca se leen de BD». |
+| `infrastructure/admin.guard.ts` | Guard de rol ADMIN | «Si el rol no es ADMIN, responde 403». |
+| `infrastructure/argon2-password-hasher.ts` | Hash de contraseñas | «Argon2id con parámetros explícitos; implementa el puerto `PasswordHasher`». |
+| `infrastructure/auth-cookies.ts` | Cookies de sesión | «Nombres `accessToken` y `refreshToken`, HttpOnly, SameSite Lax, Secure en producción». |
+| `infrastructure/crypto-refresh-token.service.ts` | Tokens de refresh opacos | «Genera aleatorios y guarda solo el SHA-256; el valor en claro solo viaja en la cookie». |
+| `infrastructure/jwt-token-issuer.ts` | Firmar/verificar access JWT | «Emite el JWT de acceso e implementa `verifyAccessToken`». |
+| `auth.module.ts` | Cableado del módulo | «Registra `JwtAuthGuard` como `APP_GUARD` global (línea 68)». |
+| `domain/user.entity.ts` / `auth-session.entity.ts` | Entidades de dominio | «Tipos del dominio y helpers seguros (`toSafeUser`, etc.)». |
+
+### Backend — publicaciones (`apps/api/src/modules/publications/`)
+| Archivo | Qué es | Frase para decir |
+|---|---|---|
+| `presentation/publications.controller.ts` | Todos los endpoints de publicaciones | «Puerta HTTP: crear, leer, editar, submit, approve, reject, publish-now, retry, targets y auditoría». |
+| `domain/publication.entity.ts` | Entidad central | «Los 7 estados y la tabla `ALLOWED_TRANSITIONS` + `canTransition`/`isAdmin`; aquí está la regla del human-in-the-loop». |
+| `domain/target.entity.ts` | Destino por canal | «`PublicationTarget` con plataforma, formato (FEED/REEL), estado y reglas de formato». |
+| `domain/target-failure.ts` | Clasificador de fallos | «Decide si un fallo es reintentable o no; incluye `UNKNOWN_OUTCOME` que no se reintenta». |
+| `domain/caption.ts` | Texto por plataforma | «`composeCaption`: arma el texto final que se publica en cada red». |
+| `application/submit-publication.use-case.ts` | `DRAFT → PENDING_APPROVAL` | «Solo dueño o admin; exige al menos un destino; registra auditoría». |
+| `application/approve-publication.use-case.ts` | `PENDING_APPROVAL → SCHEDULED` | «Solo ADMIN; comprueba transición y ≥1 target; fija `approvedById/approvedAt/scheduledAt` y audita». |
+| `application/reject-publication.use-case.ts` | `PENDING_APPROVAL → DRAFT` | «Solo ADMIN; devuelve a edición y audita `REJECTED`». |
+| `application/publish-now.use-case.ts` | Aprobar y publicar ya | «Reutiliza la aprobación con `scheduledAt = now` y avisa al webhook; si falla el webhook, el cron recoge igual». |
+| `application/retry-publication.use-case.ts` | Reintento manual | «Solo ADMIN, solo destinos `FAILED` reintentables; límite de 3 intentos». |
+| `application/flow-helpers.ts` | Apoyo a los flujos | «Carga la publicación para actualizar (`loadForUpdate`) y tipos de entrada». |
+| `infrastructure/prisma-publications.repository.ts` | Persistencia de publicaciones | «Consultas Prisma, `findDueDispatch` (vencidas ordenadas) y `markProcessing` atómico con `updateMany`». |
+| `infrastructure/prisma-publication-targets.repository.ts` | Persistencia de destinos | «Alta/baja/consulta y actualización de targets». |
+| `infrastructure/n8n-dispatch-webhook.notifier.ts` | Aviso a n8n | «Envía el POST al webhook `publish-now` con `x-webhook-secret`; si falla, se registra y sigue». |
+| `infrastructure/publication-brand.guard.ts` | Aislamiento por marca | «Impide acceder a una publicación de otra marca por id (403)». |
+
+### Backend — dispatch, generación y resto
+| Archivo | Qué es | Frase para decir |
+|---|---|---|
+| `dispatch/presentation/dispatch.controller.ts` | Endpoints para n8n | «`claim`, `report`, `metrics-targets` y `metrics`; protegidos por `N8nApiKeyGuard`». |
+| `dispatch/application/claim-dispatch.use-case.ts` | Reclamo atómico | «Busca hasta 10 vencidas, les pide credenciales y marca `PROCESSING`; aquí está el bug de bloqueo si falta una cuenta (ver §6.2)». |
+| `dispatch/application/expire-stale-claims.use-case.ts` | Limpieza de leases | «Si un lease de 15 min venció, reencola (si nadie reportó) o cierra `FAILED`». |
+| `dispatch/application/report-target.use-case.ts` | Reporte por destino | «Dentro de una transacción con lock valida el intento, guarda el resultado/métricas y cierra la publicación; reportes duplicados son idempotentes y uno de intento viejo da 409». |
+| `dispatch/infrastructure/n8n-api-key.guard.ts` | Auth de n8n | «Valida `x-api-key` contra `N8N_API_KEY` con `timingSafeEqual` sobre SHA-256». |
+| `dispatch/infrastructure/credentials-via-accounts.adapter.ts` | Puerto de credenciales | «Puente entre dispatch y `GetCredentialsUseCase` para descifrar tokens». |
+| `generation/presentation/generation.controller.ts` | Endpoints de IA | «`text`, `copy`, `media` y `agent`; todos validan acceso a la marca del body». |
+| `generation/application/generate-text.use-case.ts` | Texto con LLM | «Arma el prompt y llama al generador de texto; devuelve variantes parseadas». |
+| `generation/application/generate-media.use-case.ts` | Imagen/video | «Llama al generador de media con el prompt de marca». |
+| `generation/application/build-brand-prompt.ts` | Contexto de marca | «Inyecta tono, voz, audiencia, hashtags y estilo de la marca en el prompt». |
+| `generation/infrastructure/gemini-text.generator.ts` | Proveedor Gemini | «Implementación del LLM con Gemini y fallback de modelo». |
+| `generation/infrastructure/fal-media.generator.ts` | Proveedor fal.ai | «Genera imagen/video y devuelve la URL temporal». |
+| `generation/infrastructure/r2-media.storage.ts` | R2 | «Copia la media a Cloudflare R2 y devuelve la URL pública; si falla, no hay DRAFT». |
+| `uploads/presentation/uploads.controller.ts` | Subida de archivos | «`POST /api/uploads`, multipart autenticado, límite 100 MB; sube a R2 y borra el temporal». |
+| `analytics/presentation/analytics.controller.ts` | Analítica | «`GET /analytics/summary` y `POST /analytics/insights` (Insights con IA y caché)». |
+| `ai-settings/presentation/brand-ai-settings.controller.ts` | Config IA por marca | «Lee/actualiza la configuración (claves cifradas) y `POST verify`; solo ADMIN». |
+| `prompt-templates/presentation/prompt-templates.controller.ts` | Plantillas | «CRUD de plantillas de prompt por marca + `seed-defaults`». |
+| `connected-accounts/application/get-credentials.use-case.ts` | Credenciales para despacho | «Devuelve tokens descifrados solo para las plataformas pedidas; si falta alguna lanza `MissingConnectedAccountError`». |
+| `connected-accounts/infrastructure/prisma-connected-accounts.repository.ts` | Persistencia de cuentas | «Solo considera `status: CONNECTED` para despacho y descifra tokens (l. 294-313)». |
+| `connected-accounts/presentation/meta-oauth.controller.ts` | OAuth Meta | «`start`/`sessions/:id`/`complete` para conectar páginas de Facebook e Instagram». |
+| `brand/presentation/brand.controller.ts` | Marcas | «CRUD `/api/brands`; las mutaciones son de ADMIN». |
+| `shared/filters.ts` | Errores de dominio → HTTP | «Traduce excepciones a códigos (p. ej. `MissingConnectedAccountError` → 400)». |
+| `shared/brand-access.ts` | Alcance por marca | «`canAccessBrand`: el ADMIN global (`brandId null`) pasa; un usuario con marca solo la suya; `assertBrandAccess` lanza 403 si no». |
+| `shared/encryption.ts` | Cifrado | «AES-256-GCM con IV aleatorio y authTag (ver §6.5)». |
+| `app.module.ts` / `setup-app.ts` / `main.ts` | Arranque | «Registro de módulos y globales (Zod, filtro), cookies/CORS/versionado, prefijo `/api`». |
+
+### Base de datos (`packages/database/`)
+| Archivo | Qué es | Frase para decir |
+|---|---|---|
+| `prisma/schema.prisma` | Esquema | «15 modelos y 12 enums; los núcleo son Brand, Publication, PublicationTarget, TargetMetric y ConnectedAccount». |
+| `prisma/seed.ts` | Seed | «Crea el admin inicial, la marca y una publicación demo». |
+| `prisma/migrations/` | Migraciones | «21 migraciones aplicadas en orden; aquí está el historial del esquema». |
+| `src/index.ts` | Export del paquete | «Lo que consumen las apps: cliente/servicio de base de datos». |
+
+### Frontend (`apps/web/src/`)
+| Archivo | Qué es | Frase para decir |
+|---|---|---|
+| `lib/api.ts` | Cliente axios | «Base `/api`, cookies incluidas y refresh-on-401 single-flight; los errores se convierten en `ApiError` en español». |
+| `app/api/[...path]/route.ts` | Proxy same-origin | «Reenvía `/api/*` a `API_ORIGIN` y traslada `Set-Cookie` uno a uno para que las cookies queden en el dominio del Worker». |
+| `proxy.ts` | Middleware de sesión | «Sin cookie de acceso/refresh manda a `/login`; si ya hay sesión y vas a `/login`, manda a `/dashboard`; deja pasar Server Actions». |
+| `features/auth/session.ts` | Sesión del cliente | «Cachea el usuario en localStorage y lo revalida con `GET /auth/me` (single-flight, 60 s); escucha `postly:session-expired`». |
+| `features/auth/api.ts` | API auth del front | «`login`, `getMe`, `logout`, sesiones... traduce errores a mensajes en español». |
+| `features/auth/schemas.ts` | Zod de auth | «`loginSchema`: email válido + contraseña 1-128 + recordarme». |
+| `features/auth/components/LoginForm.tsx` | Formulario de login | «Valida con Zod, llama a `login()`, guarda sesión y navega a `/dashboard`». |
+| `features/auth/actions.ts` | Server Action de logout | «Borra las cookies de sesión en el servidor como respaldo si `POST /logout` falla por red». |
+| `features/dashboard/components/DashboardShell.tsx` | Marco del panel | «Menú lateral + barra + contenido; envuelve todas las vistas `/dashboard`». |
+| `features/brands/BrandContext.tsx` | Marca activa | «Contexto de la marca seleccionada; todos los features lo consumen para filtrar». |
+| `features/publications/api.ts` | Llamadas de publicaciones | «Lista, crea, envía, aprueba, rechaza, publica ahora, reintenta, targets y auditoría». |
+| `features/publications/components/PublicationsLoader.tsx` | Carga de la bandeja | «Resuelve los datos de la ruta y los pasa a `PublicationsTray`». |
+| `features/publications/components/PublicationsTray.tsx` | Bandeja | «Lista de publicaciones con filtros y navegación al detalle». |
+| `features/publications/components/PublicationDetail.tsx` | Detalle y acciones | «Muestra la pieza y los botones: enviar, aprobar, rechazar, publicar ahora (llamadas en l. 205/374/259/218)». |
+| `features/publications/components/PublicationEditor.tsx` | Editor de borrador | «Edición de copy/media del `DRAFT`». |
+| `features/publications/components/PublicationFailures.tsx` | Fallos y reintentos | «Elige destinos fallidos reintentables y llama a `retryPublication` (l. 79)». |
+| `features/publications/components/StatusBadges.tsx` | Insignias de estado | «Etiquetas visuales para los estados de publicación y destinos». |
+| `features/ai/components/CopyGeneratorPanel.tsx` | Generador de copy | «Pide copy a `/v1/generations/copy` y lo entrega al formulario». |
+| `features/ai/components/MediaGeneratorPanel.tsx` | Generador de media | «Pide imagen/video a `/v1/generations/media`; la URL se guarda en el borrador». |
+| `features/analytics/components/AnalyticsView.tsx` | Vista de analítica | «Gráficos y KPIs; `StrategicInsightsCard` muestra los insights de IA». |
+| `features/connected-accounts/components/ConnectedAccountsManager.tsx` | Cuentas conectadas | «Conecta/desconecta canales y abre los flujos OAuth (Meta, LinkedIn)». |
+| `features/ideas/components/IdeasChat.tsx` | Chat de ideas | «Conversación con `/v1/generations/text` y handoff a nueva publicación». |
+| `features/prompts/components/PromptsManager.tsx` | Plantillas | «CRUD de plantillas de prompt por marca». |
+| `features/users/components/UsersManager.tsx` | Usuarios | «Listado y alta/edición/desactivación de usuarios (ADMIN)». |
+| `features/ai-settings/components/AiSettingsForm.tsx` | Config IA | «Formulario de claves/modelos por marca con verificación de proveedores». |
+| `app/globals.css` | Estilos | «Tailwind 4 y variables de tema (claro/oscuro)». |
+
+---
+
+## 10. Los 8 tipos de pedido del jurado (plantillas)
+
+**1) "¿Qué hace este archivo?"**
+Usar el método de §7. Ejemplo con `publication-brand.guard.ts`: ver §7.
+
+**2) "Explícame esta función línea por línea"**
+No se narra cada línea: se dice **entrada → decisión → salida/efecto → por qué**.
+- Ejemplo `canTransition(from, to)` (`publication.entity.ts:61-63`): «Recibe estado actual y estado destino; busca el actual en la tabla de transiciones permitidas y devuelve si el destino está en su lista. Es la regla que impide, por ejemplo, pasar de `PUBLISHED` a `DRAFT`.»
+- Ejemplo `markProcessing` (`prisma-publications.repository.ts:166-191`): «Abre una transacción; hace `updateMany` con `where { id, status: 'SCHEDULED' }` y cambia a `PROCESSING` con `dispatchedAt` y `dispatchAttemptId`. Si `count === 0` significa que otro worker la tomó y devuelve `false`; si ganó, escribe el evento de auditoría `DISPATCHED` y devuelve `true`.»
+- Ejemplo `claim` (`claim-dispatch.use-case.ts:57-90`): ver §6.2 (decir: barrido de vencidas → lote de 10 → por cada una busca credenciales y reclama → devuelve la primera; el bug).
+
+**3) "¿Por qué lo hiciste así y no de otra forma?"**
+Estructura: *decisión → alternativa descartada → por qué → límite*.
+- Ejemplos: **estado en el backend y no en n8n** (única fuente de verdad; n8n solo ejecuta; alternativa: que n8n decida → riesgo de duplicados), **claim con `updateMany`** (atomicidad sin locks explícitos), **cookies HttpOnly** (evita XSS; alternativa localStorage), **n8n para integraciones** (rápido de cambiar; backend no depende del SDK de Meta), **Clean Architecture** (cambiar proveedor sin tocar dominio), **Zod** (validar en ambos lados), **Turborepo** (monorepo). Ser honesto con lo que no se hizo (SaaS, tests front, rotación de clave).
+
+**4) "¿Dónde está X?"**
+Usar la tabla de §12. Responder en 10 s: archivo → línea. Si es un flujo: «de X a Y pasa por A, B, C».
+
+**5) "¿Qué pasa si…?"** — cadena de consecuencia:
+- *expira el access token:* el API devuelve 401 → el interceptor de `lib/api.ts` llama `POST /auth/refresh` (single-flight) → si rota, reintenta la petición una vez; si falla, `postly:session-expired` → limpia sesión y va a `/login`.
+- *se usa un refresh ya consumido:* `refresh.use-case.ts` no rota y el repositorio revoca la sesión (posible robo) → 401.
+- *falla Meta en un destino:* `report` guarda `FAILED` en ese target → la publicación cierra `PARTIAL` (si otro destino fue `SUCCESS`) o `FAILED`; el ADMIN puede reintentar los reintentables (máx. 3).
+- *n8n no reporta:* pasados 15 min de lease, `expire-stale-claims` reencola (`SCHEDULED`) si nada se reportó; si hubo reportes parciales, cierra `FAILED`/`UNKNOWN_OUTCOME` (no se reintenta).
+- *la cuenta de la marca no está `CONNECTED`:* el `claim` responde 400 y se bloquea el lote (bug del claim: §6.2).
+- *falla el webhook de publicar ahora:* la pieza sigue `SCHEDULED` vencida y el cron de 1 min la reclama igual.
+- *API de Render dormida:* el proxy devuelve 502 temporal; se despierta con una petición.
+- *se cae la BD:* el API responde error; no hay escritura parcial gracias a las transacciones.
+
+**6) "¿Cómo agregarías X?"** — decir el recorrido completo:
+- *Un campo nuevo (p. ej. `priority` en Publication):* `schema.prisma` → `prisma migrate dev` → mapeadores Prisma (`prisma-publication-mappers.ts`) → entidad de dominio → schema Zod del controlador (`publication.schema.ts`) → schema Zod del front (`features/publications/schemas.ts`) → UI.
+- *Un módulo nuevo:* crear carpeta en `apps/api/src/modules/<x>` con `domain`, `application`, `infrastructure`, `presentation`; registrar en `app.module.ts`; crear `features/<x>/{api.ts,schemas.ts,components}` y su `page.tsx` en `app/dashboard/`.
+- *Un rol/nuevo permiso:* enum `Role` en Prisma → migración → guards (`admin.guard.ts`, `brand-access.ts`) → UI condicional por `user.role`.
+
+**7) "Muéstrame un test / ¿cómo lo pruebas?"**
+Abrir `apps/api/test/unit/modules/publications/...` (o el módulo) y `apps/api/test/dispatch.e2e-spec.ts`. Decir: «Hay 86 archivos de test unitario (Vitest) y 17 suites e2e (Supertest + DB); se corren con `pnpm --filter api run test` y `run test:e2e`. El frontend no tiene tests: es una limitación reconocida». No inventar cobertura.
+
+**8) "¿Qué falta / limitaciones?"**
+LinkedIn/TikTok fuera del despacho; bug del claim; multiempresa no implementado; cold start de Render; sin tests de front; rotación de `ENCRYPTION_KEY` manual; CSRF tokens pendientes (mitigado con `SameSite=Lax`); sin VAN/TIR; costos de producción referenciales.
+
+---
+
+## 11. Simulacro: 20 pedidos "explícame…" con la respuesta esperada
+
+| # | Si piden… | Abrir en GitHub | Respuesta modelo (30–60 s) |
+|---|---|---|---|
+| 1 | «Explícame `publication.entity.ts`» | `apps/api/src/modules/publications/domain/publication.entity.ts` | «Es la entidad central del dominio. Define los 7 estados y la tabla de transiciones que puede hacer el dashboard: DRAFT→PENDING_APPROVAL, PENDING_APPROVAL→SCHEDULED o DRAFT; los terminales no salen. Además tiene helpers como `canTransition` y `isAdmin`.» |
+| 2 | «Explícame `canTransition`» | misma, l. 61-63 | «Recibe estado origen y destino y devuelve si el destino está en la lista permitida del origen. Es la regla que valida todo cambio de estado.» |
+| 3 | «Explícame el `claim`» | `dispatch/application/claim-dispatch.use-case.ts#L57-L90` | «Primero expira leases vencidos; luego busca hasta 10 publicaciones SCHEDULED vencidas ordenadas por fecha. Por cada una busca credenciales y las marca PROCESSING con `markProcessing`; devuelve la primera reclamada. Si no hay nada, null.» |
+| 4 | «¿Y ese `for` qué problema tiene?» | mismas l. 61-70 | «La petición de credenciales lanza error si falta una cuenta conectada; la excepción sale del bucle y bloquea las siguientes vencidas. Es el bug conocido; la corrección es aislar el error por publicación.» |
+| 5 | «Explícame `markProcessing`» | `publications/infrastructure/prisma-publications.repository.ts#L166-L191` | «Dentro de una transacción hace `updateMany` condicional por id y estado SCHEDULED; solo uno gana. Si cambia 0 filas devuelve false; si gana, escribe la auditoría y devuelve true.» |
+| 6 | «Explícame cómo se evita publicar dos veces» | `claim` + `updateMany` + `report-target.use-case.ts` | «Tres capas: el claim atómico marca PROCESSING a una sola pieza; el reporte valida el `dispatchAttemptId` (uno viejo da 409) y un duplicado del mismo estado es idempotente; el lease de 15 min reencola o cierra lo abandonado.» |
+| 7 | «Explícame `report-target.use-case.ts`» | `dispatch/application/report-target.use-case.ts` | «Recibe el resultado por destino; si es FAILED clasifica el fallo; dentro de una transacción con lock valida intento, actualiza el target, guarda métricas y recalcula el estado final de la publicación (PUBLISHED/PARTIAL/FAILED).» |
+| 8 | «Explícame cómo se autentica n8n» | `dispatch/infrastructure/n8n-api-key.guard.ts#L12-L34` | «Lee `N8N_API_KEY`, la hashea con SHA-256 y compara con `timingSafeEqual` contra el header `x-api-key`; si no coincide, 401. No usa JWT de usuario.» |
+| 9 | «Explícame el guard de sesión» | `auth/infrastructure/jwt-auth.guard.ts` | «Lee la cookie HttpOnly, verifica el JWT, comprueba que la sesión siga activa y que el usuario esté activo; luego pone en `request.user` el rol y la marca leídos de BD (no confía en el token).» |
+| 10 | «Explícame el refresh» | `auth/application/refresh.use-case.ts` | «Toma el refresh de la cookie, lo hashea y pide al repositorio rotarlo: el viejo se consume y se crea otro; devuelve un access JWT nuevo en cookie. Si el token ya había sido usado, lanza error y la sesión se revoca.» |
+| 11 | «Explícame cómo guarda las contraseñas» | `auth/infrastructure/argon2-password-hasher.ts#L13-L23` | «`argon2id` con 19 456 KiB de memoria, 2 iteraciones y paralelismo 1; guarda el hash y verifica con `argon2.verify`.» |
+| 12 | «Explícame cómo cifra los tokens de Meta» | `shared/encryption.ts` | «AES-256-GCM: IV aleatorio de 12 bytes, authTag de 16 y clave de 32 bytes (64 hex) en el entorno; el formato es iv:authTag:ciphertext.» |
+| 13 | «Explícame quién puede hacer qué» | `shared/brand-access.ts` + `publication-brand.guard.ts` | «ADMIN es global (`brandId` nulo) y puede todo; MARKETING está atado a su marca: `canAccessBrand` compara la marca de la petición con la del usuario y el guard de publicaciones verifica la marca del recurso por id.» |
+| 14 | «Explícame `lib/api.ts`» | `apps/web/src/lib/api.ts#L41-L96` | «Crea axios con `baseURL: '/api'` y credenciales; si llega 401 llama a `/auth/refresh` una sola vez para todas las peticiones (single-flight) y reintenta una vez; si falla emite `postly:session-expired`.» |
+| 15 | «Explícame el proxy del front» | `apps/web/src/app/api/[...path]/route.ts` | «Es un route handler same-origin que reenvía `/api/*` a `API_ORIGIN`; reenvía las cookies `Set-Cookie` separadas para que el navegador las guarde en el dominio del Worker, no en Render.» |
+| 16 | «Explícame `proxy.ts`» | `apps/web/src/proxy.ts` | «Es el middleware de rutas: si no hay cookie `accessToken` o `refreshToken` redirige a `/login`; si ya hay sesión y vas a `/login`, redirige a `/dashboard`. Deja pasar Server Actions (POST con `next-action`) para no romper RSC.» |
+| 17 | «Explícame la sesión en el cliente» | `apps/web/src/features/auth/session.ts` | «Guarda el usuario en localStorage y lo revalida contra `GET /auth/me` con `useSyncExternalStore` y single-flight cada 60 s; si llega `postly:session-expired` limpia y redirige al login.» |
+| 18 | «Explícame el login completo» | `features/auth/components/LoginForm.tsx` → `features/auth/api.ts` → `auth.controller.ts` | «El form valida con Zod al cliente, llama a `login()` que hace `POST /api/auth/login`; el controlador valida otra vez, el caso de uso verifica con argon2, crea sesión y deja las cookies HttpOnly; el front guarda `user` y navega a `/dashboard`.» |
+| 19 | «Explícame los botones de aprobar y publicar ahora» | `features/publications/components/PublicationDetail.tsx` (l. 374, 218) + `features/publications/api.ts#L186-L199` | «Cada botón llama a la función tipada del feature; `approvePublication` manda `scheduledAt` a `/publications/:id/approve`; `publishNow` va a `/publish-now`, donde el backend aprueba con fecha ahora y despierta a n8n.» |
+| 20 | «Explícame el modelo de datos» | `packages/database/prisma/schema.prisma` | «15 modelos y 12 enums. Núcleo: Brand→Publication→PublicationTarget→TargetMetric; también ConnectedAccount y las sesiones/usuarios. `PublicationAuditEvent` guarda cada transición y `AnalyticsInsight` cachea los insights por hash.» |
+
+**Extra (si preguntan por un archivo que no está aquí):** usar §7 (método) + §8 (traducir la convención del nombre) — alcanza para responder con seguridad.
+
+---
+
+## 12. Preguntas simples → dónde mirar en GitHub
 
 | Si preguntan… | Abrir en GitHub | Qué señalar |
 |---|---|---|
@@ -427,7 +692,7 @@ Reenvía `method`, headers (quitando `host`, `connection`, `content-length`, `ac
 
 ---
 
-## 8. Si piden "abre el repo": recorrido sugerido de 5 pestañas
+## 13. Si piden "abre el repo": recorrido sugerido de 5 pestañas
 
 1. **`README.md`** — resumen, stack, flujo y comandos.
 2. **`apps/api/src/modules/publications/domain/publication.entity.ts#L51-L63`** — estados y reglas.
@@ -440,7 +705,40 @@ Reenvía `method`, headers (quitando `host`, `connection`, `content-length`, `ac
 
 ---
 
-## 9. Qué NO afirmar (para no contradecirse con la tesis ni el código)
+## 14. Glosario técnico mínimo (para explicar sin trabarte)
+
+| Término | En una frase |
+|---|---|
+| **JWT** | Token firmado con la identidad y expiración; el API lo verifica con su secreto. |
+| **Cookie HttpOnly** | Cookie que el JavaScript del navegador no puede leer; así el token no queda expuesto a XSS. |
+| **SameSite / Secure** | `SameSite=Lax` limita el envío entre sitios; `Secure` exige HTTPS (en producción). |
+| **Refresh token** | Token opaco de larga vida que permite emitir un access nuevo; aquí se guarda hasheado y rota en cada uso. |
+| **Hash (SHA-256)** | Huella irreversible; se usa para guardar el refresh y comparar la API key de n8n en tiempo constante. |
+| **Argon2id** | Algoritmo lento y con memoria para hashear contraseñas. |
+| **AES-256-GCM** | Cifrado simétrico autenticado: IV aleatorio + etiqueta de autenticación; aquí protege los tokens de las redes. |
+| **ORM / Prisma** | Capa que traduce objetos a SQL; `schema.prisma` define tablas, enums y relaciones. |
+| **Migración** | Archivo SQL versionado que cambia el esquema de la base. |
+| **Seed** | Script que crea datos iniciales (admin, marca, demo). |
+| **Transacción** | Bloque de operaciones que se confirman juntas o ninguna (`$transaction`). |
+| **`updateMany` condicional** | UPDATE que solo cambia filas si siguen cumpliendo una condición; es la base del claim atómico. |
+| **Idempotente** | Repetir la operación no cambia el resultado (un reporte duplicado de n8n no duplica la publicación). |
+| **Lease** | Permiso temporal exclusivo de un worker (aquí 15 min) sobre una pieza que quedó `PROCESSING`. |
+| **Guard (NestJS)** | Clase que decide si una petición pasa antes del controlador (401/403). |
+| **Interceptor (axios)** | Función que mira cada respuesta; aquí reintenta tras un 401 con refresh. |
+| **Middleware / `proxy.ts`** | Código en Next.js que corre antes de la ruta para redirigir según la cookie de sesión. |
+| **Proxy same-origin** | Route handler que reenvía `/api/*` al backend desde el mismo dominio del frontend. |
+| **Server Component / `"use client"`** | Por defecto los componentes de Next corren en servidor; con `"use client"` corren en el navegador (estado, eventos). |
+| **RSC / Server Action** | Petición interna de React (`next-action`) para ejecutar código en servidor desde un componente. |
+| **Zod** | Librería de validación de esquemas; se usa en el API y en el frontend. |
+| **Clean Architecture** | Separación en capas: dominio → aplicación → infraestructura/presentación; las dependencias apuntan hacia adentro. |
+| **n8n** | Orquestador de workflows (externo al API) que reclama, publica y reporta. |
+| **Webhook** | HTTP que avisa a n8n del "publicar ahora"; si falla, el cron de 1 min lo recoge. |
+| **Cloudflare R2** | Almacenamiento de objetos S3-compatible donde se copia la media (imágenes/videos). |
+| **Cold start (Render)** | Demora de la primera petición cuando el servicio gratuito estaba dormido. |
+
+---
+
+## 15. Qué NO afirmar (para no contradecirse con la tesis ni el código)
 
 - **No** decir que esto es SaaS multiempresa: hoy es de una sola empresa (Alma Quinta); `Organization`/membresías es trabajo futuro.
 - **No** decir que LinkedIn o TikTok publican automáticamente: hoy solo Facebook e Instagram; LinkedIn tiene OAuth de conexión.
