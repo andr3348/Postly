@@ -14,6 +14,7 @@
 - **Láminas rápidas (10 s, muestro sin explicar):** 11–13 (clases), 15–16 (casos ADMIN/sistemas), 17–19 (secuencias). En cada una digo una sola frase y avanzo.
 - **La demo (2:00)** va al final, después de Conclusiones (23) y antes de Gracias (24), sobre la aplicación ya abierta.
 - **Gracias (24)** es el cierre opcional (~0:15), fuera del total de 12:00: si el tiempo aprieta, se omite.
+- **Costo y beneficio con enfoque de ahorro:** al final está la sección «Cómo explicar costo y beneficio: es ahorro, no venta de software» (guion de 50–60 s, tabla y preguntas).
 
 ## Cuerpo + demo — bloque por bloque en el orden del deck
 
@@ -189,31 +190,37 @@ _Fuente: Tesis, Cap. VI §6.1; Cap. VII §7.2–7.3 · ritmo real ≈ 102 ppm._
 
 **Transición →** Con el proceso ya mejorado, pasemos a lo que cuesta y lo que rinde.
 
-### Lámina 21 — Costos del proyecto · 0:50 · 79 palabras
+### Lámina 21 — Costos del proyecto · 0:50 · 89 palabras
 
-> La inversión total es de **7 469,40 soles**. La mano de obra son 480 horas a 12 soles: 5 760 soles, que es el **77,1 %** del total. Los equipos ya existían, así que van en cero. En software hay **300 soles** de créditos de Gemini y fal.ai para desarrollo y demo. Otros costos de implementación, **1 309,40**: hospedaje, dominio, internet y capacitación. Y la contingencia, 100 soles. Es una cifra referencial del capítulo cinco, no una cotización comercial.
+> La inversión total es de **7 469,40 soles**. La mano de obra son 480 horas a 12 soles: 5 760 soles, que es el **77,1 %** del total. Los equipos ya existían, así que van en cero. En software hay **300 soles** de créditos de Gemini y fal.ai para desarrollo y demo. Otros costos de implementación, **1 309,40**: hospedaje, dominio, internet y capacitación. Y la contingencia, 100 soles. Es lo que cuesta habilitar el ahorro, no un producto para vender: cifra referencial del capítulo cinco, no una cotización comercial.
 
 **No olvidar:** Total S/ 7 469,40 = 5 760 + 0 + 300 + 1 309,40 + 100
 
-_Fuente: Tesis, Cap. V §5.2–5.7 (Tablas 4–10; resumen p. 145) · ritmo real ≈ 95 ppm._
+**Enfoque:** esto es lo que cuesta habilitar el ahorro; no es un producto para vender.
 
-### Lámina 22 — Beneficio y punto de equilibrio · 0:50 · 79 palabras
+_Fuente: Tesis, Cap. V §5.2–5.7 (Tablas 4–10; resumen p. 145) · ritmo real ≈ 107 ppm._
 
-> El beneficio se estima en **1 500 soles al mes desde el mes 4**. Sale de 11 horas liberadas al mes por 100 soles la hora, más licencias y reprocesos que se evitan. En ocho meses —del mes 4 al 11— acumula **12 000 soles** frente a 7 469,40 de inversión. La relación beneficio-costo es **1,61** y la recuperación es hacia el **mes 8**. El gráfico lo muestra: la línea de beneficio cruza la de costo justo ahí.
+### Lámina 22 — Beneficio y punto de equilibrio · 0:50 · 88 palabras
+
+> El beneficio no viene de vender software: es el **ahorro de horas-hombre**. Se estima en **1 500 soles al mes desde el mes 4**: 11 horas liberadas al mes por 100 soles la hora, más licencias y reprocesos que se evitan. En ocho meses —del mes 4 al 11— acumula **12 000 soles** frente a 7 469,40 de inversión. La relación beneficio-costo es **1,61** y la recuperación es hacia el **mes 8**. El gráfico lo muestra: la línea de beneficio cruza la de costo justo ahí.
 
 **No olvidar:** S/ 1 500/mes · S/ 12 000 · B/C 1,61 · mes 8
 
-_Fuente: Tesis, Cap. VI §6.2–6.3 (Tablas 11–15, p. 148–151) · ritmo real ≈ 95 ppm._
+**Enfoque:** el beneficio no viene de ventas: viene de las horas-hombre que se dejan de gastar.
+
+_Fuente: Tesis, Cap. VI §6.2–6.3 (Tablas 11–15, p. 148–151) · ritmo real ≈ 106 ppm._
 
 **Transición →** Y con esas cifras, cierro la presentación.
 
-### Lámina 23 — Conclusiones y Recomendaciones · 0:20 · 35 palabras
+### Lámina 23 — Conclusiones y Recomendaciones · 0:20 · 39 palabras
 
-> En resumen: de 38 a 5 minutos, **menos 86,8 %**; de 18 a 9 actividades, menos 50 %; inversión 7 469,40 soles, beneficio 12 000 en ocho meses y B/C de 1,61. El proyecto es viable.
+> En resumen: de 38 a 5 minutos, **menos 86,8 %**; de 18 a 9 actividades, menos 50 %; inversión 7 469,40 soles, beneficio 12 000 en ocho meses y B/C de 1,61. El proyecto es viable por ahorro de costo.
 
 **No olvidar:** −86,8 % · B/C 1,61 · mes 8
 
-_Fuente: Tesis, Cap. VII §7.2–7.3 y §7.6 · ritmo real ≈ 105 ppm._
+**Enfoque:** decir «viable por recuperación de la inversión vía ahorro de costo», no «rentable» a secas.
+
+_Fuente: Tesis, Cap. VII §7.2–7.3 y §7.6 · ritmo real ≈ 117 ppm._
 
 **Transición →** Ahora paso a la aplicación y recorro el flujo completo.
 
@@ -236,6 +243,65 @@ _Se dice al final, sobre la lámina 24 (Gracias), después de la demo._
 > En una frase: de 38 a 5 minutos, 83,3 % de las causas vitales atacadas y B/C de 1,61. El proyecto es viable. Gracias; quedo atento a sus preguntas.
 
 _29 palabras · Opcional, fuera del total de 12:00: si el tiempo aprieta, se omite._
+
+## Cómo explicar costo y beneficio: es ahorro, no venta de software
+
+**Idea clave:** Postly no se vende: es una inversión interna de Alma Quinta que sustituye horas-hombre repetitivas. Por eso el beneficio se llama **beneficio económico estimado por ahorro de costo** (costo evitado), no «ganancia» ni ingreso por ventas.
+
+### Guion de 50–60 s
+
+> «Quiero precisar de dónde sale el beneficio. Postly no es un software que Alma Quinta venda a terceros: es una inversión interna que reduce el costo de una tarea que hoy se hace a mano. El costo de construir y operar la plataforma es de **S/ 7 469,40**: 480 horas de practicante valorizadas a S/ 12, créditos de IA, hospedaje, dominio, internet, capacitación y contingencia.
+>
+> El beneficio es el **ahorro** que queda en la empresa: hoy producir y publicar una pieza toma 38 minutos; con Postly toma 5, así que se ahorran 33 minutos por publicación. Con 20 publicaciones al mes son 660 minutos, es decir **11 horas al mes**; a S/ 100 la hora son **S/ 1 100**. Sumando S/ 250 de suscripciones que se dejan de pagar y S/ 150 de reprocesos evitados, el ahorro estimado es **S/ 1 500 al mes**.
+>
+> La plataforma está implementada desde el mes 4; de ahí al mes 11 son 8 meses: **S/ 12 000** de ahorro acumulado. Eso da **B/C = 1,61**: por cada sol invertido se recuperan S/ 1,61 en ahorro. Al mes 7 el ahorro acumulado todavía es menor que el costo; al mes 8 lo supera: por eso la recuperación es hacia el **mes 8**.»
+
+**Frase de cierre:** «No estoy proyectando ingresos por licencias; estoy valorizando el costo que la empresa deja de gastar en trabajo manual.»
+
+### La cadena en 4 pasos
+
+1. **Costo = inversión que habilita el ahorro:** `5 760 + 0 + 300 + 1 309,40 + 100 = S/ 7 469,40` (Cap. V §5.7). De eso, **S/ 5 760** son valorización de las 480 h de práctica a S/ 12/h y **S/ 1 709,40** es desembolso efectivo.
+2. **Ahorro por pieza:** `38 min − 5 min = 33 min` (Cap. VI §6.1).
+3. **Ahorro mensual:** `20 publicaciones × 33 min = 660 min = 11 h/mes`; `11 h × S/ 100/h = S/ 1 100` + `S/ 250` suscripciones consolidadas + `S/ 150` reprocesos evitados = **S/ 1 500/mes**.
+4. **Beneficio del período:** 8 meses (mes 4 al 11) × S/ 1 500 = **S/ 12 000**; `B/C = 12 000 / 7 469,40 = 1,61`; al mes 7 el beneficio acumulado (S/ 6 000) es menor que el costo (S/ 7 061,40) y al mes 8 (S/ 7 500) lo supera → **recuperación ≈ mes 8**.
+
+### Tabla para tener a la vista
+
+| Concepto | Cálculo | Monto |
+|---|---|---:|
+| Inversión (Cap. V §5.7) | 5 760 + 0 + 300 + 1 309,40 + 100 | **S/ 7 469,40** |
+| — desembolso efectivo / — valorización de horas de práctica | 300 + 1 309,40 + 100 / 480 h × S/ 12 | S/ 1 709,40 / S/ 5 760 |
+| Ahorro de mano de obra | 11 h/mes × S/ 100/h | S/ 1 100/mes |
+| Suscripciones consolidadas | — | S/ 250/mes |
+| Reprocesos evitados | — | S/ 150/mes |
+| **Ahorro mensual (beneficio)** | 1 100 + 250 + 150 | **S/ 1 500/mes** |
+| Período evaluado | meses 4 al 11 | 8 meses |
+| **Beneficio acumulado** | 8 × 1 500 | **S/ 12 000** |
+| **B/C** | 12 000 / 7 469,40 | **1,61** |
+| **Recuperación** | cruce de acumulados | **≈ mes 8** |
+
+### Preguntas que pueden hacer con este enfoque
+
+| Pregunta | Respuesta corta |
+|---|---|
+| ¿Si no venden software, de dónde sale la ganancia? | No hay ingreso por venta; el beneficio es **costo evitado**: las horas-hombre que la empresa ya no gasta en copiar, pegar y programar manualmente (11 h/mes a S/ 100/h). |
+| ¿Eso es ganancia real o solo un cálculo? | Es un **beneficio económico estimado** con escenario conservador (20 publicaciones/mes, 11 h liberadas, S/ 100/h, 8 meses). Por eso lo llamo ahorro, no ingreso; se recomienda medirlo mes a mes. |
+| ¿Entonces es un proyecto sin retorno en dinero? | El retorno es que la inversión se recupera en ahorro: B/C = 1,61 significa que por cada S/ 1 invertido se recuperan S/ 1,61 en ahorro durante el período evaluado; el cruce está en el mes 8. |
+| ¿De dónde sale el valor de S/ 100 la hora? | Es el supuesto conservador que adopta la tesis para valorizar una hora del equipo; si fuera menor, el beneficio baja en la misma proporción. |
+| ¿Por qué no usan VAN ni TIR? | Porque no es un negocio con ingresos proyectados ni flujos financieros auditados; es un Beneficio/Costo de un proyecto interno con cifras referenciales a 12 meses. |
+| Entonces, ¿cuál es el «producto»? | La plataforma es el medio; su valor para Alma Quinta no se mide por licencias vendidas sino por las **horas y errores que desaparecen** (y la capacidad de atender más marcas sin aumentar planilla). |
+| ¿Y si cambian el volumen o el costo hora? | El beneficio escala con el volumen y cae con la tarifa horaria; no hay análisis de sensibilidad formal en la tesis (limitación reconocida). Con 20 publicaciones/mes y S/ 100/h se obtiene B/C 1,61. |
+
+### Dos precisiones que evitan que me malinterpreten
+
+- **«Ganancia» → «beneficio» o «ahorro».** Decir *«beneficio económico estimado por ahorro de costo»*; si digo «ganancia», el jurado puede entender margen comercial y preguntar por ventas.
+- **Inversión:** de S/ 7 469,40, **S/ 1 709,40** son desembolso real y **S/ 5 760** es valorización de las horas de práctica (S/ 12 × 480 h). Es costo del proyecto aunque no haya salido de caja.
+
+### Dónde lo digo en el deck
+
+- **Lámina 21 (Costos):** después de la inversión: «esto es lo que cuesta habilitar el ahorro; no es un producto para vender».
+- **Lámina 22 (Beneficio):** el beneficio no viene de ventas: viene de las horas-hombre que se dejan de gastar.
+- **Lámina 23 (Conclusiones):** decir «viable por recuperación de la inversión vía ahorro de costo», no «rentable» a secas.
 
 ## Tabla de tiempos y palabras
 
@@ -261,11 +327,11 @@ _29 palabras · Opcional, fuera del total de 12:00: si el tiempo aprieta, se omi
 | 18 | Flujo de secuencia · Actor ADMIN | 0:10 | 18 | 108 |
 | 19 | Flujo de secuencia · Actor n8n | 0:10 | 15 | 90 |
 | 20 | Diagrama de Análisis de Proceso · Mejora | 0:10 | 17 | 102 |
-| 21 | Costos del proyecto | 0:50 | 79 | 95 |
-| 22 | Beneficio y punto de equilibrio | 0:50 | 79 | 95 |
-| 23 | Conclusiones y Recomendaciones | 0:20 | 35 | 105 |
+| 21 | Costos del proyecto | 0:50 | 89 | 107 |
+| 22 | Beneficio y punto de equilibrio | 0:50 | 88 | 106 |
+| 23 | Conclusiones y Recomendaciones | 0:20 | 39 | 117 |
 | Demo | Demo en vivo · Aplicativo (sin lámina) | 2:00 | 183 | 92 |
-| — | **TOTAL cuerpo + demo** | **12:00** | **1215** | — |
+| — | **TOTAL cuerpo + demo** | **12:00** | **1238** | — |
 | 24 | Gracias (opcional, fuera del total) | 0:15 | 29 | — |
 
 ### Suma por bloques obligatorios

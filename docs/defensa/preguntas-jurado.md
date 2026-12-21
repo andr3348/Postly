@@ -73,6 +73,22 @@ Con la serie acumulada del Cap. VI, al mes 7 el beneficio acumulado (S/ 6 000) t
 Parcialmente, y así está documentado: los S/ 300 de software son créditos de Gemini y fal.ai para desarrollo y demo; “otros costos” incluye seis meses de hospedaje/VPS, dominio por un año e internet por seis meses. No es un presupuesto perpetuo: el beneficio incluye S/ 250 de suscripciones y S/ 150 de reprocesos evitados, y se recomienda validar precios antes de ampliar el volumen. Para producción formal hace falta un presupuesto recurrente aprobado.
 **Respaldo:** Tesis Cap. V §5.4–5.5 (Tablas 6–9, p. 144–145); Cap. VI §6.5 («los costos recurrentes posteriores al período evaluado deben presupuestarse por separado», p. 151); Cap. VIII §8.5. **Riesgo:** medio.
 
+### 15b. ¿De dónde sale la «ganancia» si Postly no se vende como software?
+No hay venta de software ni ingreso por licencias: el beneficio es **ahorro de costo** (costo evitado) para Alma Quinta. Se calcula con el tiempo que deja de gastarse: 20 publicaciones × 33 min = 11 h/mes liberadas × S/ 100/h = S/ 1 100, más S/ 250 de suscripciones consolidadas y S/ 150 de reprocesos evitados = S/ 1 500/mes. En 8 meses (mes 4 al 11) son S/ 12 000 frente a S/ 7 469,40 de inversión: B/C = 1,61 y recuperación ≈ mes 8.
+**Respaldo:** Tesis Cap. VI §6.1–6.3 (Tablas 10–15, p. 147–151). **Riesgo:** bajo.
+
+### 15c. ¿Eso es ganancia real o solo un cálculo?
+Es un **beneficio económico estimado** con un escenario conservador: 20 publicaciones al mes, 11 horas liberadas y S/ 100/h durante 8 meses. No es utilidad contable ni ingreso por ventas; por eso se habla de ahorro y se mide con B/C y no con VAN/TIR. La recomendación es medir mensualmente tiempos y errores para confirmarlo.
+**Respaldo:** Tesis Cap. VI §6.1 (supuestos), §6.5; Cap. VIII §8.5. **Riesgo:** medio.
+
+### 15d. ¿Por qué usan S/ 100 la hora y por qué el período de 8 meses?
+S/ 100/h es el supuesto conservador de valorización de la hora que adopta la tesis; si la hora vale menos, el beneficio baja en la misma proporción. El período va del mes 4 —cuando la plataforma ya está implementada— al mes 11: 8 meses. Con esos dos supuestos: 11 h × S/ 100 = S/ 1 100, más S/ 250 y S/ 150 = S/ 1 500/mes → S/ 12 000.
+**Respaldo:** Tesis Cap. VI §6.1–6.2 (p. 147–148). **Riesgo:** medio.
+
+### 15e. ¿Cuál es la diferencia entre desembolso efectivo y valorización de horas?
+Del total de S/ 7 469,40, **S/ 1 709,40** son desembolso efectivo (300 de software + 1 309,40 de otros costos + 100 de contingencia) y **S/ 5 760** es la valorización de las 480 horas de práctica a S/ 12/h. Ambos son costo del proyecto; la tesis lo separa para que se vea cuánto sale de caja y cuánto es trabajo valorizado.
+**Respaldo:** Tesis Cap. V §5.7 (p. 145). **Riesgo:** bajo.
+
 ---
 
 ## (c) UML y diseño
